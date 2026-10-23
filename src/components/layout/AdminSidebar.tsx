@@ -1,0 +1,88 @@
+import { Link, NavLink } from 'react-router-dom'
+
+import { AppLogo } from '@/components/layout/AppLogo'
+import { cn } from '@/lib/cn'
+import { ADMIN_SIDEBAR_NAV, type NavItem } from '@/lib/navigation'
+
+export interface AdminSidebarProps {
+  /** true = tablet đang mở overlay; false = đóng */
+  open: boolean
+  onNavigate?: () => void
+  className?: string
+}
+
+function SidebarItem({ item, onNavigate }: { item: NavItem; onNavigate?: () => void }) {
+  const Icon = item.icon
+  return (
+    <NavLink
+      to={item.to}
+      end={item.end}
+      onClick={onNavigate}
+      className={({ isActive }) =>
+        cn(
+          'flex min-h-11 items-center gap-3 rounded-sm px-3 text-sm font-semibold transition-colors',
+          'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary',
+          isActive
+            ? 'bg-primary text-white shadow-card'
+            : 'text-text-muted hover:bg-background hover:text-text',
+        )
+      }
+    >
+      <Icon aria-hidden="true" className="size-5 shrink-0" />
+      <span>{item.label}</span>
+    </NavLink>
+  )
+}
+
+/**
+ * Sidebar cho shell admin.
+ * - Desktop (lg+): static bên trái.
+ * - Tablet (< lg): ẩn/hiện qua overlay đơn giản theo state `open`.
+ */
+export function AdminSidebar({ open, onNavigate, className }: AdminSidebarProps) {
+  return (
+    <>
+      {/* Backdrop trên tablet khi sidebar mở */}
+      {open && (
+        <div
+          aria-hidden="true"
+          className="fixed inset-0 z-40 bg-overlay lg:hidden"
+          onClick={onNavigate}
+        />
+      )}
+      <aside
+        aria-label="Điều hướng quản trị"
+        className={cn(
+          'fixed inset-y-0 left-0 z-50 flex w-64 flex-col border-r border-border bg-surface transition-transform lg:translate-x-0',
+          open ? 'translate-x-0' : '-translate-x-full',
+          className,
+        )}
+      >
+        <div className="flex h-16 items-center border-b border-border/60 px-5">
+          <AppLogo size="sm" />
+        </div>
+        <div className="px-5 pb-2 pt-4">
+          <span className="rounded-full bg-primary/10 px-2.5 py-1 text-xs font-bold uppercase tracking-wider text-primary-strong">
+            Quản trị HR &amp; Văn hóa
+          </span>
+        </div>
+        <nav
+          aria-label="Các mục quản trị"
+          className="flex flex-1 flex-col gap-1 overflow-y-auto p-3"
+        >
+          {ADMIN_SIDEBAR_NAV.map((item) => (
+            <SidebarItem key={item.to} item={item} onNavigate={onNavigate} />
+          ))}
+        </nav>
+        <div className="border-t border-border/60 p-4">
+          <Link
+            to="/"
+            className="flex min-h-11 items-center justify-center gap-2 rounded-sm border border-border bg-background text-sm font-semibold text-navy transition-colors hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+          >
+            Chuyển sang giao diện nhân viên
+          </Link>
+        </div>
+      </aside>
+    </>
+  )
+}

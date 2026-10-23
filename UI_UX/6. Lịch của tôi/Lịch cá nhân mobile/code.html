@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+
+<html lang="vi"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" name="viewport"/>
+<meta content="mobile_tab" name="shell-type"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&amp;family=Manrope:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com"></script>
+<script id="tailwind-config">tailwind.config = { darkMode: "class", theme: { extend: { "colors": { "surface-variant": "#e6e2d9", "secondary-container": "#c2dcff", "error-container": "#ffdad6", "on-secondary-fixed": "#001d36", "on-secondary": "#ffffff", "on-surface-variant": "#5a403f", "on-error-container": "#93000a", "primary-fixed-dim": "#ffb3af", "secondary": "#47607e", "on-surface": "#1c1c16", "error": "#ba1a1a", "surface-container-lowest": "#ffffff", "on-tertiary-fixed": "#00201c", "surface-dim": "#dddad1", "on-tertiary-fixed-variant": "#005048", "primary-container": "#d33e41", "surface-container-high": "#ece8df", "primary-fixed": "#ffdad7", "tertiary-fixed-dim": "#6fd8c8", "on-secondary-fixed-variant": "#2f4865", "inverse-primary": "#ffb3af", "surface": "#fdf9f0", "surface-bright": "#fdf9f0", "on-primary-fixed-variant": "#910619", "on-secondary-container": "#48617e", "secondary-fixed-dim": "#afc9ea", "surface-container": "#f1eee5", "on-primary": "#ffffff", "outline-variant": "#e2bebc", "tertiary-fixed": "#8cf5e4", "surface-container-highest": "#e6e2d9", "on-primary-fixed": "#410005", "secondary-fixed": "#d1e4ff", "on-error": "#ffffff", "on-primary-container": "#fffbff", "surface-container-low": "#f7f3ea", "outline": "#8e706e", "on-tertiary-container": "#f4fffb", "surface-tint": "#b4262e", "on-tertiary": "#ffffff", "background": "#fdf9f0", "primary": "#b0242c", "inverse-on-surface": "#f4f0e7", "on-background": "#1c1c16", "inverse-surface": "#31302b", "tertiary": "#00685d", "tertiary-container": "#008376" }, "borderRadius": { "DEFAULT": "0.25rem", "lg": "0.5rem", "xl": "0.75rem", "full": "9999px" }, "spacing": { "margin-lg": "3.5rem", "margin": "2rem", "gutter": "1.5rem", "space-xl": "2rem", "space-2xl": "3rem", "space-xs": "0.25rem", "space-lg": "1.5rem", "margin-sm": "1rem", "gutter-sm": "1rem", "space-md": "1rem", "space-sm": "0.5rem" }, "fontFamily": { "display-lg": ["Be Vietnam Pro"], "body-sm": ["Manrope"], "label-md": ["Manrope"], "headline-lg": ["Be Vietnam Pro"], "headline-md": ["Be Vietnam Pro"], "body-lg": ["Manrope"], "label-lg": ["Manrope"], "headline-sm": ["Be Vietnam Pro"], "body-md": ["Manrope"], "display-lg-mobile": ["Be Vietnam Pro"], "title-md": ["Be Vietnam Pro"], "label-sm": ["Manrope"] }, "fontSize": { "display-lg": ["40px", { "lineHeight": "48px", "letterSpacing": "-0.02em", "fontWeight": "700" }], "body-sm": ["12px", { "lineHeight": "18px", "fontWeight": "500" }], "label-md": ["12px", { "lineHeight": "16px", "letterSpacing": "0.02em", "fontWeight": "600" }], "headline-lg": ["30px", { "lineHeight": "38px", "letterSpacing": "-0.015em", "fontWeight": "700" }], "headline-md": ["24px", { "lineHeight": "32px", "letterSpacing": "-0.01em", "fontWeight": "600" }], "body-lg": ["16px", { "lineHeight": "26px", "fontWeight": "400" }], "label-lg": ["14px", { "lineHeight": "20px", "fontWeight": "600" }], "headline-sm": ["20px", { "lineHeight": "28px", "fontWeight": "600" }], "body-md": ["14px", { "lineHeight": "22px", "fontWeight": "400" }], "display-lg-mobile": ["32px", { "lineHeight": "40px", "letterSpacing": "-0.01em", "fontWeight": "700" }], "title-md": ["18px", { "lineHeight": "26px", "fontWeight": "600" }], "label-sm": ["11px", { "lineHeight": "14px", "letterSpacing": "0.04em", "fontWeight": "600" }] } } } }</script>
+<style>@layer base{html,body{width:100%;margin:0;padding:0;min-height:100%;}body{overscroll-behavior-y:none;-webkit-tap-highlight-color:transparent;}.pb-safe{padding-bottom:max(env(safe-area-inset-bottom,0px),0.75rem);}.pt-safe{padding-top:env(safe-area-inset-top,0px);}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style>
+<style>
+  body {
+    min-height: max(884px, 100dvh);
+  }
+</style>
+</head>
+<body class="bg-surface-container-low font-body-md text-on-surface min-h-screen flex flex-col antialiased selection:bg-primary-fixed">
+<header class="fixed top-0 w-full z-50 pt-safe bg-surface/85 backdrop-blur-xl shadow-[0_1px_12px_rgba(23,50,77,0.05)]">
+<div class="h-16 px-gutter-sm flex items-center justify-between">
+<div class="flex items-center gap-space-sm">
+<img alt="Mỹ Lan Connect brand mark - elegant modern stylized letter M interlocking with warm organic flower petals, coral red and deep navy palette, minimalist vector graphic mark. Brand logo" class="h-8 w-auto object-contain" src="https://lh3.googleusercontent.com/aida/AEtjO1VEX3kw7JcGBCtUJbzdgx-aoRXB6OGiHBeYCgBrLPY2z12wNxFYbzpmrrx7-l19ENVds5meiWvrCk3iiXWIZ7zfbh0jgJt6kmsyo1vlFAT-ruRLzUMN4eq4U3lpYT4jxn2dJiYdbS9tXbS5XIK8NgfzgVoiVAe14LnLqxwD3LoyW60d6xb6be5xWcbye3eBa2IhL2uYOuBfEJZMrNOIBbqbZpgGmeSLdL8b9s91Sk32VQ"/>
+<div class="flex flex-col">
+<span class="font-headline-sm text-headline-sm text-secondary font-bold tracking-tight leading-none">Mỹ Lan</span>
+<span class="font-label-sm text-label-sm text-primary font-semibold tracking-wide uppercase">Connect</span>
+</div>
+</div>
+<div class="flex items-center gap-space-xs">
+<button aria-label="Thông báo" class="relative w-11 h-11 flex items-center justify-center rounded-full text-secondary hover:text-primary transition-colors" type="button">
+<span class="material-symbols-outlined text-[24px]">notifications</span>
+<span class="absolute top-2.5 right-2.5 w-2 h-2 rounded-full bg-primary ring-2 ring-surface"></span>
+</button>
+<div class="flex items-center pl-1">
+<img alt="Profile" class="w-8 h-8 rounded-full object-cover ring-2 ring-primary/20" src="https://lh3.googleusercontent.com/aida/AEtjO1Vv5C_cmtopPwJ6w4yocz8aJhHHxdcw774W8gpgnqec7_z9IeKmTP8027G5uhpIGS4GqZnYkNN-paZca4dnuOwuR-ZCddnoG1kuje_wm7916O3H7qiUMi4Xf4ymsfv3e_gFKizuiwcdmEcGF7dSnqfiaMGIuzbJyjwQg7e6N0rg6gG3imZlzUAwqfk4rA1TQGx4TSIyzvr5LFmioPP3ShAHFUYdSoQejXsFGobDuELCsw"/>
+</div>
+</div>
+</div>
+</header>
+<main class="flex-1 w-full bg-surface-container-low pt-16 pb-28"><div class="flex flex-col w-full pb-10">
+<!-- Top Banner & Synchronization Header -->
+<section class="px-gutter-sm pt-space-md pb-space-sm flex flex-col gap-space-sm">
+<div class="flex items-center justify-between">
+<div>
+<h1 class="font-headline-md text-headline-md text-on-surface tracking-tight">Lịch của tôi</h1>
+<p class="font-body-sm text-body-sm text-secondary">Hoạt động &amp; sự kiện nội bộ Mỹ Lan</p>
+</div>
+<!-- Sync Status Badge -->
+<div class="flex items-center gap-1.5 bg-surface-container-high px-2.5 py-1.5 rounded-full shadow-sm">
+<div class="flex items-center -space-x-1.5">
+<div class="w-5 h-5 rounded-full bg-surface-container-lowest flex items-center justify-center shadow-xs">
+<svg class="w-3.5 h-3.5" viewbox="0 0 24 24">
+<path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"></path>
+<path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"></path>
+<path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z" fill="#FBBC05"></path>
+<path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z" fill="#EA4335"></path>
+</svg>
+</div>
+<div class="w-5 h-5 rounded-full bg-secondary text-on-secondary flex items-center justify-center font-bold text-[10px]">
+            O
+          </div>
+</div>
+<span class="w-1.5 h-1.5 rounded-full bg-tertiary animate-pulse"></span>
+<span class="font-label-sm text-label-sm text-secondary">Đã đồng bộ</span>
+</div>
+</div>
+<!-- Filter chips row -->
+<div class="flex items-center gap-space-xs overflow-x-auto no-scrollbar py-1 -mx-gutter-sm px-gutter-sm">
+<button class="whitespace-nowrap px-3.5 py-1.5 rounded-full bg-primary text-on-primary font-label-md text-label-md shadow-sm transition-transform active:scale-95">
+        Tất cả (8)
+      </button>
+<button class="whitespace-nowrap px-3.5 py-1.5 rounded-full bg-surface-container-high text-secondary hover:text-on-surface font-label-md text-label-md transition-colors active:scale-95">
+        Sự kiện đã đăng ký
+      </button>
+<button class="whitespace-nowrap px-3.5 py-1.5 rounded-full bg-surface-container-high text-secondary hover:text-on-surface font-label-md text-label-md transition-colors active:scale-95">
+        Sinh hoạt CLB
+      </button>
+<button class="whitespace-nowrap px-3.5 py-1.5 rounded-full bg-surface-container-high text-secondary hover:text-on-surface font-label-md text-label-md transition-colors active:scale-95">
+        Sự kiện Tập đoàn
+      </button>
+</div>
+<!-- Visual status legends scroll -->
+<div class="flex items-center gap-2 overflow-x-auto no-scrollbar pt-1 text-on-surface-variant font-label-sm text-label-sm">
+<span class="inline-flex items-center gap-1 bg-surface-container-lowest px-2 py-0.5 rounded-full shadow-xs text-tertiary">
+<span class="w-1.5 h-1.5 rounded-full bg-tertiary"></span> Đã xác nhận
+      </span>
+<span class="inline-flex items-center gap-1 bg-surface-container-lowest px-2 py-0.5 rounded-full shadow-xs text-on-surface-variant">
+<span class="material-symbols-outlined text-[13px]">hourglass_empty</span> Chờ duyệt
+      </span>
+<span class="inline-flex items-center gap-1 bg-surface-container-lowest px-2 py-0.5 rounded-full shadow-xs text-error">
+<span class="material-symbols-outlined text-[13px]">cancel</span> Đã hủy
+      </span>
+<span class="inline-flex items-center gap-1 bg-surface-container-lowest px-2 py-0.5 rounded-full shadow-xs text-secondary">
+<span class="material-symbols-outlined text-[13px]">check_circle</span> Hoàn thành
+      </span>
+</div>
+</section>
+<!-- Week Strip Selector -->
+<section class="mt-2 bg-surface-container-lowest shadow-sm rounded-2xl mx-gutter-sm p-3.5 flex flex-col gap-3">
+<!-- Month selector header -->
+<div class="flex items-center justify-between">
+<button class="flex items-center gap-1 text-on-surface font-title-md text-title-md group">
+<span>Tháng 10, 2026</span>
+<span class="material-symbols-outlined text-[20px] text-secondary group-hover:translate-y-0.5 transition-transform">arrow_drop_down</span>
+</button>
+<div class="flex items-center gap-1">
+<button class="w-7 h-7 rounded-full bg-surface-container-high flex items-center justify-center text-secondary active:scale-90 transition-transform">
+<span class="material-symbols-outlined text-[16px]">chevron_left</span>
+</button>
+<button class="w-7 h-7 rounded-full bg-surface-container-high flex items-center justify-center text-secondary active:scale-90 transition-transform">
+<span class="material-symbols-outlined text-[16px]">chevron_right</span>
+</button>
+</div>
+</div>
+<!-- Week days row -->
+<div class="grid grid-cols-7 gap-1 text-center">
+<!-- T2 21 -->
+<button class="flex flex-col items-center py-2 px-1 rounded-xl hover:bg-surface-container transition-colors">
+<span class="font-label-sm text-label-sm text-secondary">T2</span>
+<span class="font-headline-sm text-headline-sm text-on-surface mt-0.5">21</span>
+<span class="w-1 h-1 rounded-full bg-transparent mt-1"></span>
+</button>
+<!-- T3 22 -->
+<button class="flex flex-col items-center py-2 px-1 rounded-xl hover:bg-surface-container transition-colors">
+<span class="font-label-sm text-label-sm text-secondary">T3</span>
+<span class="font-headline-sm text-headline-sm text-on-surface mt-0.5">22</span>
+<span class="w-1 h-1 rounded-full bg-secondary/40 mt-1"></span>
+</button>
+<!-- T4 23 -->
+<button class="flex flex-col items-center py-2 px-1 rounded-xl hover:bg-surface-container transition-colors">
+<span class="font-label-sm text-label-sm text-secondary">T4</span>
+<span class="font-headline-sm text-headline-sm text-on-surface mt-0.5">23</span>
+<span class="w-1 h-1 rounded-full bg-transparent mt-1"></span>
+</button>
+<!-- T5 24 (Active Day) -->
+<button class="flex flex-col items-center py-2 px-1 rounded-xl bg-primary text-on-primary shadow-md relative scale-105 transition-transform">
+<span class="font-label-sm text-label-sm opacity-90">T5</span>
+<span class="font-headline-sm text-headline-sm font-bold mt-0.5">24</span>
+<span class="flex items-center gap-0.5 mt-1">
+<span class="w-1 h-1 rounded-full bg-on-primary"></span>
+<span class="w-1 h-1 rounded-full bg-on-primary"></span>
+</span>
+</button>
+<!-- T6 25 -->
+<button class="flex flex-col items-center py-2 px-1 rounded-xl hover:bg-surface-container transition-colors">
+<span class="font-label-sm text-label-sm text-secondary">T6</span>
+<span class="font-headline-sm text-headline-sm text-on-surface mt-0.5">25</span>
+<span class="w-1 h-1 rounded-full bg-transparent mt-1"></span>
+</button>
+<!-- T7 26 -->
+<button class="flex flex-col items-center py-2 px-1 rounded-xl hover:bg-surface-container transition-colors">
+<span class="font-label-sm text-label-sm text-secondary">T7</span>
+<span class="font-headline-sm text-headline-sm text-on-surface mt-0.5">26</span>
+<span class="w-1 h-1 rounded-full bg-primary mt-1"></span>
+</button>
+<!-- CN 27 -->
+<button class="flex flex-col items-center py-2 px-1 rounded-xl hover:bg-surface-container transition-colors">
+<span class="font-label-sm text-label-sm text-secondary">CN</span>
+<span class="font-headline-sm text-headline-sm text-on-surface mt-0.5">27</span>
+<span class="w-1 h-1 rounded-full bg-transparent mt-1"></span>
+</button>
+</div>
+</section>
+<!-- Section 1: Hôm nay -->
+<section class="mt-space-lg px-gutter-sm flex flex-col gap-space-sm">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-2">
+<span class="w-2.5 h-2.5 rounded-full bg-primary"></span>
+<h2 class="font-title-md text-title-md text-on-surface">Hôm nay, Thứ Năm 24/10</h2>
+</div>
+<span class="font-label-sm text-label-sm px-2 py-0.5 bg-surface-container-high rounded-full text-secondary font-semibold">2 hoạt động</span>
+</div>
+<!-- Card 1: Check-in Ready (Interactive: triggers drawer) -->
+<div class="cursor-pointer bg-surface-container-lowest rounded-2xl p-4 shadow-sm flex flex-col gap-3 transition-transform active:scale-[0.99] border-l-4 border-l-primary" onclick="openEventDrawer()">
+<div class="flex items-center justify-between">
+<span class="font-label-sm text-label-sm px-2.5 py-0.5 rounded-full bg-primary-fixed text-on-primary-fixed font-semibold">
+          Sự kiện Tập đoàn
+        </span>
+<span class="inline-flex items-center gap-1 font-label-sm text-label-sm text-tertiary bg-tertiary/10 px-2 py-0.5 rounded-full font-semibold">
+<span class="w-1.5 h-1.5 rounded-full bg-tertiary"></span> Đã xác nhận
+        </span>
+</div>
+<div>
+<h3 class="font-headline-sm text-headline-sm text-on-surface leading-snug">Họp trù bị Ngày hội Hiến máu Giọt hồng Mỹ Lan</h3>
+<p class="font-body-sm text-body-sm text-secondary mt-1 flex items-center gap-1.5">
+<span class="material-symbols-outlined text-[16px] text-primary">schedule</span>
+          15:00 - 16:30 • 90 phút
+        </p>
+<p class="font-body-sm text-body-sm text-secondary flex items-center gap-1.5 mt-0.5">
+<span class="material-symbols-outlined text-[16px] text-secondary">location_on</span>
+          Phòng họp Edison &amp; Online MS Teams
+        </p>
+</div>
+<!-- Live Check-in Pulsing Banner & Action Button -->
+<div class="mt-1 bg-surface-container-low rounded-xl p-3 flex items-center justify-between">
+<div class="flex items-center gap-2">
+<span class="relative flex h-2.5 w-2.5">
+<span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-tertiary opacity-75"></span>
+<span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-tertiary"></span>
+</span>
+<span class="font-label-md text-label-md text-tertiary font-bold">Cổng Check-in đã mở</span>
+</div>
+<button class="inline-flex items-center gap-1.5 bg-primary text-on-primary px-3.5 py-1.5 rounded-lg font-label-md text-label-md font-semibold shadow-xs hover:bg-primary-container active:scale-95 transition-all" onclick="event.stopPropagation(); alert('Đang mở camera quét mã QR Check-in!');">
+<span class="material-symbols-outlined text-[16px]">qr_code_scanner</span>
+          Check-in QR
+        </button>
+</div>
+</div>
+<!-- Card 2: Tea & Talk club -->
+<div class="bg-surface-container-lowest rounded-2xl p-4 shadow-sm flex flex-col gap-3">
+<div class="flex items-center justify-between">
+<span class="font-label-sm text-label-sm px-2.5 py-0.5 rounded-full bg-secondary-fixed text-on-secondary-fixed font-semibold">
+          Sinh hoạt CLB
+        </span>
+<span class="inline-flex items-center gap-1 font-label-sm text-label-sm text-tertiary bg-tertiary/10 px-2 py-0.5 rounded-full font-semibold">
+<span class="w-1.5 h-1.5 rounded-full bg-tertiary"></span> Đã xác nhận
+        </span>
+</div>
+<div class="flex gap-3">
+<img class="w-16 h-16 rounded-xl object-cover flex-shrink-0" data-alt="Warm intimate tea gathering table with ceramic cups, fragrant lotus tea and books on wooden surface with natural soft afternoon light in modern Vietnamese workplace community center" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBvxfeqbOzEbKDPo43jCnQ178g7T7q5lLNq775l22k4K_csISkSjqWTFTSSX3KuzQoRVrcEv4Ml4HmjzxyZJ3cUq0zGW_r64EQlT8TQM9sZ1CEhzW2-SMV5BFKI5kuuzpUftbumNWy6ysT6s15Q04_Qpc1n-GUzFSvZR9VB0N7lcgIiGF3kpITyLmQ8SP0BuFrjAjLVCP3QUF1meHqnlWY18l3z7UHJ-hse2GhTQiEyR_blJD1GQuS8og"/>
+<div class="min-w-0 flex-1">
+<h3 class="font-title-md text-title-md text-on-surface line-clamp-1">Trà đàm Tháng 10: Đọc &amp; Thấu cảm</h3>
+<p class="font-body-sm text-body-sm text-secondary mt-1 flex items-center gap-1">
+<span class="material-symbols-outlined text-[15px]">schedule</span>
+            18:00 - 19:30
+          </p>
+<p class="font-body-sm text-body-sm text-secondary flex items-center gap-1 mt-0.5">
+<span class="material-symbols-outlined text-[15px]">store</span>
+            Canteen Sen Trắng (Khu C)
+          </p>
+</div>
+</div>
+</div>
+</section>
+<!-- Section 2: Sắp tới trong tuần -->
+<section class="mt-space-lg px-gutter-sm flex flex-col gap-space-sm">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-2">
+<span class="w-2.5 h-2.5 rounded-full bg-secondary"></span>
+<h2 class="font-title-md text-title-md text-on-surface">Sắp tới trong tuần</h2>
+</div>
+<span class="font-label-sm text-label-sm text-secondary">2 lịch trình</span>
+</div>
+<!-- Card: Thứ Bảy 26/10 (Pending) -->
+<div class="bg-surface-container-lowest rounded-2xl p-4 shadow-sm flex flex-col gap-2.5">
+<div class="flex items-center justify-between text-secondary">
+<span class="font-label-md text-label-md font-bold text-on-surface">Thứ Bảy, 26/10</span>
+<span class="inline-flex items-center gap-1 font-label-sm text-label-sm text-on-surface-variant bg-surface-container px-2 py-0.5 rounded-full font-semibold">
+<span class="material-symbols-outlined text-[13px]">hourglass_top</span> Chờ xếp bảng đấu
+        </span>
+</div>
+<div class="flex gap-3 items-center">
+<div class="w-12 h-12 rounded-xl bg-surface-container flex flex-col items-center justify-center flex-shrink-0 text-secondary">
+<span class="material-symbols-outlined text-[24px]">sports_tennis</span>
+</div>
+<div class="min-w-0 flex-1">
+<h3 class="font-title-md text-title-md text-on-surface line-clamp-1">Giải cầu lông Mỹ Lan Open 2024</h3>
+<p class="font-body-sm text-body-sm text-secondary">Vòng loại Bảng C • Đôi Nam Nữ</p>
+</div>
+</div>
+<div class="pt-2 flex items-center justify-between font-body-sm text-body-sm text-secondary bg-surface-container-low px-3 py-2 rounded-xl">
+<span class="flex items-center gap-1">
+<span class="material-symbols-outlined text-[16px]">schedule</span> 08:30 - 11:30
+        </span>
+<span class="flex items-center gap-1 truncate max-w-[170px]">
+<span class="material-symbols-outlined text-[16px]">location_on</span> Sport Complex Long Đức
+        </span>
+</div>
+</div>
+<!-- Card: Thứ Ba 29/10 (AI Workshop) -->
+<div class="bg-surface-container-lowest rounded-2xl p-4 shadow-sm flex flex-col gap-2.5">
+<div class="flex items-center justify-between">
+<span class="font-label-md text-label-md font-bold text-on-surface">Thứ Ba, 29/10</span>
+<span class="inline-flex items-center gap-1 font-label-sm text-label-sm text-tertiary bg-tertiary/10 px-2 py-0.5 rounded-full font-semibold">
+<span class="w-1.5 h-1.5 rounded-full bg-tertiary"></span> Đã xác nhận
+        </span>
+</div>
+<div class="flex gap-3">
+<img class="w-16 h-16 rounded-xl object-cover flex-shrink-0" data-alt="Bright modern corporate high-tech innovation seminar with presenter showcasing generative AI workflows to attentive young Vietnamese researchers in auditorium" src="https://lh3.googleusercontent.com/aida-public/AB6AXuD9D__WpE1sSeWiJmHfnTX8kUjko35Je5ZyBXc3MikEKMI6PMJSa9bpbAJVGcIkRtr8GwhHtk7ZqStTvHyWRrzDeXzrS2l_wNEfEPxKPMFHKEfn--20pKB6Ogtgpo7PL9fdNyA0b32u_xRckn1FlZqhmPJwGpgCr7DOarbhTdtY533mawkbougOENwZs0wPyOzZubPsLdchD2ih0wX9xf1rpstyyBcak9ia1KQsDYd1GVZM7JSAWqzEFw"/>
+<div class="min-w-0 flex-1">
+<span class="font-label-sm text-label-sm text-primary font-semibold">Đào tạo nâng cao</span>
+<h3 class="font-title-md text-title-md text-on-surface line-clamp-1">Workshop: Ứng dụng Generative AI</h3>
+<p class="font-body-sm text-body-sm text-secondary flex items-center gap-1 mt-1">
+<span class="material-symbols-outlined text-[15px]">schedule</span>
+            14:00 - 16:30 • Hội trường Sen Trắng
+          </p>
+</div>
+</div>
+</div>
+</section>
+<!-- Section 3: Hoạt động đã kết thúc & Đã hủy -->
+<section class="mt-space-lg px-gutter-sm flex flex-col gap-space-sm mb-4">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-2">
+<span class="w-2.5 h-2.5 rounded-full bg-outline"></span>
+<h2 class="font-title-md text-title-md text-on-surface">Hoạt động đã qua</h2>
+</div>
+<span class="font-label-sm text-label-sm text-secondary">2 hoạt động</span>
+</div>
+<!-- Card: Hoàn thành & Cộng điểm -->
+<div class="bg-surface-container-lowest/80 rounded-2xl p-4 shadow-xs flex flex-col gap-2 opacity-95">
+<div class="flex items-center justify-between text-secondary">
+<span class="font-body-sm text-body-sm">Thứ Năm, 17/10</span>
+<span class="inline-flex items-center gap-1 font-label-sm text-label-sm text-secondary bg-surface-container-high px-2 py-0.5 rounded-full font-medium">
+<span class="material-symbols-outlined text-[13px] text-tertiary">verified</span> Đã tham gia
+        </span>
+</div>
+<div class="flex justify-between items-center">
+<div>
+<h3 class="font-title-md text-title-md text-on-surface">Lễ xuất quân Hội thao Mỹ Lan 2024</h3>
+<p class="font-body-sm text-body-sm text-secondary mt-0.5">Sân khấu ngoài trời Sunrise Garden</p>
+</div>
+<div class="bg-primary/10 px-2.5 py-1 rounded-xl text-center flex-shrink-0">
+<span class="font-label-sm text-label-sm text-primary font-bold block">+40</span>
+<span class="font-label-sm text-[10px] text-primary/80 block">Điểm văn hóa</span>
+</div>
+</div>
+</div>
+<!-- Card: Muted Cancelled Event -->
+<div class="bg-surface-container-high/60 rounded-2xl p-4 shadow-none flex flex-col gap-2 opacity-70">
+<div class="flex items-center justify-between">
+<span class="font-body-sm text-body-sm text-on-surface-variant line-through">Thứ Sáu, 18/10</span>
+<span class="inline-flex items-center gap-1 font-label-sm text-label-sm text-error bg-error-container/50 px-2 py-0.5 rounded-full font-medium">
+<span class="material-symbols-outlined text-[13px]">cancel</span> Đã hủy bởi BTC
+        </span>
+</div>
+<div>
+<h3 class="font-title-md text-title-md text-on-surface-variant line-through">Giao lưu bóng bàn mở rộng</h3>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">Lý do: Phòng đa năng bảo trì sàn đấu đột xuất</p>
+</div>
+</div>
+</section>
+<!-- Interactive Event Detail Drawer / Bottom Sheet -->
+<div class="fixed inset-0 z-50 bg-inverse-surface/40 backdrop-blur-xs transition-opacity duration-300 opacity-0 pointer-events-none" id="eventDrawerScrim" onclick="closeEventDrawer()"></div>
+<div class="fixed bottom-0 left-0 right-0 z-50 bg-surface-container-lowest rounded-t-3xl shadow-xl transition-transform duration-300 transform translate-y-full max-h-[85vh] flex flex-col" id="eventDrawer">
+<!-- Drawer Handle -->
+<div class="pt-3 pb-2 flex items-center justify-center cursor-pointer" onclick="closeEventDrawer()">
+<div class="w-12 h-1.5 rounded-full bg-surface-container-highest"></div>
+</div>
+<!-- Drawer Header -->
+<div class="px-gutter-sm pb-3 flex items-center justify-between">
+<span class="inline-flex items-center gap-1.5 font-label-sm text-label-sm text-tertiary bg-tertiary/10 px-3 py-1 rounded-full font-bold">
+<span class="w-2 h-2 rounded-full bg-tertiary"></span> Đã xác nhận tham gia
+      </span>
+<button class="w-8 h-8 rounded-full bg-surface-container-high flex items-center justify-center text-secondary hover:text-on-surface" onclick="closeEventDrawer()">
+<span class="material-symbols-outlined text-[18px]">close</span>
+</button>
+</div>
+<!-- Drawer Content -->
+<div class="px-gutter-sm overflow-y-auto no-scrollbar flex flex-col gap-4 pb-8">
+<div>
+<span class="font-label-sm text-label-sm text-primary font-semibold uppercase tracking-wider">Họp chiến lược &amp; Phong trào</span>
+<h2 class="font-headline-sm text-headline-sm text-on-surface mt-1">Họp trù bị Ngày hội Hiến máu Giọt hồng Mỹ Lan</h2>
+</div>
+<!-- Time & Venue cards -->
+<div class="bg-surface-container-low rounded-2xl p-3.5 flex flex-col gap-3">
+<div class="flex items-start gap-3">
+<div class="w-9 h-9 rounded-xl bg-primary-fixed flex items-center justify-center text-on-primary-fixed flex-shrink-0">
+<span class="material-symbols-outlined text-[20px]">calendar_month</span>
+</div>
+<div>
+<p class="font-label-md text-label-md text-on-surface font-bold">Thứ Năm, 24 Tháng 10, 2026</p>
+<p class="font-body-sm text-body-sm text-secondary">15:00 - 16:30 (90 phút)</p>
+</div>
+</div>
+<div class="flex items-start gap-3">
+<div class="w-9 h-9 rounded-xl bg-secondary-fixed flex items-center justify-center text-on-secondary-fixed flex-shrink-0">
+<span class="material-symbols-outlined text-[20px]">meeting_room</span>
+</div>
+<div>
+<p class="font-label-md text-label-md text-on-surface font-bold">Phòng họp Edison (Tầng 3, Nhà Điều Hành)</p>
+<p class="font-body-sm text-body-sm text-secondary">Kết hợp trực tuyến qua MS Teams</p>
+</div>
+</div>
+<div class="flex items-start gap-3">
+<div class="w-9 h-9 rounded-xl bg-tertiary-fixed flex items-center justify-center text-on-tertiary-fixed flex-shrink-0">
+<span class="material-symbols-outlined text-[20px]">stars</span>
+</div>
+<div>
+<p class="font-label-md text-label-md text-on-surface font-bold">Quyền lợi thành viên</p>
+<p class="font-body-sm text-body-sm text-secondary">+25 Điểm gắn kết văn hóa doanh nghiệp</p>
+</div>
+</div>
+</div>
+<!-- Prominent QR Check-in Primary Action -->
+<button class="w-full bg-primary hover:bg-primary-container text-on-primary font-label-lg text-label-lg py-3.5 rounded-xl shadow-md flex items-center justify-center gap-2 active:scale-[0.98] transition-all" onclick="alert('Đang tạo mã định danh check-in cá nhân của bạn...');">
+<span class="material-symbols-outlined text-[22px]">qr_code_2</span>
+        Quét mã Check-in tại sự kiện
+      </button>
+<!-- Secondary Action Row -->
+<div class="grid grid-cols-2 gap-2.5">
+<a class="bg-surface-container-high hover:bg-surface-variant text-secondary rounded-xl py-2.5 px-3 flex items-center justify-center gap-1.5 font-label-md text-label-md transition-colors" href="#">
+<span class="material-symbols-outlined text-[18px]">videocam</span>
+          Vào họp Teams
+        </a>
+<button class="bg-surface-container-high hover:bg-surface-variant text-secondary rounded-xl py-2.5 px-3 flex items-center justify-center gap-1.5 font-label-md text-label-md transition-colors" onclick="alert('Đã lưu vào ứng dụng Lịch máy cá nhân.');">
+<span class="material-symbols-outlined text-[18px]">add_to_drive</span>
+          Lưu vào Lịch
+        </button>
+</div>
+<!-- Destructive Action -->
+<button class="text-error hover:bg-error-container/30 py-2.5 rounded-xl font-label-md text-label-md text-center transition-colors" onclick="confirm('Bạn có chắc muốn hủy đăng ký tham gia sự kiện này?');">
+        Hủy đăng ký tham dự
+      </button>
+</div>
+</div>
+</div>
+<script>
+  function openEventDrawer() {
+    const drawer = document.getElementById('eventDrawer');
+    const scrim = document.getElementById('eventDrawerScrim');
+    if (drawer && scrim) {
+      scrim.classList.remove('opacity-0', 'pointer-events-none');
+      scrim.classList.add('opacity-100', 'pointer-events-auto');
+      drawer.classList.remove('translate-y-full');
+      drawer.classList.add('translate-y-0');
+    }
+  }
+
+  function closeEventDrawer() {
+    const drawer = document.getElementById('eventDrawer');
+    const scrim = document.getElementById('eventDrawerScrim');
+    if (drawer && scrim) {
+      scrim.classList.remove('opacity-100', 'pointer-events-auto');
+      scrim.classList.add('opacity-0', 'pointer-events-none');
+      drawer.classList.remove('translate-y-0');
+      drawer.classList.add('translate-y-full');
+    }
+  }
+</script></main>
+<nav class="fixed bottom-0 w-full z-50 pb-safe bg-surface/90 backdrop-blur-xl shadow-[0_-4px_24px_rgba(23,50,77,0.06)]" data-active-classes="text-primary font-bold">
+<div class="flex justify-between items-center h-16 px-gutter-sm">
+<a class="flex-1 flex flex-col items-center justify-center gap-1 min-h-[44px] text-secondary hover:text-on-surface transition-colors" data-path="trang-chu" href="#">
+<span class="material-symbols-outlined text-[22px]">home</span>
+<span class="font-label-sm text-label-sm leading-none">Trang chủ</span>
+</a>
+<a class="flex-1 flex flex-col items-center justify-center gap-1 min-h-[44px] text-secondary hover:text-on-surface transition-colors" data-path="kham-pha" href="#">
+<span class="material-symbols-outlined text-[22px]">explore</span>
+<span class="font-label-sm text-label-sm leading-none">Khám phá</span>
+</a>
+<a class="flex-1 flex flex-col items-center justify-center gap-1 min-h-[44px] text-primary font-bold transition-colors" data-path="lich" href="#">
+<span class="material-symbols-outlined text-[22px] [font-variation-settings:'FILL'_1]">calendar_today</span>
+<span class="font-label-sm text-label-sm leading-none font-bold">Lịch</span>
+</a>
+<a class="flex-1 flex flex-col items-center justify-center gap-1 min-h-[44px] text-secondary hover:text-on-surface transition-colors" data-path="cong-dong" href="#">
+<span class="material-symbols-outlined text-[22px]">groups</span>
+<span class="font-label-sm text-label-sm leading-none">Cộng đồng</span>
+</a>
+<a class="flex-1 flex flex-col items-center justify-center gap-1 min-h-[44px] text-secondary hover:text-on-surface transition-colors" data-path="ca-nhan" href="#">
+<span class="material-symbols-outlined text-[22px]">person</span>
+<span class="font-label-sm text-label-sm leading-none">Cá nhân</span>
+</a>
+</div>
+</nav>
+</body></html>

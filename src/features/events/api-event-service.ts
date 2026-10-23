@@ -1,0 +1,102 @@
+import { apiRequest } from '@/lib/api-client'
+import type { EventFilters, EventService } from './event-service'
+import type { EventItem } from './event-types'
+
+interface ApiEvent {
+  id: string
+  title: string
+  category: EventItem['category']
+  start_at: string
+  end_at: string
+  location: string
+  capacity: number
+  registered_count: number
+  description: string
+  status: 'DRAFT' | 'PUBLISHED' | 'CANCELLED'
+}
+interface ApiRegistrationSummary {
+  event_id: string
+  status: 'REGISTERED' | 'WAITLISTED' | 'CANCELLED' | 'CHECKED_IN'
+}
+function mapEvent(row: ApiEvent): EventItem {
+  return {
+    id: row.id,
+    title: row.title,
+    shortDescription: row.description,
+    description: row.description,
+    category: row.category,
+    format: 'OFFLINE',
+    startAt: row.start_at,
+    endAt: row.end_at,
+    registrationDeadline: row.start_at,
+    publishedAt: row.start_at,
+    locationName: row.location,
+    locationAddress: row.location,
+    organizer: 'Ban Văn hóa Doanh nghiệp',
+    hostDepartment: 'Ban Văn hóa Doanh nghiệp',
+    imageUrl: '/assets/brand/event-default.webp',
+    capacity: row.capacity,
+    registeredCount: row.registered_count,
+    waitlistCount: 0,
+    engagementPoints: 25,
+    tags: [],
+    status: row.status === 'CANCELLED' ? 'CANCELLED' : 'UPCOMING',
+    availability: row.registered_count >= row.capacity ? 'FULL_WAITLIST' : 'AVAILABLE',
+    registrationStatus: 'NOT_REGISTERED',
+    isFeatured: false,
+    isSaved: false,
+    agenda: [],
+    highlights: [],
+    participationRequirements: [],
+    benefits: [],
+    contact: { name: 'Ban Văn hóa Doanh nghiệp', role: 'Ban tổ chức', phone: '8888' },
+    relatedEventIds: [],
+  }
+}
+async function all() {
+  const [eventsResponse, registrationsResponse] = await Promise.all([
+    apiRequest<{ data: ApiEvent[] }>('/events'),
+    apiRequest<{ data: ApiRegistrationSummary[] }>('/registrations/me'),
+  ])
+  const registrationByEvent = new Map(
+    registrationsResponse.data.map((item) => [item.event_id, item.status]),
+  )
+  return eventsResponse.data
+    .filter((item) => item.status !== 'DRAFT')
+    .map(mapEvent)
+    .map((event) => {
+      const status = registrationByEvent.get(event.id)
+      return {
+        ...event,
+        registrationStatus:
+          status === 'REGISTERED' || status === 'CHECKED_IN'
+            ? ('REGISTERED' as const)
+            : status === 'WAITLISTED'
+              ? ('WAITLISTED' as const)
+              : ('NOT_REGISTERED' as const),
+      }
+    })
+}
+export const apiEventService: EventService = {
+  async getEvents(filters: EventFilters) {
+    const items = await all()
+    const q = filters.q.trim().toLocaleLowerCase('vi')
+    return items.filter(
+      (item) =>
+        !q ||
+        `${item.title} ${item.description} ${item.locationName}`
+          .toLocaleLowerCase('vi')
+          .includes(q),
+    )
+  },
+  async getFeaturedEvent() {
+    return (await all())[0] ?? null
+  },
+  async getEventById(eventId: string) {
+    try {
+      return (await all()).find((event) => event.id === eventId) ?? null
+    } catch {
+      return null
+    }
+  },
+}

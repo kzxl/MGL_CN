@@ -1,0 +1,726 @@
+<!DOCTYPE html>
+
+<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/><meta content="web_standard" name="shell-type"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/><link href="https://fonts.googleapis.com" rel="preconnect"/><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/><link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;0,700;1,400&amp;family=Manrope:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><style>@layer base{html,body{margin:0;padding:0;}body{overscroll-behavior:none;}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config = { darkMode: "class", theme: { extend: { "colors": { "surface": "#fdf9f0", "on-secondary": "#ffffff", "surface-container-high": "#ece8df", "inverse-surface": "#31302b", "surface-tint": "#b4262e", "error-container": "#ffdad6", "on-primary": "#ffffff", "inverse-on-surface": "#f4f0e7", "surface-variant": "#e6e2d9", "on-background": "#1c1c16", "primary-fixed-dim": "#ffb3af", "error": "#ba1a1a", "tertiary-fixed-dim": "#6fd8c8", "on-primary-container": "#fffbff", "secondary": "#47607e", "on-primary-fixed-variant": "#910619", "on-surface": "#1c1c16", "on-error": "#ffffff", "surface-container": "#f1eee5", "outline-variant": "#e2bebc", "on-tertiary": "#ffffff", "surface-bright": "#fdf9f0", "on-primary-fixed": "#410005", "on-surface-variant": "#5a403f", "on-error-container": "#93000a", "on-secondary-fixed-variant": "#2f4865", "outline": "#8e706e", "tertiary-container": "#008376", "secondary-fixed-dim": "#afc9ea", "secondary-container": "#c2dcff", "surface-container-low": "#f7f3ea", "on-tertiary-fixed": "#00201c", "surface-container-lowest": "#ffffff", "surface-container-highest": "#e6e2d9", "tertiary-fixed": "#8cf5e4", "primary-container": "#d33e41", "primary": "#b0242c", "on-tertiary-container": "#f4fffb", "primary-fixed": "#ffdad7", "inverse-primary": "#ffb3af", "background": "#fdf9f0", "on-tertiary-fixed-variant": "#005048", "secondary-fixed": "#d1e4ff", "surface-dim": "#dddad1", "on-secondary-container": "#48617e", "tertiary": "#00685d", "on-secondary-fixed": "#001d36" }, "borderRadius": { "DEFAULT": "0.25rem", "lg": "0.5rem", "xl": "0.75rem", "full": "9999px" }, "spacing": { "space-xs": "0.25rem", "margin-sm": "1rem", "gutter": "1.5rem", "space-2xl": "3rem", "margin-lg": "3.5rem", "space-md": "1rem", "gutter-sm": "1rem", "space-xl": "2rem", "space-sm": "0.5rem", "space-lg": "1.5rem", "margin": "2rem" }, "fontFamily": { "title-md": ["Be Vietnam Pro"], "headline-md": ["Be Vietnam Pro"], "display-lg": ["Be Vietnam Pro"], "body-md": ["Manrope"], "headline-lg": ["Be Vietnam Pro"], "display-lg-mobile": ["Be Vietnam Pro"], "label-sm": ["Manrope"], "label-lg": ["Manrope"], "body-sm": ["Manrope"], "headline-sm": ["Be Vietnam Pro"], "body-lg": ["Manrope"], "label-md": ["Manrope"] }, "fontSize": { "title-md": ["18px", { "lineHeight": "26px", "fontWeight": "600" }], "headline-md": ["24px", { "lineHeight": "32px", "letterSpacing": "-0.01em", "fontWeight": "600" }], "display-lg": ["40px", { "lineHeight": "48px", "letterSpacing": "-0.02em", "fontWeight": "700" }], "body-md": ["14px", { "lineHeight": "22px", "fontWeight": "400" }], "headline-lg": ["30px", { "lineHeight": "38px", "letterSpacing": "-0.015em", "fontWeight": "700" }], "display-lg-mobile": ["32px", { "lineHeight": "40px", "letterSpacing": "-0.01em", "fontWeight": "700" }], "label-sm": ["11px", { "lineHeight": "14px", "letterSpacing": "0.04em", "fontWeight": "600" }], "label-lg": ["14px", { "lineHeight": "20px", "fontWeight": "600" }], "body-sm": ["12px", { "lineHeight": "18px", "fontWeight": "500" }], "headline-sm": ["20px", { "lineHeight": "28px", "fontWeight": "600" }], "body-lg": ["16px", { "lineHeight": "26px", "fontWeight": "400" }], "label-md": ["12px", { "lineHeight": "16px", "letterSpacing": "0.02em", "fontWeight": "600" }] } } } };</script></head><body class="bg-surface font-body-md text-on-surface min-h-screen flex flex-col justify-between"><header class="fixed top-0 w-full z-50 bg-surface/85 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.04)]"><div class="h-20 max-w-7xl mx-auto px-6 lg:px-12 flex items-center justify-between"><div class="flex items-center gap-4"><img alt="Mỹ Lan Connect brand mark - elegant modern stylized letter M interlocking with warm organic flower petals, coral red and deep navy palette, minimalist vector graphic mark. Brand logo" class="h-8 w-auto object-contain" src="https://lh3.googleusercontent.com/aida/AEtjO1VEX3kw7JcGBCtUJbzdgx-aoRXB6OGiHBeYCgBrLPY2z12wNxFYbzpmrrx7-l19ENVds5meiWvrCk3iiXWIZ7zfbh0jgJt6kmsyo1vlFAT-ruRLzUMN4eq4U3lpYT4jxn2dJiYdbS9tXbS5XIK8NgfzgVoiVAe14LnLqxwD3LoyW60d6xb6be5xWcbye3eBa2IhL2uYOuBfEJZMrNOIBbqbZpgGmeSLdL8b9s91Sk32VQ"/><div class="flex flex-col"><span class="font-title-md text-title-md text-on-surface tracking-tight leading-none">Mỹ Lan Connect</span><span class="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider mt-0.5">Identity &amp; Onboarding</span></div></div><div class="flex items-center gap-6"><div class="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-full bg-surface-container text-on-surface-variant font-label-md text-label-md"><span class="material-symbols-outlined text-[18px] text-tertiary">verified_user</span><span>256-Bit SSL Secured</span></div><div class="hidden md:flex items-center gap-2 text-on-surface-variant font-body-sm text-body-sm"><span class="material-symbols-outlined text-[18px] text-secondary">support_agent</span><span>Support: <strong class="font-label-md text-on-surface">Ext: 8888</strong></span></div><div class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-surface-container-high text-on-surface font-label-md text-label-md cursor-pointer hover:bg-surface-variant transition-colors"><span class="material-symbols-outlined text-[18px] text-on-surface-variant">language</span><span>VN / EN</span></div><img alt="Profile" class="w-8 h-8 rounded-full object-cover" src="https://lh3.googleusercontent.com/aida/AEtjO1Vv5C_cmtopPwJ6w4yocz8aJhHHxdcw774W8gpgnqec7_z9IeKmTP8027G5uhpIGS4GqZnYkNN-paZca4dnuOwuR-ZCddnoG1kuje_wm7916O3H7qiUMi4Xf4ymsfv3e_gFKizuiwcdmEcGF7dSnqfiaMGIuzbJyjwQg7e6N0rg6gG3imZlzUAwqfk4rA1TQGx4TSIyzvr5LFmioPP3ShAHFUYdSoQejXsFGobDuELCsw"/></div></div></header><main class="w-full pt-20 flex-grow bg-surface"><div class="flex flex-col w-full">
+<div class="w-full max-w-7xl mx-auto px-6 lg:px-12 py-8 space-y-8">
+<!-- Top Stepper Bar & Global Actions -->
+<div class="w-full bg-surface-container-lowest rounded-xl p-6 shadow-sm flex flex-col md:flex-row items-center justify-between gap-6">
+<div class="flex flex-col gap-2 w-full md:w-auto">
+<div class="flex items-center gap-3">
+<span class="px-2.5 py-1 rounded-full bg-primary-fixed text-on-primary-fixed font-label-sm text-label-sm uppercase tracking-wider font-semibold">Bắt đầu trải nghiệm</span>
+<span class="font-title-md text-title-md text-on-surface" id="step-counter-text">Bước <span id="current-step-num">2</span> / 5: Sở thích &amp; Thời gian sinh hoạt</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant flex items-center gap-1.5">
+<span class="material-symbols-outlined text-[16px] text-tertiary">schedule</span>
+          Ước tính hoàn tất chỉ trong 90 giây • Tự do tinh chỉnh lại sau
+        </p>
+</div>
+<!-- Stepper Pills & Skip Button -->
+<div class="flex items-center gap-4 w-full md:w-auto justify-between md:justify-end">
+<div class="flex items-center gap-1.5" id="stepper-dots">
+<button class="step-indicator flex items-center justify-center w-8 h-8 rounded-full bg-tertiary text-on-tertiary font-label-md text-label-md transition-all" onclick="goToStep(1)">
+<span class="material-symbols-outlined text-[16px]">check</span>
+</button>
+<div class="w-4 h-0.5 bg-tertiary"></div>
+<button class="step-indicator flex items-center justify-center w-8 h-8 rounded-full bg-primary text-on-primary font-label-md text-label-md ring-4 ring-primary-fixed shadow-sm transition-all font-semibold" onclick="goToStep(2)">2</button>
+<div class="w-4 h-0.5 bg-surface-container-high"></div>
+<button class="step-indicator flex items-center justify-center w-8 h-8 rounded-full bg-surface-container-high text-on-surface-variant font-label-md text-label-md transition-all" onclick="goToStep(3)">3</button>
+<div class="w-4 h-0.5 bg-surface-container-high"></div>
+<button class="step-indicator flex items-center justify-center w-8 h-8 rounded-full bg-surface-container-high text-on-surface-variant font-label-md text-label-md transition-all" onclick="goToStep(4)">4</button>
+<div class="w-4 h-0.5 bg-surface-container-high"></div>
+<button class="step-indicator flex items-center justify-center w-8 h-8 rounded-full bg-surface-container-high text-on-surface-variant font-label-md text-label-md transition-all" onclick="goToStep(5)">5</button>
+</div>
+<a class="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-surface-container hover:bg-surface-container-high text-on-surface font-label-md text-label-md transition-all duration-200" href="#complete-modal" onclick="skipToHome(event)">
+<span>Bỏ qua thiết lập</span>
+<span class="material-symbols-outlined text-[16px] text-on-surface-variant">arrow_forward</span>
+</a>
+</div>
+</div>
+<!-- Main Container Card -->
+<div class="w-full bg-surface-container-lowest rounded-2xl shadow-sm p-8 md:p-12 relative overflow-hidden">
+<!-- Decorative background glow -->
+<div class="absolute -top-24 -right-24 w-96 h-96 bg-primary-fixed/25 rounded-full blur-3xl pointer-events-none"></div>
+<div class="absolute -bottom-24 -left-24 w-80 h-80 bg-secondary-container/30 rounded-full blur-3xl pointer-events-none"></div>
+<!-- STEP 1: Welcome / Identity greeting -->
+<section class="step-panel hidden flex-col space-y-8 relative z-10 animate-fade-in" id="step-panel-1">
+<div class="max-w-3xl space-y-4">
+<div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-surface-container font-label-md text-label-md text-on-surface">
+<span class="material-symbols-outlined text-[18px] text-primary">diversity_3</span>
+            Gia đình công nghệ &amp; kết nối Mỹ Lan
+          </div>
+<h1 class="font-headline-lg text-headline-lg text-on-surface tracking-tight">
+            Chào mừng bạn đến với <span class="text-primary font-bold">Mỹ Lan Connect</span>!
+          </h1>
+<p class="font-body-lg text-body-lg text-on-surface-variant leading-relaxed">
+            Hãy dành 1-2 phút tùy chỉnh không gian kết nối phù hợp nhất với bạn. Khám phá các câu lạc bộ văn hóa, thể thao năng động và các sáng kiến xã hội mang đậm tinh thần gắn kết của Tập đoàn.
+          </p>
+</div>
+<!-- Visual Hero Cards in Step 1 -->
+<div class="grid grid-cols-1 md:grid-cols-3 gap-6 pt-4">
+<div class="p-6 rounded-xl bg-surface-container-low hover:bg-surface-container transition-all flex flex-col gap-4 shadow-sm">
+<div class="w-12 h-12 rounded-lg bg-primary-container/10 flex items-center justify-center text-primary">
+<span class="material-symbols-outlined text-[28px]">hub</span>
+</div>
+<div>
+<h3 class="font-title-md text-title-md text-on-surface mb-1">Mạng lưới mở rộng</h3>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Kết nối liên chi nhánh, phòng thí nghiệm R&amp;D và văn phòng sản xuất toàn quốc.</p>
+</div>
+</div>
+<div class="p-6 rounded-xl bg-surface-container-low hover:bg-surface-container transition-all flex flex-col gap-4 shadow-sm">
+<div class="w-12 h-12 rounded-lg bg-tertiary/10 flex items-center justify-center text-tertiary">
+<span class="material-symbols-outlined text-[28px]">local_fire_department</span>
+</div>
+<div>
+<h3 class="font-title-md text-title-md text-on-surface mb-1">Sinh hoạt hội nhóm</h3>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Hơn 24 câu lạc bộ văn hóa - thể thao thường kỳ tổ chức tại cơ sở Trà Vinh &amp; TP.HCM.</p>
+</div>
+</div>
+<div class="p-6 rounded-xl bg-surface-container-low hover:bg-surface-container transition-all flex flex-col gap-4 shadow-sm">
+<div class="w-12 h-12 rounded-lg bg-secondary/10 flex items-center justify-center text-secondary">
+<span class="material-symbols-outlined text-[28px]">volunteer_activism</span>
+</div>
+<div>
+<h3 class="font-title-md text-title-md text-on-surface mb-1">Gắn kết vì cộng đồng</h3>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Tham gia các chương trình trồng cây, bảo vệ dòng sông Tiền và thiện nguyện thanh niên.</p>
+</div>
+</div>
+</div>
+<div class="pt-6 flex items-center justify-between">
+<button class="text-on-surface-variant hover:text-on-surface font-label-md text-label-md underline underline-offset-4" onclick="skipToHome()">
+            Bỏ qua &amp; Đi tới Trang chủ
+          </button>
+<button class="px-8 py-3.5 rounded-lg bg-primary hover:bg-primary-container text-on-primary font-label-lg text-label-lg shadow-sm flex items-center gap-2 transition-all" onclick="goToStep(2)">
+<span>Bắt đầu thiết lập</span>
+<span class="material-symbols-outlined text-[18px]">arrow_forward</span>
+</button>
+</div>
+</section>
+<!-- STEP 2: Interests Grid (Default Active Step in preview) -->
+<section class="step-panel flex flex-col space-y-8 relative z-10 animate-fade-in" id="step-panel-2">
+<div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
+<div class="space-y-2">
+<div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-surface-container font-label-sm text-label-sm text-on-surface-variant">
+<span class="material-symbols-outlined text-[16px] text-primary">interests</span>
+              Bước 2 • Tùy biến sở thích cá nhân
+            </div>
+<h2 class="font-headline-lg text-headline-lg text-on-surface">Chọn sở thích &amp; đam mê của bạn</h2>
+<p class="font-body-md text-body-md text-on-surface-variant">
+              Chọn tối thiểu 3 chủ đề để hệ thống đề xuất sự kiện và nhóm giao lưu tương thích nhất.
+            </p>
+</div>
+<div class="px-4 py-2 rounded-lg bg-surface-container-low font-label-md text-label-md text-on-surface flex items-center gap-2 self-start md:self-auto">
+<span>Đã chọn:</span>
+<span class="w-6 h-6 rounded-full bg-primary text-on-primary flex items-center justify-center font-bold text-xs" id="selected-interest-badge">3</span>
+<span class="text-on-surface-variant">/ 8</span>
+</div>
+</div>
+<!-- Selectable Interest Cards Grid -->
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4" id="interest-grid">
+<!-- Card 1: Selected -->
+<div class="interest-card cursor-pointer p-5 rounded-xl bg-surface-container-low hover:bg-surface-container transition-all relative flex flex-col justify-between h-40 shadow-sm border-2 border-primary ring-2 ring-primary/20" data-selected="true" onclick="toggleInterest(this)">
+<div class="flex items-start justify-between">
+<div class="w-10 h-10 rounded-lg bg-surface-container-lowest flex items-center justify-center text-primary shadow-xs">
+<span class="material-symbols-outlined text-[24px]">sports_tennis</span>
+</div>
+<div class="check-icon w-6 h-6 rounded-full bg-primary text-on-primary flex items-center justify-center shadow-xs">
+<span class="material-symbols-outlined text-[16px]">check</span>
+</div>
+</div>
+<div>
+<h4 class="font-title-md text-title-md text-on-surface">Thể thao &amp; Cầu lông</h4>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">142 thành viên sinh hoạt</p>
+</div>
+</div>
+<!-- Card 2: Selected -->
+<div class="interest-card cursor-pointer p-5 rounded-xl bg-surface-container-low hover:bg-surface-container transition-all relative flex flex-col justify-between h-40 shadow-sm border-2 border-primary ring-2 ring-primary/20" data-selected="true" onclick="toggleInterest(this)">
+<div class="flex items-start justify-between">
+<div class="w-10 h-10 rounded-lg bg-surface-container-lowest flex items-center justify-center text-primary shadow-xs">
+<span class="material-symbols-outlined text-[24px]">menu_book</span>
+</div>
+<div class="check-icon w-6 h-6 rounded-full bg-primary text-on-primary flex items-center justify-center shadow-xs">
+<span class="material-symbols-outlined text-[16px]">check</span>
+</div>
+</div>
+<div>
+<h4 class="font-title-md text-title-md text-on-surface">Sách &amp; Trà đạo</h4>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">88 thành viên sinh hoạt</p>
+</div>
+</div>
+<!-- Card 3: Unselected -->
+<div class="interest-card cursor-pointer p-5 rounded-xl bg-surface-container-low hover:bg-surface-container transition-all relative flex flex-col justify-between h-40 shadow-sm border-2 border-transparent" data-selected="false" onclick="toggleInterest(this)">
+<div class="flex items-start justify-between">
+<div class="w-10 h-10 rounded-lg bg-surface-container-lowest flex items-center justify-center text-secondary shadow-xs">
+<span class="material-symbols-outlined text-[24px]">photo_camera</span>
+</div>
+<div class="check-icon hidden w-6 h-6 rounded-full bg-primary text-on-primary items-center justify-center shadow-xs">
+<span class="material-symbols-outlined text-[16px]">check</span>
+</div>
+</div>
+<div>
+<h4 class="font-title-md text-title-md text-on-surface">Nhiếp ảnh &amp; Truyền thông</h4>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">64 thành viên sinh hoạt</p>
+</div>
+</div>
+<!-- Card 4: Selected -->
+<div class="interest-card cursor-pointer p-5 rounded-xl bg-surface-container-low hover:bg-surface-container transition-all relative flex flex-col justify-between h-40 shadow-sm border-2 border-primary ring-2 ring-primary/20" data-selected="true" onclick="toggleInterest(this)">
+<div class="flex items-start justify-between">
+<div class="w-10 h-10 rounded-lg bg-surface-container-lowest flex items-center justify-center text-primary shadow-xs">
+<span class="material-symbols-outlined text-[24px]">smart_toy</span>
+</div>
+<div class="check-icon w-6 h-6 rounded-full bg-primary text-on-primary flex items-center justify-center shadow-xs">
+<span class="material-symbols-outlined text-[16px]">check</span>
+</div>
+</div>
+<div>
+<h4 class="font-title-md text-title-md text-on-surface">AI &amp; Tự động hóa</h4>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">178 kỹ sư theo dõi</p>
+</div>
+</div>
+<!-- Card 5: Unselected -->
+<div class="interest-card cursor-pointer p-5 rounded-xl bg-surface-container-low hover:bg-surface-container transition-all relative flex flex-col justify-between h-40 shadow-sm border-2 border-transparent" data-selected="false" onclick="toggleInterest(this)">
+<div class="flex items-start justify-between">
+<div class="w-10 h-10 rounded-lg bg-surface-container-lowest flex items-center justify-center text-secondary shadow-xs">
+<span class="material-symbols-outlined text-[24px]">directions_run</span>
+</div>
+<div class="check-icon hidden w-6 h-6 rounded-full bg-primary text-on-primary items-center justify-center shadow-xs">
+<span class="material-symbols-outlined text-[16px]">check</span>
+</div>
+</div>
+<div>
+<h4 class="font-title-md text-title-md text-on-surface">Chạy bộ EcoRun</h4>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">210 chân chạy tích cực</p>
+</div>
+</div>
+<!-- Card 6: Unselected -->
+<div class="interest-card cursor-pointer p-5 rounded-xl bg-surface-container-low hover:bg-surface-container transition-all relative flex flex-col justify-between h-40 shadow-sm border-2 border-transparent" data-selected="false" onclick="toggleInterest(this)">
+<div class="flex items-start justify-between">
+<div class="w-10 h-10 rounded-lg bg-surface-container-lowest flex items-center justify-center text-secondary shadow-xs">
+<span class="material-symbols-outlined text-[24px]">restaurant</span>
+</div>
+<div class="check-icon hidden w-6 h-6 rounded-full bg-primary text-on-primary items-center justify-center shadow-xs">
+<span class="material-symbols-outlined text-[16px]">check</span>
+</div>
+</div>
+<div>
+<h4 class="font-title-md text-title-md text-on-surface">Ẩm thực &amp; Bếp xanh</h4>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">92 thành viên chia sẻ</p>
+</div>
+</div>
+<!-- Card 7: Unselected -->
+<div class="interest-card cursor-pointer p-5 rounded-xl bg-surface-container-low hover:bg-surface-container transition-all relative flex flex-col justify-between h-40 shadow-sm border-2 border-transparent" data-selected="false" onclick="toggleInterest(this)">
+<div class="flex items-start justify-between">
+<div class="w-10 h-10 rounded-lg bg-surface-container-lowest flex items-center justify-center text-secondary shadow-xs">
+<span class="material-symbols-outlined text-[24px]">handshake</span>
+</div>
+<div class="check-icon hidden w-6 h-6 rounded-full bg-primary text-on-primary items-center justify-center shadow-xs">
+<span class="material-symbols-outlined text-[16px]">check</span>
+</div>
+</div>
+<div>
+<h4 class="font-title-md text-title-md text-on-surface">Thiện nguyện cộng đồng</h4>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">115 tình nguyện viên</p>
+</div>
+</div>
+<!-- Card 8: Unselected -->
+<div class="interest-card cursor-pointer p-5 rounded-xl bg-surface-container-low hover:bg-surface-container transition-all relative flex flex-col justify-between h-40 shadow-sm border-2 border-transparent" data-selected="false" onclick="toggleInterest(this)">
+<div class="flex items-start justify-between">
+<div class="w-10 h-10 rounded-lg bg-surface-container-lowest flex items-center justify-center text-secondary shadow-xs">
+<span class="material-symbols-outlined text-[24px]">music_note</span>
+</div>
+<div class="check-icon hidden w-6 h-6 rounded-full bg-primary text-on-primary items-center justify-center shadow-xs">
+<span class="material-symbols-outlined text-[16px]">check</span>
+</div>
+</div>
+<div>
+<h4 class="font-title-md text-title-md text-on-surface">Guitar &amp; Văn nghệ</h4>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">54 thành viên biểu diễn</p>
+</div>
+</div>
+</div>
+<div class="pt-4 flex items-center justify-between">
+<button class="px-6 py-3 rounded-lg bg-surface-container hover:bg-surface-container-high text-on-surface font-label-md text-label-md flex items-center gap-2 transition-all" onclick="goToStep(1)">
+<span class="material-symbols-outlined text-[18px]">arrow_back</span>
+<span>Quay lại</span>
+</button>
+<div class="flex items-center gap-4">
+<button class="text-on-surface-variant hover:text-on-surface font-label-md text-label-md hidden sm:inline-block" onclick="skipToHome()">
+              Bỏ qua bước này
+            </button>
+<button class="px-8 py-3.5 rounded-lg bg-primary hover:bg-primary-container text-on-primary font-label-lg text-label-lg shadow-sm flex items-center gap-2 transition-all" onclick="goToStep(3)">
+<span>Tiếp tục: Chọn khung giờ</span>
+<span class="material-symbols-outlined text-[18px]">arrow_forward</span>
+</button>
+</div>
+</div>
+</section>
+<!-- STEP 3: Preferred Activity Times -->
+<section class="step-panel hidden flex-col space-y-8 relative z-10 animate-fade-in" id="step-panel-3">
+<div class="space-y-2">
+<div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-surface-container font-label-sm text-label-sm text-on-surface-variant">
+<span class="material-symbols-outlined text-[16px] text-tertiary">alarm_on</span>
+            Bước 3 • Khung giờ sinh hoạt thuận tiện
+          </div>
+<h2 class="font-headline-lg text-headline-lg text-on-surface">Khung giờ sinh hoạt mong muốn của bạn</h2>
+<p class="font-body-md text-body-md text-on-surface-variant">
+            Chúng tôi sẽ ưu tiên nhắc nhở và sắp xếp các buổi hội thảo hoặc giao lưu phù hợp lịch cá nhân của bạn.
+          </p>
+</div>
+<div class="grid grid-cols-1 md:grid-cols-2 gap-5" id="time-slots-container">
+<!-- Slot 1 -->
+<div class="time-slot-card cursor-pointer p-6 rounded-xl bg-surface-container-low hover:bg-surface-container transition-all flex items-start justify-between border-2 border-primary ring-2 ring-primary/20 shadow-sm" data-checked="true" onclick="toggleTimeSlot(this)">
+<div class="flex items-start gap-4">
+<div class="p-3 rounded-lg bg-primary-fixed text-on-primary-fixed">
+<span class="material-symbols-outlined text-[24px]">nightlight</span>
+</div>
+<div class="space-y-1">
+<h4 class="font-title-md text-title-md text-on-surface">Sau giờ làm ngày trong tuần</h4>
+<p class="font-label-md text-label-md text-primary font-medium">17:30 - 19:30 (Thứ 2 đến Thứ 6)</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Thích hợp cho câu lạc bộ Thể thao, Cầu lông, Gym tại Trung tâm Thể thao Mỹ Lan.</p>
+</div>
+</div>
+<div class="w-6 h-6 rounded-full bg-primary text-on-primary flex items-center justify-center shrink-0 check-indicator">
+<span class="material-symbols-outlined text-[16px]">check</span>
+</div>
+</div>
+<!-- Slot 2 -->
+<div class="time-slot-card cursor-pointer p-6 rounded-xl bg-surface-container-low hover:bg-surface-container transition-all flex items-start justify-between border-2 border-transparent shadow-sm" data-checked="false" onclick="toggleTimeSlot(this)">
+<div class="flex items-start gap-4">
+<div class="p-3 rounded-lg bg-surface-container text-secondary">
+<span class="material-symbols-outlined text-[24px]">wb_sunny</span>
+</div>
+<div class="space-y-1">
+<h4 class="font-title-md text-title-md text-on-surface">Sáng Thứ Bảy</h4>
+<p class="font-label-md text-label-md text-secondary font-medium">08:30 - 11:30</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Không gian thư thái cho workshop Sách &amp; Trà đạo, thảo luận công nghệ chuyên sâu.</p>
+</div>
+</div>
+<div class="w-6 h-6 rounded-full bg-surface-container-high text-on-surface-variant hidden items-center justify-center shrink-0 check-indicator">
+<span class="material-symbols-outlined text-[16px]">check</span>
+</div>
+</div>
+<!-- Slot 3 -->
+<div class="time-slot-card cursor-pointer p-6 rounded-xl bg-surface-container-low hover:bg-surface-container transition-all flex items-start justify-between border-2 border-transparent shadow-sm" data-checked="false" onclick="toggleTimeSlot(this)">
+<div class="flex items-start gap-4">
+<div class="p-3 rounded-lg bg-surface-container text-secondary">
+<span class="material-symbols-outlined text-[24px]">sunny</span>
+</div>
+<div class="space-y-1">
+<h4 class="font-title-md text-title-md text-on-surface">Chiều Chủ Nhật</h4>
+<p class="font-label-md text-label-md text-secondary font-medium">15:00 - 17:30</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Tụ họp gia đình đồng nghiệp, hoạt động EcoRun và sinh hoạt câu lạc bộ thiện nguyện.</p>
+</div>
+</div>
+<div class="w-6 h-6 rounded-full bg-surface-container-high text-on-surface-variant hidden items-center justify-center shrink-0 check-indicator">
+<span class="material-symbols-outlined text-[16px]">check</span>
+</div>
+</div>
+<!-- Slot 4 -->
+<div class="time-slot-card cursor-pointer p-6 rounded-xl bg-surface-container-low hover:bg-surface-container transition-all flex items-start justify-between border-2 border-primary ring-2 ring-primary/20 shadow-sm" data-checked="true" onclick="toggleTimeSlot(this)">
+<div class="flex items-start gap-4">
+<div class="p-3 rounded-lg bg-primary-fixed text-on-primary-fixed">
+<span class="material-symbols-outlined text-[24px]">coffee</span>
+</div>
+<div class="space-y-1">
+<h4 class="font-title-md text-title-md text-on-surface">Giờ nghỉ trưa (Trà đàm ngắn)</h4>
+<p class="font-label-md text-label-md text-primary font-medium">12:15 - 13:00</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Gặp gỡ nhanh tại sảnh tầng 3, chia sẻ sách hay hoặc giải các câu đố AI ngắn.</p>
+</div>
+</div>
+<div class="w-6 h-6 rounded-full bg-primary text-on-primary flex items-center justify-center shrink-0 check-indicator">
+<span class="material-symbols-outlined text-[16px]">check</span>
+</div>
+</div>
+</div>
+<div class="pt-4 flex items-center justify-between">
+<button class="px-6 py-3 rounded-lg bg-surface-container hover:bg-surface-container-high text-on-surface font-label-md text-label-md flex items-center gap-2 transition-all" onclick="goToStep(2)">
+<span class="material-symbols-outlined text-[18px]">arrow_back</span>
+<span>Quay lại</span>
+</button>
+<button class="px-8 py-3.5 rounded-lg bg-primary hover:bg-primary-container text-on-primary font-label-lg text-label-lg shadow-sm flex items-center gap-2 transition-all" onclick="goToStep(4)">
+<span>Tiếp tục: Xem câu lạc bộ phù hợp</span>
+<span class="material-symbols-outlined text-[18px]">arrow_forward</span>
+</button>
+</div>
+</section>
+<!-- STEP 4: Suggested Clubs -->
+<section class="step-panel hidden flex-col space-y-8 relative z-10 animate-fade-in" id="step-panel-4">
+<div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
+<div class="space-y-2">
+<div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-surface-container font-label-sm text-label-sm text-on-surface-variant">
+<span class="material-symbols-outlined text-[16px] text-tertiary">recommend</span>
+              Bước 4 • Gợi ý thông minh từ AI
+            </div>
+<h2 class="font-headline-lg text-headline-lg text-on-surface">Gợi ý Câu lạc bộ phù hợp với bạn</h2>
+<p class="font-body-md text-body-md text-on-surface-variant">
+              Dựa trên các đam mê bạn vừa chọn, đây là 3 cộng đồng có mức độ tương thích cao nhất:
+            </p>
+</div>
+<div class="px-3.5 py-1.5 rounded-full bg-tertiary/10 text-tertiary font-label-md text-label-md font-semibold flex items-center gap-1.5 self-start md:self-auto">
+<span class="material-symbols-outlined text-[16px]">verified</span>
+            Khuyên tham gia ít nhất 1 CLB
+          </div>
+</div>
+<div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+<!-- Club 1 -->
+<div class="p-6 rounded-xl bg-surface-container-low hover:shadow-md transition-all flex flex-col justify-between space-y-6 shadow-sm">
+<div class="space-y-4">
+<div class="flex items-center justify-between">
+<span class="px-2.5 py-1 rounded-full bg-tertiary/15 text-tertiary font-label-sm text-label-sm font-bold">98% Tương thích</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Trụ sở Trà Vinh</span>
+</div>
+<div class="w-full h-36 rounded-lg overflow-hidden relative">
+<img class="w-full h-full object-cover" data-alt="Warm and serene Vietnamese tea ceremony and book reading circle room with bamboo shelves, warm ambient lighting, ceramics and open books, warm tone editorial style" src="https://lh3.googleusercontent.com/aida-public/AB6AXuAbfiX2R90cNkHz7S_dfR1KCh4qnYiD-Ci4iRIg4tD7GjPIOewjt5HWbqaOxIz9JyNF1HvNEpXg067hMOPRAzjC6d9XlItDuphVeEiY2DOSZZdnyjsdGShwO8zFRECpUFutpT8OUfrfyfZrZRhCGsL1SYI6PwD80Vp5x-NzYXe8t0bE-xfYDLXsvJOQ96F0V_580KwF2i1QmdrwTAuq-Z_MAqBy3DGwCGj6MrUcRcNSsipWbRkWzK9Bnw"/>
+<div class="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent"></div>
+<div class="absolute bottom-3 left-3 text-white">
+<h4 class="font-title-md text-title-md font-bold">CLB Sách &amp; Trà Mỹ Lan</h4>
+<p class="text-xs text-white/90">Trưởng ban: TS. Nguyễn Thanh Mai</p>
+</div>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant">
+                Giao lưu văn hóa đọc, thưởng trà thảo mộc organic và chia sẻ các cuốn sách truyền cảm hứng sống &amp; công tác.
+              </p>
+</div>
+<button class="join-club-btn w-full py-2.5 px-4 rounded-lg bg-primary hover:bg-primary-container text-on-primary font-label-md text-label-md font-semibold flex items-center justify-center gap-2 transition-all" onclick="toggleJoin(this)">
+<span class="material-symbols-outlined text-[18px]">group_add</span>
+<span>+ Tham gia ngay</span>
+</button>
+</div>
+<!-- Club 2 -->
+<div class="p-6 rounded-xl bg-surface-container-low hover:shadow-md transition-all flex flex-col justify-between space-y-6 shadow-sm">
+<div class="space-y-4">
+<div class="flex items-center justify-between">
+<span class="px-2.5 py-1 rounded-full bg-tertiary/15 text-tertiary font-label-sm text-label-sm font-bold">95% Tương thích</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Nhà thi đấu A</span>
+</div>
+<div class="w-full h-36 rounded-lg overflow-hidden relative">
+<img class="w-full h-full object-cover" data-alt="Modern indoor badminton arena with enthusiastic players in corporate athletic jerseys, vibrant dynamic sports action shot, clean soft lighting" src="https://lh3.googleusercontent.com/aida-public/AB6AXuB6h5o9DoEwdRwvhrdN9fgaP9lCgJeFqr5pytDc2kNfZbcDrFF8af2OZgurCouaLGuFgGD_lG7NvUC1XxXaW52cTR-g7eBxO3OMZ6pOx0DECERbLybUTSdtQ_uijuV_Uhy87V3Y8uDvIPDgNJEJvuf8Dvi6IHX8iypUDuxZk8XBzgm6JgnicTieW1_LTwIqIxPELt4LTg8jruP3QtDA6TApUlp5BN7HxmolZKgAYo28YUIpKcEyeHm-vA"/>
+<div class="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent"></div>
+<div class="absolute bottom-3 left-3 text-white">
+<h4 class="font-title-md text-title-md font-bold">CLB Cầu lông Chiến Binh</h4>
+<p class="text-xs text-white/90">Lịch: Thứ 3 &amp; Thứ 5 hàng tuần</p>
+</div>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant">
+                Rèn luyện thể lực bền bỉ, thi đấu giao hữu nội bộ định kỳ hàng quý với các bộ phận sản xuất và kỹ thuật.
+              </p>
+</div>
+<button class="join-club-btn w-full py-2.5 px-4 rounded-lg bg-primary hover:bg-primary-container text-on-primary font-label-md text-label-md font-semibold flex items-center justify-center gap-2 transition-all" onclick="toggleJoin(this)">
+<span class="material-symbols-outlined text-[18px]">group_add</span>
+<span>+ Tham gia ngay</span>
+</button>
+</div>
+<!-- Club 3 -->
+<div class="p-6 rounded-xl bg-surface-container-low hover:shadow-md transition-all flex flex-col justify-between space-y-6 shadow-sm">
+<div class="space-y-4">
+<div class="flex items-center justify-between">
+<span class="px-2.5 py-1 rounded-full bg-tertiary/15 text-tertiary font-label-sm text-label-sm font-bold">90% Tương thích</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Trung tâm AI Hub</span>
+</div>
+<div class="w-full h-36 rounded-lg overflow-hidden relative">
+<img class="w-full h-full object-cover" data-alt="High-tech innovation lab and collaborative research robotics workspace, engineers discussing data visuals on screens, modern sleek architectural setting" src="https://lh3.googleusercontent.com/aida-public/AB6AXuCBxQvH7OoQ-XzAPYAbsu0kbEcgWAohwqax88q9vFjaou600lyZ5AFvCcSoSdc2dwuX-OkWisGESqTSqjKg16MpqRFxrOQflMM8z1d50eyux6vMalnh85GRTZBK5Cct8u-vpKS9tZc46FsPVvin3AsFFXhdB1Qeafnk_qol2pAYqLZEQr-g7kUrtQT3ZFKdlMPlAwmXrBpmNsQpVk031x9Q5tRyZhNSIp4z1mljp8SBtZ1Z6EaSfGv3hQ"/>
+<div class="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent"></div>
+<div class="absolute bottom-3 left-3 text-white">
+<h4 class="font-title-md text-title-md font-bold">CLB AI &amp; Tự Động Hóa</h4>
+<p class="text-xs text-white/90">Trưởng ban: KS. Trần Quốc Hùng</p>
+</div>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant">
+                Nghiên cứu ứng dụng AI trong quản trị chất lượng, thị giác máy tính và tự động hóa chuỗi quy trình in ấn nano.
+              </p>
+</div>
+<button class="join-club-btn w-full py-2.5 px-4 rounded-lg bg-primary hover:bg-primary-container text-on-primary font-label-md text-label-md font-semibold flex items-center justify-center gap-2 transition-all" onclick="toggleJoin(this)">
+<span class="material-symbols-outlined text-[18px]">group_add</span>
+<span>+ Tham gia ngay</span>
+</button>
+</div>
+</div>
+<div class="pt-4 flex items-center justify-between">
+<button class="px-6 py-3 rounded-lg bg-surface-container hover:bg-surface-container-high text-on-surface font-label-md text-label-md flex items-center gap-2 transition-all" onclick="goToStep(3)">
+<span class="material-symbols-outlined text-[18px]">arrow_back</span>
+<span>Quay lại</span>
+</button>
+<button class="px-8 py-3.5 rounded-lg bg-primary hover:bg-primary-container text-on-primary font-label-lg text-label-lg shadow-sm flex items-center gap-2 transition-all" onclick="goToStep(5)">
+<span>Tiếp tục: Cài đặt thông báo</span>
+<span class="material-symbols-outlined text-[18px]">arrow_forward</span>
+</button>
+</div>
+</section>
+<!-- STEP 5: Notification Preferences -->
+<section class="step-panel hidden flex-col space-y-8 relative z-10 animate-fade-in" id="step-panel-5">
+<div class="space-y-2">
+<div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-surface-container font-label-sm text-label-sm text-on-surface-variant">
+<span class="material-symbols-outlined text-[16px] text-primary">notifications_active</span>
+            Bước 5 • Tùy chọn kênh thông báo
+          </div>
+<h2 class="font-headline-lg text-headline-lg text-on-surface">Tùy chọn nhận thông báo của bạn</h2>
+<p class="font-body-md text-body-md text-on-surface-variant">
+            Kiểm soát thông tin bạn muốn cập nhật. Chúng tôi cam kết không gửi thư rác hay làm phiền giờ tập trung làm việc.
+          </p>
+</div>
+<div class="space-y-4 max-w-3xl">
+<!-- Toggle 1 -->
+<div class="p-6 rounded-xl bg-surface-container-low flex items-center justify-between gap-4 shadow-sm">
+<div class="flex items-start gap-4">
+<div class="p-3 rounded-lg bg-secondary-container text-on-secondary-container">
+<span class="material-symbols-outlined text-[24px]">event_note</span>
+</div>
+<div class="space-y-1">
+<h4 class="font-title-md text-title-md text-on-surface">Nhắc nhở sự kiện đã đăng ký qua MS Teams</h4>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Tự động đồng bộ lịch sinh hoạt của câu lạc bộ vào Outlook Calendar và báo trước 30 phút.</p>
+</div>
+</div>
+<button aria-checked="true" class="switch-btn relative inline-flex h-7 w-12 shrink-0 cursor-pointer rounded-full bg-primary transition-colors duration-200 ease-in-out focus:outline-none" onclick="toggleSwitch(this)" role="switch">
+<span class="translate-x-6 pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out mt-1 ml-0.5"></span>
+</button>
+</div>
+<!-- Toggle 2 -->
+<div class="p-6 rounded-xl bg-surface-container-low flex items-center justify-between gap-4 shadow-sm">
+<div class="flex items-start gap-4">
+<div class="p-3 rounded-lg bg-primary-fixed text-on-primary-fixed">
+<span class="material-symbols-outlined text-[24px]">celebration</span>
+</div>
+<div class="space-y-1">
+<h4 class="font-title-md text-title-md text-on-surface">Thông báo tin vui &amp; vinh danh đồng nghiệp</h4>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Nhận tin chúc mừng sinh nhật, các giải thưởng sáng kiến cải tiến kỹ thuật và dự án xuất sắc.</p>
+</div>
+</div>
+<button aria-checked="true" class="switch-btn relative inline-flex h-7 w-12 shrink-0 cursor-pointer rounded-full bg-primary transition-colors duration-200 ease-in-out focus:outline-none" onclick="toggleSwitch(this)" role="switch">
+<span class="translate-x-6 pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out mt-1 ml-0.5"></span>
+</button>
+</div>
+<!-- Toggle 3 -->
+<div class="p-6 rounded-xl bg-surface-container-low flex items-center justify-between gap-4 shadow-sm">
+<div class="flex items-start gap-4">
+<div class="p-3 rounded-lg bg-tertiary/15 text-tertiary">
+<span class="material-symbols-outlined text-[24px]">mark_email_read</span>
+</div>
+<div class="space-y-1">
+<h4 class="font-title-md text-title-md text-on-surface">Bản tin recap tuần (Mỹ Lan Digest)</h4>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Tóm tắt ngắn gọn hình ảnh đẹp, câu chuyện nội bộ và điểm tin công nghệ sáng Thứ Hai.</p>
+</div>
+</div>
+<button aria-checked="false" class="switch-btn relative inline-flex h-7 w-12 shrink-0 cursor-pointer rounded-full bg-surface-variant transition-colors duration-200 ease-in-out focus:outline-none" onclick="toggleSwitch(this)" role="switch">
+<span class="translate-x-1 pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out mt-1 ml-0.5"></span>
+</button>
+</div>
+</div>
+<div class="pt-6 flex flex-col sm:flex-row items-center justify-between gap-4">
+<button class="px-6 py-3 rounded-lg bg-surface-container hover:bg-surface-container-high text-on-surface font-label-md text-label-md flex items-center gap-2 transition-all w-full sm:w-auto justify-center" onclick="goToStep(4)">
+<span class="material-symbols-outlined text-[18px]">arrow_back</span>
+<span>Quay lại</span>
+</button>
+<div class="flex flex-col sm:flex-row items-center gap-4 w-full sm:w-auto">
+<button class="w-full sm:w-auto px-10 py-4 rounded-xl bg-primary hover:bg-primary-container text-on-primary font-headline-sm text-headline-sm shadow-md flex items-center justify-center gap-3 transition-all hover:scale-[1.01] active:scale-[0.99]" onclick="finishOnboarding()">
+<span>Hoàn tất thiết lập &amp; Khám phá ngay</span>
+<span class="material-symbols-outlined text-[22px]">rocket_launch</span>
+</button>
+</div>
+</div>
+</section>
+<!-- Action & Privacy Note Footer Inside Card -->
+<div class="mt-8 pt-6 flex flex-col sm:flex-row items-center justify-between gap-4 bg-surface-container-low/60 -mx-8 -mb-8 md:-mx-12 md:-mb-12 px-8 py-5 rounded-b-2xl">
+<div class="flex items-center gap-2 font-body-sm text-body-sm text-on-surface-variant">
+<span class="material-symbols-outlined text-[18px] text-tertiary">info</span>
+<span>Bạn có thể thay đổi các tùy chọn này bất kỳ lúc nào tại mục <strong>Hồ sơ cá nhân &gt; Cài đặt kết nối</strong>.</span>
+</div>
+<div class="flex items-center gap-2">
+<span class="w-2 h-2 rounded-full bg-tertiary animate-ping"></span>
+<span class="font-label-sm text-label-sm text-on-surface-variant font-medium">Hệ thống sẵn sàng đồng bộ</span>
+</div>
+</div>
+</div>
+</div>
+<!-- Success Completion Modal -->
+<div class="fixed inset-0 z-50 flex items-center justify-center bg-inverse-surface/40 backdrop-blur-sm opacity-0 pointer-events-none transition-opacity duration-300" id="complete-modal">
+<div class="bg-surface-container-lowest rounded-2xl max-w-lg w-full mx-4 p-8 shadow-xl text-center space-y-6 transform scale-95 transition-transform duration-300" id="modal-content">
+<div class="w-16 h-16 rounded-full bg-tertiary/15 text-tertiary mx-auto flex items-center justify-center">
+<span class="material-symbols-outlined text-[36px]">check_circle</span>
+</div>
+<div class="space-y-2">
+<h3 class="font-headline-md text-headline-md text-on-surface">Thiết lập thành công!</h3>
+<p class="font-body-md text-body-md text-on-surface-variant">
+          Chào mừng bạn đến với mái nhà chung Mỹ Lan Connect. Bảng tin thông minh của bạn đã sẵn sàng với những câu lạc bộ và sự kiện phù hợp nhất.
+        </p>
+</div>
+<div class="p-4 rounded-xl bg-surface-container-low text-left space-y-2">
+<div class="flex items-center justify-between font-label-md text-label-md">
+<span class="text-on-surface-variant">Sở thích đã lưu:</span>
+<span class="text-on-surface font-semibold">3 danh mục</span>
+</div>
+<div class="flex items-center justify-between font-label-md text-label-md">
+<span class="text-on-surface-variant">CLB tham gia:</span>
+<span class="text-primary font-semibold" id="modal-joined-count">2 câu lạc bộ</span>
+</div>
+<div class="flex items-center justify-between font-label-md text-label-md">
+<span class="text-on-surface-variant">Khung giờ hoạt động:</span>
+<span class="text-on-surface font-semibold">Buổi tối &amp; Trưa</span>
+</div>
+</div>
+<a class="w-full py-3.5 px-6 rounded-lg bg-primary hover:bg-primary-container text-on-primary font-label-lg text-label-lg font-semibold block transition-all shadow-sm" href="#" onclick="closeModal()">
+        Bắt đầu lướt Trang chủ Mỹ Lan
+      </a>
+</div>
+</div>
+</div>
+<script>
+  let currentStep = 2;
+  const stepTitles = [
+    "Lời chào mở đầu",
+    "Sở thích & Thời gian sinh hoạt",
+    "Khung giờ sinh hoạt mong muốn",
+    "Gợi ý Câu lạc bộ phù hợp",
+    "Tùy chọn nhận thông báo"
+  ];
+
+  function goToStep(step) {
+    if (step < 1 || step > 5) return;
+    currentStep = step;
+
+    // Hide all step panels
+    document.querySelectorAll('.step-panel').forEach(panel => {
+      panel.classList.add('hidden');
+      panel.classList.remove('flex');
+    });
+
+    // Show current panel
+    const currentPanel = document.getElementById(`step-panel-${step}`);
+    if (currentPanel) {
+      currentPanel.classList.remove('hidden');
+      currentPanel.classList.add('flex');
+    }
+
+    // Update Step Number and Title
+    document.getElementById('current-step-num').textContent = step;
+    document.getElementById('step-counter-text').innerHTML = `Bước <span id="current-step-num">${step}</span> / 5: ${stepTitles[step - 1]}`;
+
+    // Update Dots indicator
+    const dots = document.querySelectorAll('#stepper-dots .step-indicator');
+    dots.forEach((dot, index) => {
+      const stepIndex = index + 1;
+      dot.classList.remove('bg-primary', 'text-on-primary', 'bg-tertiary', 'text-on-tertiary', 'bg-surface-container-high', 'text-on-surface-variant', 'ring-4', 'ring-primary-fixed', 'font-semibold');
+      if (stepIndex < step) {
+        dot.classList.add('bg-tertiary', 'text-on-tertiary');
+        dot.innerHTML = '<span class="material-symbols-outlined text-[16px]">check</span>';
+      } else if (stepIndex === step) {
+        dot.classList.add('bg-primary', 'text-on-primary', 'ring-4', 'ring-primary-fixed', 'font-semibold');
+        dot.textContent = stepIndex;
+      } else {
+        dot.classList.add('bg-surface-container-high', 'text-on-surface-variant');
+        dot.textContent = stepIndex;
+      }
+    });
+
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function toggleInterest(card) {
+    const isSelected = card.getAttribute('data-selected') === 'true';
+    const checkIcon = card.querySelector('.check-icon');
+    const iconWrapper = card.querySelector('div:first-child > div:first-child');
+
+    if (isSelected) {
+      card.setAttribute('data-selected', 'false');
+      card.classList.remove('border-primary', 'ring-2', 'ring-primary/20');
+      card.classList.add('border-transparent');
+      checkIcon.classList.add('hidden');
+      checkIcon.classList.remove('flex');
+      iconWrapper.classList.remove('text-primary');
+      iconWrapper.classList.add('text-secondary');
+    } else {
+      card.setAttribute('data-selected', 'true');
+      card.classList.add('border-primary', 'ring-2', 'ring-primary/20');
+      card.classList.remove('border-transparent');
+      checkIcon.classList.remove('hidden');
+      checkIcon.classList.add('flex');
+      iconWrapper.classList.add('text-primary');
+      iconWrapper.classList.remove('text-secondary');
+    }
+
+    // Count selected
+    const totalSelected = document.querySelectorAll('.interest-card[data-selected="true"]').length;
+    const badge = document.getElementById('selected-interest-badge');
+    if (badge) badge.textContent = totalSelected;
+  }
+
+  function toggleTimeSlot(card) {
+    const isChecked = card.getAttribute('data-checked') === 'true';
+    const indicator = card.querySelector('.check-indicator');
+    const iconWrapper = card.querySelector('div:first-child > div:first-child');
+    const timeText = card.querySelector('.font-label-md');
+
+    if (isChecked) {
+      card.setAttribute('data-checked', 'false');
+      card.classList.remove('border-primary', 'ring-2', 'ring-primary/20');
+      card.classList.add('border-transparent');
+      indicator.classList.add('hidden');
+      indicator.classList.remove('flex', 'bg-primary', 'text-on-primary');
+      iconWrapper.classList.remove('bg-primary-fixed', 'text-on-primary-fixed');
+      iconWrapper.classList.add('bg-surface-container', 'text-secondary');
+      timeText.classList.remove('text-primary');
+      timeText.classList.add('text-secondary');
+    } else {
+      card.setAttribute('data-checked', 'true');
+      card.classList.add('border-primary', 'ring-2', 'ring-primary/20');
+      card.classList.remove('border-transparent');
+      indicator.classList.remove('hidden');
+      indicator.classList.add('flex', 'bg-primary', 'text-on-primary');
+      iconWrapper.classList.add('bg-primary-fixed', 'text-on-primary-fixed');
+      iconWrapper.classList.remove('bg-surface-container', 'text-secondary');
+      timeText.classList.add('text-primary');
+      timeText.classList.remove('text-secondary');
+    }
+  }
+
+  function toggleJoin(btn) {
+    const isJoined = btn.getAttribute('data-joined') === 'true';
+    if (isJoined) {
+      btn.setAttribute('data-joined', 'false');
+      btn.classList.remove('bg-surface-container', 'text-on-surface');
+      btn.classList.add('bg-primary', 'text-on-primary');
+      btn.innerHTML = '<span class="material-symbols-outlined text-[18px]">group_add</span><span>+ Tham gia ngay</span>';
+    } else {
+      btn.setAttribute('data-joined', 'true');
+      btn.classList.remove('bg-primary', 'text-on-primary');
+      btn.classList.add('bg-surface-container', 'text-on-surface');
+      btn.innerHTML = '<span class="material-symbols-outlined text-[18px] text-tertiary">check_circle</span><span>Đã đăng ký</span>';
+    }
+  }
+
+  function toggleSwitch(btn) {
+    const isChecked = btn.getAttribute('aria-checked') === 'true';
+    const dot = btn.querySelector('span');
+    if (isChecked) {
+      btn.setAttribute('aria-checked', 'false');
+      btn.classList.remove('bg-primary');
+      btn.classList.add('bg-surface-variant');
+      dot.classList.remove('translate-x-6');
+      dot.classList.add('translate-x-1');
+    } else {
+      btn.setAttribute('aria-checked', 'true');
+      btn.classList.remove('bg-surface-variant');
+      btn.classList.add('bg-primary');
+      dot.classList.remove('translate-x-1');
+      dot.classList.add('translate-x-6');
+    }
+  }
+
+  function finishOnboarding() {
+    const modal = document.getElementById('complete-modal');
+    const content = document.getElementById('modal-content');
+    modal.classList.remove('opacity-0', 'pointer-events-none');
+    modal.classList.add('opacity-100');
+    content.classList.remove('scale-95');
+    content.classList.add('scale-100');
+  }
+
+  function skipToHome(e) {
+    if (e) e.preventDefault();
+    finishOnboarding();
+  }
+
+  function closeModal() {
+    const modal = document.getElementById('complete-modal');
+    modal.classList.add('opacity-0', 'pointer-events-none');
+    modal.classList.remove('opacity-100');
+  }
+</script></main><footer class="w-full bg-surface-container-low py-6"><div class="max-w-7xl mx-auto px-6 lg:px-12 flex flex-col sm:flex-row items-center justify-between gap-4 font-body-sm text-body-sm text-on-surface-variant"><div>© 2025 Mỹ Lan Group. All corporate rights reserved. Privacy &amp; Data Governance compliant.</div><div class="flex items-center gap-6"><a class="hover:text-on-surface transition-colors font-label-md text-label-md" href="#">Enterprise Security Policy</a><a class="hover:text-on-surface transition-colors font-label-md text-label-md" href="#">IT Hotline: Ext 8888</a><a class="hover:text-on-surface transition-colors font-label-md text-label-md" href="#">System Status</a></div></div></footer></body></html>

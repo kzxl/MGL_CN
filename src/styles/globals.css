@@ -1,0 +1,108 @@
+/**
+ * Nguồn duy nhất của design token.
+ * Tailwind CSS 4 đọc trực tiếp các biến CSS này qua @theme — không có token thứ hai.
+ */
+@import 'tailwindcss';
+
+@theme {
+  /* ===== Brand ===== */
+  --color-primary: #e84d4f;
+  --color-primary-strong: #c6202b;
+  --color-navy: #17324d;
+  --color-background: #f7f3ea;
+  --color-surface: #ffffff;
+  --color-teal: #2a9d8f;
+  --color-gold: #f2c14e;
+  --color-text: #17212b;
+  --color-text-muted: #66717c;
+  --color-border: #e7e0d3;
+  --color-error: #c9363e;
+
+  /* ===== Ngữ nghĩa ===== */
+  --color-success: #2a9d8f;
+  --color-warning: #b7791f;
+  --color-info: #17324d;
+  --color-disabled-background: #e7e0d3;
+  --color-disabled-text: #9aa1a9;
+  --color-focus-ring: rgba(232, 77, 79, 0.35);
+  --color-overlay: rgba(23, 50, 77, 0.4);
+
+  /* ===== Spacing — base 4px ===== */
+  --spacing: 0.25rem;
+
+  /* ===== Radius ===== */
+  --radius-xs: 6px;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 24px;
+  --radius-full: 9999px;
+
+  /* ===== Shadow ===== */
+  --shadow-card: 0 4px 20px -2px rgba(23, 50, 77, 0.06);
+  --shadow-card-hover: 0 8px 28px -4px rgba(23, 50, 77, 0.1);
+  --shadow-overlay: 0 16px 40px -6px rgba(23, 50, 77, 0.14);
+  --shadow-sticky-navigation: 0 1px 8px rgba(23, 50, 77, 0.05);
+
+  /* ===== Typography ===== */
+  --font-heading: 'Be Vietnam Pro', ui-sans-serif, system-ui, sans-serif;
+  --font-body: 'Manrope', ui-sans-serif, system-ui, sans-serif;
+}
+
+@layer components {
+  .field-control {
+    @apply min-h-12 w-full rounded-lg border border-border bg-background px-4 py-3 text-sm text-text outline-none transition-colors focus:border-primary;
+  }
+}
+
+@layer base {
+  *,
+  ::after,
+  ::before {
+    border-color: var(--color-border);
+  }
+
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    background-color: var(--color-background);
+    color: var(--color-text);
+    font-family: var(--font-body);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    font-family: var(--font-heading);
+  }
+
+  /* Focus ring thống nhất, không tắt */
+  :where(a, button, input, select, textarea, [role='button'], [tabindex]):focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+  }
+
+  /* Không tự động focus gây khó chịu ngoài dialog */
+  :focus:not(:focus-visible) {
+    outline: none;
+  }
+}
+
+/* Tôn trọng prefers-reduced-motion */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::after,
+  ::before {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

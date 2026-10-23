@@ -1,0 +1,151 @@
+import { useState } from 'react'
+import type { ReactNode } from 'react'
+import { CheckCircle2, ChevronLeft, Lightbulb, Users } from 'lucide-react'
+import { Link } from 'react-router-dom'
+
+import { Button } from '@/components/ui/Button'
+import { useAuth } from '@/features/auth/AuthContext'
+import { useSubmitClubProposal } from '@/features/clubs/club-query'
+
+export function ClubProposalPage() {
+  const { user } = useAuth()
+  const proposal = useSubmitClubProposal()
+  const [submitted, setSubmitted] = useState(false)
+  const [name, setName] = useState('')
+  const [purpose, setPurpose] = useState('')
+  const [activities, setActivities] = useState('')
+  const [expectedMembers, setExpectedMembers] = useState('5')
+
+  if (!user) return null
+
+  if (submitted) {
+    return (
+      <section className="mx-auto max-w-2xl rounded-xl border border-teal/30 bg-surface p-8 text-center shadow-card sm:p-12">
+        <CheckCircle2 aria-hidden="true" className="mx-auto size-14 text-teal" />
+        <h1 className="mt-4 font-heading text-2xl font-bold text-navy">
+          Đã gửi đề xuất thành lập CLB
+        </h1>
+        <p className="mx-auto mt-3 max-w-lg text-sm leading-relaxed text-text-muted">
+          Ban Văn hóa Doanh nghiệp sẽ xem xét mục tiêu, số thành viên quan tâm và phản hồi trong
+          vòng 5 ngày làm việc.
+        </p>
+        <Link
+          to="/clubs"
+          className="mt-6 inline-flex min-h-11 items-center rounded-lg bg-primary px-5 text-sm font-bold text-white"
+        >
+          Quay lại khám phá CLB
+        </Link>
+      </section>
+    )
+  }
+
+  return (
+    <div className="mx-auto flex max-w-3xl flex-col gap-5">
+      <Link
+        to="/clubs"
+        className="inline-flex w-fit items-center gap-1 text-sm font-semibold text-text-muted hover:text-primary-strong"
+      >
+        <ChevronLeft aria-hidden="true" className="size-4" /> Khám phá câu lạc bộ
+      </Link>
+      <header className="rounded-xl bg-gradient-to-br from-navy to-[#526b91] p-6 text-white shadow-card sm:p-8">
+        <Lightbulb aria-hidden="true" className="size-8 text-gold" />
+        <h1 className="mt-3 font-heading text-3xl font-bold">Đề xuất thành lập CLB mới</h1>
+        <p className="mt-2 max-w-xl text-sm leading-relaxed text-white/80">
+          Biến một sở thích chung thành không gian kết nối bền vững cho đồng nghiệp Mỹ Lan.
+        </p>
+      </header>
+      <form
+        className="space-y-5 rounded-xl border border-border bg-surface p-5 shadow-card sm:p-7"
+        onSubmit={(event) => {
+          event.preventDefault()
+          proposal.mutate(
+            {
+              name: name.trim(),
+              purpose: purpose.trim(),
+              activities: activities.trim(),
+              expectedMembers: Number(expectedMembers),
+              proposerName: user.fullName,
+            },
+            { onSuccess: () => setSubmitted(true) },
+          )
+        }}
+      >
+        <Field label="Tên câu lạc bộ đề xuất" id="proposal-name">
+          <input
+            id="proposal-name"
+            required
+            maxLength={80}
+            value={name}
+            onChange={(event) => setName(event.target.value)}
+            placeholder="Ví dụ: CLB Cờ vua Mỹ Lan"
+            className="field-control"
+          />
+        </Field>
+        <Field label="Mục tiêu và giá trị mang lại" id="proposal-purpose">
+          <textarea
+            id="proposal-purpose"
+            required
+            rows={4}
+            maxLength={800}
+            value={purpose}
+            onChange={(event) => setPurpose(event.target.value)}
+            placeholder="CLB giúp thành viên kết nối và phát triển điều gì?"
+            className="field-control resize-none"
+          />
+        </Field>
+        <Field label="Hoạt động dự kiến" id="proposal-activities">
+          <textarea
+            id="proposal-activities"
+            required
+            rows={4}
+            maxLength={800}
+            value={activities}
+            onChange={(event) => setActivities(event.target.value)}
+            placeholder="Mô tả lịch sinh hoạt và các hoạt động chính…"
+            className="field-control resize-none"
+          />
+        </Field>
+        <Field label="Số thành viên quan tâm ban đầu" id="proposal-members">
+          <div className="relative">
+            <Users
+              aria-hidden="true"
+              className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-text-muted"
+            />
+            <input
+              id="proposal-members"
+              required
+              type="number"
+              min="5"
+              max="500"
+              value={expectedMembers}
+              onChange={(event) => setExpectedMembers(event.target.value)}
+              className="field-control pl-10"
+            />
+          </div>
+        </Field>
+        <div className="rounded-lg bg-background p-4 text-sm text-text-muted">
+          <strong className="text-navy">Người đề xuất:</strong> {user.fullName} · {user.department}
+        </div>
+        <Button
+          type="submit"
+          fullWidth
+          loading={proposal.isPending}
+          disabled={!name.trim() || !purpose.trim() || !activities.trim()}
+        >
+          Gửi đề xuất đến Ban Văn hóa Doanh nghiệp
+        </Button>
+      </form>
+    </div>
+  )
+}
+
+function Field({ label, id, children }: { label: string; id: string; children: ReactNode }) {
+  return (
+    <div>
+      <label htmlFor={id} className="mb-2 block text-sm font-bold text-navy">
+        {label}
+      </label>
+      {children}
+    </div>
+  )
+}

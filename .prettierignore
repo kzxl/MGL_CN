@@ -1,0 +1,7 @@
+dist
+coverage
+node_modules
+UI_UX
+data_old
+public
+package-lock.json

@@ -1,0 +1,657 @@
+<!DOCTYPE html>
+
+<html lang="vi"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/><meta content="web_dashboard" name="shell-type"/><link href="https://fonts.googleapis.com" rel="preconnect"/><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/><link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@600;700&amp;family=Manrope:wght@400;500;600&amp;display=swap" rel="stylesheet"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><style>@layer base{html,body{margin:0;padding:0;}body{overscroll-behavior:none;}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config = { darkMode: "class", theme: { extend: { "colors": { "on-secondary-container": "#48617e", "secondary": "#47607e", "on-background": "#1c1c16", "secondary-fixed-dim": "#afc9ea", "secondary-container": "#c2dcff", "inverse-surface": "#31302b", "primary": "#b0242c", "surface-tint": "#b4262e", "primary-fixed-dim": "#ffb3af", "surface-container-high": "#ece8df", "on-primary-fixed": "#410005", "surface-container-low": "#f7f3ea", "on-surface": "#1c1c16", "on-primary-container": "#fffbff", "on-primary-fixed-variant": "#910619", "surface-variant": "#e6e2d9", "error-container": "#ffdad6", "surface": "#fdf9f0", "inverse-primary": "#ffb3af", "on-tertiary": "#ffffff", "outline": "#8e706e", "tertiary": "#00685d", "inverse-on-surface": "#f4f0e7", "on-secondary-fixed": "#001d36", "outline-variant": "#e2bebc", "on-surface-variant": "#5a403f", "tertiary-fixed-dim": "#6fd8c8", "secondary-fixed": "#d1e4ff", "surface-container-lowest": "#ffffff", "surface-container": "#f1eee5", "on-tertiary-container": "#f4fffb", "error": "#ba1a1a", "on-secondary": "#ffffff", "tertiary-container": "#008376", "on-tertiary-fixed": "#00201c", "primary-container": "#d33e41", "on-primary": "#ffffff", "on-secondary-fixed-variant": "#2f4865", "background": "#fdf9f0", "on-error-container": "#93000a", "on-tertiary-fixed-variant": "#005048", "surface-dim": "#dddad1", "tertiary-fixed": "#8cf5e4", "surface-container-highest": "#e6e2d9", "primary-fixed": "#ffdad7", "on-error": "#ffffff", "surface-bright": "#fdf9f0" }, "borderRadius": { "DEFAULT": "0.25rem", "lg": "0.5rem", "xl": "0.75rem", "full": "9999px" }, "spacing": { "gutter-sm": "1rem", "gutter": "1.5rem", "margin-sm": "1rem", "space-2xl": "3rem", "space-xs": "0.25rem", "space-md": "1rem", "margin": "2rem", "space-sm": "0.5rem", "space-xl": "2rem", "space-lg": "1.5rem", "margin-lg": "3.5rem" }, "fontFamily": { "label-lg": ["Manrope"], "title-md": ["Be Vietnam Pro"], "headline-lg": ["Be Vietnam Pro"], "body-sm": ["Manrope"], "label-md": ["Manrope"], "headline-md": ["Be Vietnam Pro"], "body-lg": ["Manrope"], "headline-sm": ["Be Vietnam Pro"], "label-sm": ["Manrope"], "body-md": ["Manrope"], "display-lg-mobile": ["Be Vietnam Pro"], "display-lg": ["Be Vietnam Pro"] }, "fontSize": { "label-lg": ["14px", { "lineHeight": "20px", "fontWeight": "600" }], "title-md": ["18px", { "lineHeight": "26px", "fontWeight": "600" }], "headline-lg": ["30px", { "lineHeight": "38px", "letterSpacing": "-0.015em", "fontWeight": "700" }], "body-sm": ["12px", { "lineHeight": "18px", "fontWeight": "500" }], "label-md": ["12px", { "lineHeight": "16px", "letterSpacing": "0.02em", "fontWeight": "600" }], "headline-md": ["24px", { "lineHeight": "32px", "letterSpacing": "-0.01em", "fontWeight": "600" }], "body-lg": ["16px", { "lineHeight": "26px", "fontWeight": "400" }], "headline-sm": ["20px", { "lineHeight": "28px", "fontWeight": "600" }], "label-sm": ["11px", { "lineHeight": "14px", "letterSpacing": "0.04em", "fontWeight": "600" }], "body-md": ["14px", { "lineHeight": "22px", "fontWeight": "400" }], "display-lg-mobile": ["32px", { "lineHeight": "40px", "letterSpacing": "-0.01em", "fontWeight": "700" }], "display-lg": ["40px", { "lineHeight": "48px", "letterSpacing": "-0.02em", "fontWeight": "700" }] } } } };</script></head><body class="bg-surface-container-low font-body-md text-on-surface"><aside class="fixed left-0 top-0 h-full w-[260px] bg-surface z-50 flex flex-col justify-between shadow-[0_1px_8px_rgba(23,50,77,0.06)]"><div class="flex flex-col"><div class="h-16 px-space-lg flex items-center gap-space-sm bg-surface"><img alt="Mỹ Lan Connect Logo" class="h-8 w-auto object-contain" src="https://lh3.googleusercontent.com/aida/AEtjO1VNAXdcEG1midLHiis_kl5UVRu_dLGEWWlLy6VUWqkuM7Ux8zTXWgf4b6GOymTSPqEpx7fTZqPoVrBX201T9PHTsksiFKuvkqZnMMFrVR7pwRbDgnYfrqJiYRSGUpTMOlzIbNIl9AQTxeiZxvT2up7FNYi-sBdClxvnyTbSNWTWkt6d3IhWDVPJYkCMDaDM8niHogf7ATiSPYGRjJrFpzZPd5XKo2qNPmbkCQY9ouRJpQ"/><span class="font-title-md text-title-md text-primary tracking-tight">Mỹ Lan Connect</span></div><nav class="flex flex-col gap-space-xs px-space-md pt-space-md" data-active-classes="bg-primary-container text-on-primary-container font-bold rounded-lg shadow-sm"><a class="flex items-center px-space-md py-space-sm rounded-lg font-label-lg text-label-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors" data-path="trang-chu" href="#">Trang chủ</a><a class="flex items-center px-space-md py-space-sm rounded-lg font-label-lg text-label-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors" data-path="kham-pha" href="#">Khám phá</a><a class="flex items-center px-space-md py-space-sm rounded-lg font-label-lg text-label-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors" data-path="lich-cua-toi" href="#">Lịch của tôi</a><a class="flex items-center px-space-md py-space-sm rounded-lg font-label-lg text-label-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors" data-path="cong-dong" href="#">Cộng đồng</a><a class="flex items-center px-space-md py-space-sm rounded-lg font-label-lg text-label-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors" data-path="ca-nhan" href="#">Cá nhân</a></nav></div><div class="p-space-md flex flex-col gap-space-sm bg-surface-container-low/60"><div class="bg-surface rounded-lg p-space-sm shadow-[0_1px_4px_rgba(23,50,77,0.04)] flex items-center gap-space-sm"><div class="w-8 h-8 rounded-full bg-error-container flex items-center justify-center shrink-0"><span class="material-symbols-outlined text-error text-[18px]">support_agent</span></div><div class="flex flex-col min-w-0"><span class="font-label-sm text-label-sm text-on-surface-variant">Hotline nội bộ</span><span class="font-label-md text-label-md text-error font-bold truncate">Ext: 8888</span></div></div></div></aside><div class="pl-[260px]"><header class="fixed top-0 left-[260px] right-0 h-16 bg-surface/90 backdrop-blur-xl shadow-[0_1px_8px_rgba(23,50,77,0.04)] z-40 px-gutter flex items-center justify-between gap-gutter"><div class="flex-1 max-w-lg"><div class="relative flex items-center"><span class="material-symbols-outlined absolute left-space-md text-on-surface-variant text-[20px] pointer-events-none">search</span><input class="w-full pl-10 pr-space-md py-2 bg-surface-container-lowest rounded-lg font-body-sm text-body-sm text-on-surface placeholder:text-on-surface-variant/70 shadow-sm focus:outline-none focus:ring-2 focus:ring-primary/20" placeholder="Tìm kiếm câu lạc bộ, sự kiện, bài viết..." type="text"/></div></div><div class="flex items-center gap-space-md"><button class="relative p-2 rounded-full text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors" type="button"><span class="material-symbols-outlined text-[22px]">notifications</span><span class="absolute top-1.5 right-1.5 w-4 h-4 bg-primary text-on-primary font-label-sm text-[10px] leading-4 font-bold rounded-full flex items-center justify-center">3</span></button><button class="p-2 rounded-full text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors" type="button"><span class="material-symbols-outlined text-[22px]">groups</span></button><div class="flex items-center gap-space-sm pl-space-sm py-1"><img alt="Minh Anh Avatar" class="w-8 h-8 rounded-full object-cover shadow-sm" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDWSXHk2R5Gny9Cfm19bSx5sP9nj6BjMxTHRSihGnmCA9gWkNvNrSmz3ABljRjCPakEp_LH4y2aY-7fevPNbRzNjFvsnYrxL1qGjwoAsa4zNayFXyByLpIjOAP5uvXEq4Ow1G_rPhKkgf9FLmzQgcCJ0AuS-yLqNuOBeQ-fiHkRDpauP5hPlo6qNTG8RAmSXMklrlEjDEbpmTtQWQElWg-3NV5D3DwE5KKdqmKO1S2D"/><div class="hidden sm:flex flex-col text-left"><span class="font-label-md text-label-md text-on-surface font-semibold leading-none">Minh Anh</span><span class="font-label-sm text-label-sm text-on-surface-variant leading-tight mt-0.5">Chuyên viên Truyền thông</span></div></div></div></header><main class="relative pt-16 bg-surface-container-low min-h-screen"><div class="flex flex-col w-full">
+<!-- Top Breadcrumb Bar -->
+<div class="px-gutter sm:px-margin-lg pt-space-lg pb-space-sm flex items-center gap-space-xs text-on-surface-variant font-label-md text-label-md">
+<a class="hover:text-primary transition-colors flex items-center gap-1" href="#">
+<span class="material-symbols-outlined text-[16px]">home</span>
+<span>Trang chủ</span>
+</a>
+<span class="material-symbols-outlined text-[14px] text-outline-variant">chevron_right</span>
+<a class="hover:text-primary transition-colors" href="#">Cộng đồng</a>
+<span class="material-symbols-outlined text-[14px] text-outline-variant">chevron_right</span>
+<a class="hover:text-primary transition-colors" href="#">Câu lạc bộ</a>
+<span class="material-symbols-outlined text-[14px] text-outline-variant">chevron_right</span>
+<span class="text-on-surface font-bold">CLB Sách &amp; Trà</span>
+</div>
+<!-- Hero Cinematic Cover Photo -->
+<div class="px-gutter sm:px-margin-lg pt-space-xs">
+<div class="relative w-full h-[280px] sm:h-[340px] rounded-2xl overflow-hidden shadow-[0_4px_20px_-2px_rgba(23,50,77,0.08)]">
+<div class="w-full h-full bg-cover bg-center" data-alt="Warm sunlit artisan reading lounge bathed in morning golden light. Polished natural oak wood tables, vintage ceramic tea pot with steaming hot lotus tea, open hardcover books, delicate pink lotus petals in a ceramic bowl, cozy woven armchairs, and floor-to-ceiling glass windows overlooking a tropical garden at Mỹ Lan campus. Rich warm editorial atmosphere with terracotta and amber undertones." style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuDTlfDVQyVKFN-q7hq0FJ8v3680FRBH8VRQlcbQsIEFc0Ptuy-C9Esg0r6NSa8SlIRYdwgn8rkoa85eKNaUhW4oQSu6jhneHlldeRhvM7OXW9cSk7o5y5N1c_vf_wDEjoL-t3UPvtOYt7uot-Ggw4XnAsC37cKJL0o3vCoubdtr3le7Al48MZqy5YqhlVI4ld95zGoVHM7ecqIF5BciYUupshma6QEaU6AuHwNB4R7qH5PNROkAJKDhFg')">
+</div>
+<!-- Ambient Gradient Scrim -->
+<div class="absolute inset-0 bg-gradient-to-t from-inverse-surface/80 via-inverse-surface/20 to-transparent"></div>
+<!-- Quick Accent Badge on Cover -->
+<div class="absolute top-space-md right-space-md sm:top-space-lg sm:right-space-lg flex items-center gap-space-xs px-space-md py-1.5 rounded-full bg-surface/90 backdrop-blur-md text-tertiary shadow-sm">
+<span class="material-symbols-outlined text-[18px]">verified</span>
+<span class="font-label-sm text-label-sm uppercase tracking-wider font-bold">Câu lạc bộ chính thức</span>
+</div>
+<div class="absolute bottom-space-md left-space-md sm:bottom-space-lg sm:left-space-lg text-surface">
+<span class="inline-block px-3 py-1 rounded-full bg-white/20 backdrop-blur-md text-surface font-label-sm text-label-sm font-semibold mb-2">
+          Không gian tri thức • Tòa nhà Innovation
+        </span>
+<p class="font-body-sm text-body-sm text-surface/85 max-w-xl hidden sm:block">
+          Nơi gặp gỡ của những tâm hồn đồng điệu, yêu vẻ đẹp tĩnh tại của trang sách và hương trà sen thuần khiết.
+        </p>
+</div>
+</div>
+</div>
+<!-- Floating Club Identity Card -->
+<div class="px-gutter sm:px-margin-lg -mt-16 sm:-mt-20 relative z-20">
+<div class="bg-surface rounded-2xl p-space-lg sm:p-space-xl shadow-[0_8px_32px_-4px_rgba(23,50,77,0.10)]">
+<div class="flex flex-col lg:flex-row lg:items-start justify-between gap-space-lg">
+<!-- Identity left: Avatar + Titles -->
+<div class="flex flex-col sm:flex-row items-start gap-space-lg">
+<!-- Club Stylized Avatar -->
+<div class="relative w-24 h-24 sm:w-28 sm:h-28 rounded-2xl bg-gradient-to-br from-primary-fixed to-primary flex items-center justify-center shadow-md shrink-0 overflow-hidden">
+<div class="absolute inset-0 opacity-20 bg-[radial-gradient(#ffffff_1px,transparent_1px)] [background-size:8px_8px]"></div>
+<div class="relative flex flex-col items-center justify-center text-on-primary">
+<span class="material-symbols-outlined text-[42px] sm:text-[48px]">local_cafe</span>
+<span class="font-label-sm text-[10px] tracking-widest uppercase font-bold -mt-1">Sách &amp; Trà</span>
+</div>
+<!-- Tea Leaf Stamp -->
+<span class="material-symbols-outlined absolute top-2 right-2 text-surface text-[18px] opacity-80" style="font-variation-settings: 'FILL' 1;">eco</span>
+</div>
+<div class="flex flex-col">
+<div class="flex flex-wrap items-center gap-space-xs sm:gap-space-sm mb-1.5">
+<span class="px-3 py-1 rounded-full bg-secondary-container/60 text-secondary font-label-sm text-label-sm font-semibold">
+                Sở thích &amp; Đời sống văn hóa
+              </span>
+<span class="text-outline-variant">•</span>
+<span class="text-on-surface-variant font-label-sm text-label-sm flex items-center gap-1">
+<span class="material-symbols-outlined text-[15px]">event</span>
+                Thành lập: Tháng 3/2021
+              </span>
+<span class="text-outline-variant">•</span>
+<span class="px-2.5 py-0.5 rounded-full bg-tertiary/10 text-tertiary font-label-sm text-label-sm font-bold flex items-center gap-1">
+<span class="w-1.5 h-1.5 rounded-full bg-tertiary"></span> Đang hoạt động tích cực
+              </span>
+</div>
+<h1 class="font-headline-lg text-headline-lg sm:text-display-lg text-secondary tracking-tight">
+              CLB Sách &amp; Trà Mỹ Lan
+            </h1>
+<p class="font-title-md text-title-md text-primary mt-1 flex items-center gap-2">
+<span class="material-symbols-outlined text-[20px]">auto_stories</span>
+              Chậm lại để cảm nhận tri thức &amp; kết nối chân thành
+            </p>
+<!-- Metrics Pills -->
+<div class="flex flex-wrap items-center gap-space-sm mt-space-md pt-space-xs">
+<div class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-surface-container font-label-md text-label-md text-on-surface">
+<span class="material-symbols-outlined text-primary text-[18px]">group</span>
+<span class="font-bold">118</span>
+<span class="text-on-surface-variant font-normal">Thành viên</span>
+</div>
+<div class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-surface-container font-label-md text-label-md text-on-surface">
+<span class="material-symbols-outlined text-tertiary text-[18px]">coffee</span>
+<span class="font-bold">48</span>
+<span class="text-on-surface-variant font-normal">Buổi trà đàm</span>
+</div>
+<div class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-surface-container font-label-md text-label-md text-on-surface">
+<span class="material-symbols-outlined text-secondary text-[18px]">library_books</span>
+<span class="font-bold">1.250</span>
+<span class="text-on-surface-variant font-normal">Cuốn sách</span>
+</div>
+<div class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-primary-fixed text-on-primary-fixed font-label-md text-label-md">
+<span class="material-symbols-outlined text-primary text-[18px]" style="font-variation-settings: 'FILL' 1;">military_tech</span>
+<span class="font-bold">Top 1 CLB Văn hóa 2025</span>
+</div>
+</div>
+</div>
+</div>
+<!-- Action CTAs right -->
+<div class="flex flex-wrap lg:flex-col items-stretch gap-space-sm shrink-0 w-full lg:w-auto">
+<button class="px-space-lg py-3 rounded-lg bg-primary text-on-primary font-label-lg text-label-lg shadow-sm hover:brightness-95 transition-all flex items-center justify-center gap-2" id="btn-join-club">
+<span class="material-symbols-outlined text-[20px]" style="font-variation-settings: 'FILL' 1;">stars</span>
+<span>Tham gia câu lạc bộ</span>
+</button>
+<div class="flex gap-space-sm w-full">
+<button class="flex-1 px-space-md py-2.5 rounded-lg bg-surface-container-high hover:bg-surface-container text-secondary font-label-md text-label-md transition-colors flex items-center justify-center gap-1.5">
+<span class="material-symbols-outlined text-[18px]">person_add</span>
+<span>Mời đồng nghiệp</span>
+</button>
+<button class="flex-1 px-space-md py-2.5 rounded-lg bg-surface-container-high hover:bg-surface-container text-secondary font-label-md text-label-md transition-colors flex items-center justify-center gap-1.5">
+<span class="material-symbols-outlined text-[18px]">volunteer_activism</span>
+<span>Quyên góp sách</span>
+</button>
+</div>
+</div>
+</div>
+<!-- Navigation Sub-tabs -->
+<div class="mt-space-lg pt-space-md flex items-center gap-space-xs sm:gap-space-sm overflow-x-auto">
+<button class="px-space-md py-2 rounded-lg bg-primary text-on-primary font-label-md text-label-md whitespace-nowrap shadow-sm">
+          Tổng quan &amp; Sinh hoạt
+        </button>
+<button class="px-space-md py-2 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface font-label-md text-label-md whitespace-nowrap transition-colors flex items-center gap-1.5">
+<span>Sự kiện sắp tới</span>
+<span class="px-1.5 py-0.2 bg-primary/10 text-primary text-label-sm font-bold rounded-full">2</span>
+</button>
+<button class="px-space-md py-2 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface font-label-md text-label-md whitespace-nowrap transition-colors flex items-center gap-1.5">
+<span>Bài viết &amp; Cảm nhận</span>
+<span class="px-1.5 py-0.2 bg-surface-container text-on-surface-variant text-label-sm font-bold rounded-full">34</span>
+</button>
+<button class="px-space-md py-2 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface font-label-md text-label-md whitespace-nowrap transition-colors flex items-center gap-1.5">
+<span>Tủ sách &amp; Thư viện</span>
+<span class="px-1.5 py-0.2 bg-surface-container text-on-surface-variant text-label-sm font-bold rounded-full">120</span>
+</button>
+<button class="px-space-md py-2 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface font-label-md text-label-md whitespace-nowrap transition-colors">
+          Album ảnh
+        </button>
+<button class="px-space-md py-2 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface font-label-md text-label-md whitespace-nowrap transition-colors">
+          Thành viên (118)
+        </button>
+</div>
+</div>
+</div>
+<!-- Main 2-Column Grid -->
+<div class="px-gutter sm:px-margin-lg py-space-xl grid grid-cols-1 lg:grid-cols-12 gap-space-xl">
+<!-- LEFT COLUMN: Main Editorial Content (8 cols) -->
+<div class="lg:col-span-8 flex flex-col gap-space-xl">
+<!-- SECTION 1: Về chúng tôi & Tinh thần CLB -->
+<section class="bg-surface rounded-2xl p-space-lg sm:p-space-xl shadow-[0_4px_20px_-2px_rgba(23,50,77,0.06)] relative overflow-hidden">
+<div class="flex items-center justify-between pb-space-sm">
+<div class="flex items-center gap-space-xs">
+<span class="material-symbols-outlined text-primary text-[24px]">import_contacts</span>
+<h2 class="font-headline-md text-headline-md text-secondary">Về chúng tôi &amp; Tinh thần CLB</h2>
+</div>
+<span class="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider">Hành trình 5 năm</span>
+</div>
+<p class="font-body-lg text-body-lg text-on-surface-variant leading-relaxed mt-space-sm">
+          Được khởi xướng từ mùa xuân năm 2021, <strong class="text-on-surface font-semibold">CLB Sách &amp; Trà Mỹ Lan</strong> là chốn dừng chân bình yên giữa nhịp sống công nghiệp hiện đại. Nơi đây, các kỹ sư nghiên cứu R&amp;D mực in, chuyên viên hóa chất, khối văn phòng kế toán và những người anh em công nhân nhà máy cùng ngồi lại sau những giờ làm việc tận tụy. Dưới làn hương ngát của chén trà sen Đồng Tháp ấm áp, chúng tôi lắng đọng tâm tư, cùng lật mở những trang sách giàu trải nghiệm và trao gửi cho nhau góc nhìn nhân bản về cuộc đời.
+        </p>
+<!-- 3 Pillars of Club Values Bento -->
+<div class="grid grid-cols-1 sm:grid-cols-3 gap-space-md mt-space-lg">
+<div class="p-space-md rounded-xl bg-surface-container-low flex flex-col gap-2">
+<div class="w-10 h-10 rounded-lg bg-primary-fixed flex items-center justify-center text-primary">
+<span class="material-symbols-outlined text-[22px]">favorite</span>
+</div>
+<h3 class="font-headline-sm text-headline-sm text-secondary">Nuôi dưỡng tâm hồn</h3>
+<p class="font-body-sm text-body-sm text-on-surface-variant">
+              Tìm lại sự cân bằng nội tại, nâng niu đời sống tinh thần thông qua văn học nhân văn và triết học sâu lắng.
+            </p>
+</div>
+<div class="p-space-md rounded-xl bg-surface-container-low flex flex-col gap-2">
+<div class="w-10 h-10 rounded-lg bg-tertiary-fixed flex items-center justify-center text-tertiary">
+<span class="material-symbols-outlined text-[22px]">forum</span>
+</div>
+<h3 class="font-headline-sm text-headline-sm text-secondary">Chia sẻ cởi mở</h3>
+<p class="font-body-sm text-body-sm text-on-surface-variant">
+              Không phán xét, không định kiến. Mọi trải nghiệm, suy ngẫm chân thật của đồng nghiệp đều được trân trọng.
+            </p>
+</div>
+<div class="p-space-md rounded-xl bg-surface-container-low flex flex-col gap-2">
+<div class="w-10 h-10 rounded-lg bg-secondary-fixed flex items-center justify-center text-secondary">
+<span class="material-symbols-outlined text-[22px]">nature_people</span>
+</div>
+<h3 class="font-headline-sm text-headline-sm text-secondary">Trà đàm thư thái</h3>
+<p class="font-body-sm text-body-sm text-on-surface-variant">
+              Thưởng thức nét đẹp văn hóa trà Việt, học cách kiên nhẫn và tĩnh lặng trước những biến động thường nhật.
+            </p>
+</div>
+</div>
+</section>
+<!-- SECTION 2: Sự kiện & Buổi trà đàm sắp tới -->
+<section class="bg-surface rounded-2xl p-space-lg sm:p-space-xl shadow-[0_4px_20px_-2px_rgba(23,50,77,0.06)]">
+<div class="flex items-center justify-between pb-space-md">
+<div class="flex items-center gap-space-xs">
+<span class="material-symbols-outlined text-primary text-[24px]">calendar_month</span>
+<h2 class="font-headline-md text-headline-md text-secondary">Buổi trà đàm trọng điểm sắp tới</h2>
+</div>
+<span class="px-2.5 py-1 rounded-full bg-error-container text-error font-label-sm text-label-sm font-bold flex items-center gap-1">
+<span class="w-2 h-2 rounded-full bg-error animate-ping"></span> Sắp diễn ra
+          </span>
+</div>
+<!-- Featured Event Card -->
+<div class="bg-surface-container-low rounded-2xl p-space-lg shadow-sm flex flex-col md:flex-row gap-space-lg items-stretch">
+<!-- Book Art Cover -->
+<div class="relative w-full md:w-48 h-64 md:h-auto rounded-xl overflow-hidden shrink-0 shadow-md">
+<img class="w-full h-full object-cover" data-alt="Editorial artistic book cover of My Sweet Orange Tree resting on a rustic tea mat beside an antique ceramic cup with blooming jasmine tea. Soft warm atmospheric ambient lighting, muted pastel terracotta and green leaves background." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDKgKezUPvrpzXbSUBDq-gDRV70j1KzwVnTFF9SPjBv-Zn1GT4KRTOs3sev5QAraBqWtnPGKmT6wUtDfbeQbjNYJ0GN7Yvkz143WFhUg5mNcJhQTfEHTOps6XngOgNiUyBuWQk8FkHIqe7im5DOj6vvZo1XePH57wCmh-L3Q3jAWQtxsgreU_63DDxWxKCrp3QtAXoJo52HYcXsROzR3Rp4DQqb1kdZrMJSG4zan6Jlg8uyFQAtlvNGoA"/>
+<div class="absolute top-2 left-2 bg-primary text-on-primary font-label-sm text-label-sm font-bold px-2 py-0.5 rounded">
+              Số 49
+            </div>
+</div>
+<!-- Event Details -->
+<div class="flex flex-col justify-between flex-1">
+<div>
+<div class="flex flex-wrap items-center gap-space-xs text-on-surface-variant font-label-sm text-label-sm mb-1.5">
+<span class="px-2.5 py-0.5 rounded-full bg-tertiary/10 text-tertiary font-bold">Chuyên đề Trắc ẩn &amp; Giao tiếp</span>
+<span>•</span>
+<span>Dành cho toàn thể CBCNV</span>
+</div>
+<h3 class="font-headline-sm text-headline-sm text-secondary leading-snug">
+                Trà đàm Tháng 11: Đọc “Cây cam ngọt của tôi” &amp; Nghệ thuật thấu cảm trong giao tiếp nội bộ
+              </h3>
+<div class="grid grid-cols-1 sm:grid-cols-2 gap-space-sm my-space-md">
+<div class="flex items-center gap-space-xs text-on-surface font-body-sm text-body-sm">
+<span class="material-symbols-outlined text-primary text-[18px]">schedule</span>
+<span>Thứ Bảy, <strong>08/11/2026</strong> • 09:00 - 11:00</span>
+</div>
+<div class="flex items-center gap-space-xs text-on-surface font-body-sm text-body-sm">
+<span class="material-symbols-outlined text-primary text-[18px]">location_on</span>
+<span>Góc thư viện Sen Trắng • Tầng 2, Tòa Innovation</span>
+</div>
+<div class="flex items-center gap-space-xs text-on-surface font-body-sm text-body-sm">
+<span class="material-symbols-outlined text-secondary text-[18px]">person</span>
+<span>Host: <strong>Chị Nguyễn Hải Yến</strong> (Chủ nhiệm CLB)</span>
+</div>
+<div class="flex items-center gap-space-xs text-on-surface font-body-sm text-body-sm">
+<span class="material-symbols-outlined text-tertiary text-[18px]">psychology</span>
+<span>Khách mời: <strong>TS. Đặng Văn Nam</strong></span>
+</div>
+</div>
+</div>
+<!-- Attendance Tracker & Action -->
+<div class="pt-space-sm flex flex-col sm:flex-row items-center justify-between gap-space-md">
+<div class="w-full sm:w-1/2 flex flex-col gap-1">
+<div class="flex justify-between font-label-sm text-label-sm">
+<span class="text-on-surface-variant">Số lượng đã giữ chỗ</span>
+<span class="font-bold text-secondary">28 / 35 thành viên</span>
+</div>
+<!-- Progress track -->
+<div class="w-full h-2 rounded-full bg-surface-container-high overflow-hidden">
+<div class="h-full bg-gradient-to-r from-tertiary to-primary rounded-full" style="width: 80%"></div>
+</div>
+<span class="font-label-sm text-[11px] text-primary font-medium">Chỉ còn 7 suất trà đàm cuối cùng</span>
+</div>
+<button class="w-full sm:w-auto px-space-lg py-2.5 rounded-lg bg-primary text-on-primary font-label-md text-label-md shadow-sm hover:brightness-95 transition-all flex items-center justify-center gap-1.5">
+<span class="material-symbols-outlined text-[18px]">how_to_reg</span>
+<span>Đăng ký tham gia trà đàm</span>
+</button>
+</div>
+</div>
+</div>
+</section>
+<!-- SECTION 3: Dòng thời gian & Bài viết mới từ thành viên -->
+<section class="bg-surface rounded-2xl p-space-lg sm:p-space-xl shadow-[0_4px_20px_-2px_rgba(23,50,77,0.06)] flex flex-col gap-space-lg">
+<div class="flex items-center justify-between pb-space-xs">
+<div class="flex items-center gap-space-xs">
+<span class="material-symbols-outlined text-primary text-[24px]">chat_bubble</span>
+<h2 class="font-headline-md text-headline-md text-secondary">Góc cảm nhận &amp; Thảo luận sách</h2>
+</div>
+<button class="px-space-md py-1.5 rounded-lg bg-surface-container text-secondary font-label-md text-label-md hover:bg-surface-container-high transition-colors flex items-center gap-1">
+<span class="material-symbols-outlined text-[18px]">edit_note</span>
+<span>Viết cảm nhận mới</span>
+</button>
+</div>
+<!-- Post 1: Member Review -->
+<article class="bg-surface-container-low rounded-xl p-space-lg flex flex-col gap-space-md">
+<!-- Author Header -->
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-space-sm">
+<img class="w-11 h-11 rounded-full object-cover shadow-sm" data-alt="Close up professional portrait of young Vietnamese male research engineer with pleasant friendly smile in neat smart casual clothes against a bright lab backdrop with soft bokeh." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCWllvTqMyIMxT9GWsiJ-lroaChRzffrhKD-e5EbOaDhKEkSJLIZ0rD-IqSP4poiY2sXhIYln9FEAYaf71P_s_03g4Cz2g6uXlrS9Dyh7ft8xwrwiGDIjHk_6hbdP4uO0RfM4RuMSlhBQqZcmP6oBnVV7myOO1e07k0E96oKPsqdp-I70-562Vs8pgFrIHXIVqs5htTMGvrhkltNacrVlvn09eBogxBdtiD7CVGrw03tGQ90lmbOdmUvw"/>
+<div>
+<div class="flex items-center gap-1.5">
+<span class="font-title-md text-title-md text-on-surface font-semibold">Trần Quốc Bảo</span>
+<span class="px-2 py-0.2 bg-secondary/10 text-secondary font-label-sm text-[11px] rounded-full font-medium">Khối R&amp;D Mực in</span>
+</div>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Đã đăng 4 giờ trước • Góc đọc cuối tuần</span>
+</div>
+</div>
+<button class="p-1 rounded-full text-on-surface-variant hover:bg-surface-container-high transition-colors">
+<span class="material-symbols-outlined text-[20px]">more_horiz</span>
+</button>
+</div>
+<!-- Review Content -->
+<div class="flex flex-col gap-space-sm">
+<h4 class="font-headline-sm text-headline-sm text-secondary">
+              Chiêm nghiệm từ “Lối sống tối giản của người Nhật” – Dọn dẹp cả phòng Lab lẫn tâm trí
+            </h4>
+<p class="font-body-md text-body-md text-on-surface-variant leading-relaxed">
+              Tuần trước áp lực dự án mực in công nghệ cao khiến mình khá căng thẳng. Tình cờ mượn được cuốn sách này từ kệ số 3 của CLB. Cuốn sách giúp mình nhận ra: sự ngăn nắp, giản lược hóa từ bàn làm việc, các công thức thí nghiệm cho đến việc giải tỏa những âu lo thừa thãi chính là chiếc chìa khóa để tập trung trọn vẹn nhất.
+            </p>
+<!-- Pull Quote Callout -->
+<div class="p-space-md rounded-xl bg-surface-container border-l-4 border-primary text-secondary font-body-md text-body-md italic my-1">
+              “Không gian sống và làm việc tối giản không chỉ đơn thuần là việc vứt bỏ đồ vật, mà là nghệ thuật chừa lại khoảng trống cho những giá trị thực sự quan trọng thăng hoa.”
+            </div>
+</div>
+<!-- Post Footer / Actions -->
+<div class="pt-space-xs flex items-center justify-between text-on-surface-variant font-label-md text-label-md">
+<div class="flex items-center gap-space-md">
+<button class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-surface text-primary font-bold shadow-xs hover:bg-primary-fixed/30 transition-colors">
+<span class="material-symbols-outlined text-[18px]" style="font-variation-settings: 'FILL' 1;">auto_stories</span>
+<span>Kudos 📖 24</span>
+</button>
+<button class="flex items-center gap-1.5 hover:text-on-surface transition-colors">
+<span class="material-symbols-outlined text-[18px]">mode_comment</span>
+<span>8 Thảo luận</span>
+</button>
+<button class="flex items-center gap-1.5 hover:text-on-surface transition-colors">
+<span class="material-symbols-outlined text-[18px]">share</span>
+<span>Chia sẻ</span>
+</button>
+</div>
+<span class="font-label-sm text-label-sm text-outline">Đã đọc 182 lượt</span>
+</div>
+</article>
+<!-- Post 2: Librarian Book Update -->
+<article class="bg-surface-container-low rounded-xl p-space-lg flex flex-col gap-space-md">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-space-sm">
+<div class="w-11 h-11 rounded-full bg-tertiary-fixed text-tertiary flex items-center justify-center font-bold">
+<span class="material-symbols-outlined text-[22px]">local_library</span>
+</div>
+<div>
+<div class="flex items-center gap-1.5">
+<span class="font-title-md text-title-md text-on-surface font-semibold">Ban Điều Hành Tủ Sách Mỹ Lan</span>
+<span class="px-2 py-0.2 bg-tertiary/10 text-tertiary font-label-sm text-[11px] rounded-full font-bold">Thông báo chính thức</span>
+</div>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Hôm qua lúc 15:30 • Cập nhật tài nguyên thư viện</span>
+</div>
+</div>
+</div>
+<div>
+<h4 class="font-headline-sm text-headline-sm text-secondary">
+              5 Đầu sách Công nghệ &amp; Triết học ứng dụng vừa cập bến Tủ sách CLB tuần này!
+            </h4>
+<p class="font-body-md text-body-md text-on-surface-variant mt-1">
+              Đáp ứng đề xuất từ đông đảo anh chị em các khối phòng ban, Tủ sách CLB vừa bổ sung các tựa sách xuất sắc được tuyển chọn đặc biệt:
+            </p>
+<div class="grid grid-cols-1 sm:grid-cols-2 gap-space-xs mt-space-sm font-body-sm text-body-sm text-on-surface">
+<div class="flex items-center gap-2 p-2 rounded-lg bg-surface">
+<span class="w-2 h-2 rounded-full bg-primary shrink-0"></span>
+<span>1. <strong>Tư duy nhanh và chậm</strong> – Daniel Kahneman</span>
+</div>
+<div class="flex items-center gap-2 p-2 rounded-lg bg-surface">
+<span class="w-2 h-2 rounded-full bg-primary shrink-0"></span>
+<span>2. <strong>Hóa học của cuộc sống</strong> – Peter Atkins</span>
+</div>
+<div class="flex items-center gap-2 p-2 rounded-lg bg-surface">
+<span class="w-2 h-2 rounded-full bg-primary shrink-0"></span>
+<span>3. <strong>Sức mạnh của tĩnh lặng</strong> – Ryan Holiday</span>
+</div>
+<div class="flex items-center gap-2 p-2 rounded-lg bg-surface">
+<span class="w-2 h-2 rounded-full bg-primary shrink-0"></span>
+<span>4. <strong>Lãnh đạo bằng sự chân thật</strong> – Bill George</span>
+</div>
+</div>
+</div>
+<div class="pt-space-xs flex items-center justify-between text-on-surface-variant font-label-md text-label-md">
+<span class="font-label-sm text-label-sm text-tertiary font-bold flex items-center gap-1">
+<span class="material-symbols-outlined text-[16px]">qr_code_scanner</span>
+              Quét mã QR tại Tủ sách Tầng 2 để mượn sách tức thì
+            </span>
+<button class="px-space-md py-1 rounded-lg bg-surface hover:bg-surface-container text-secondary transition-colors font-semibold">
+              Xem danh mục đầy đủ
+            </button>
+</div>
+</article>
+</section>
+<!-- SECTION 4: Khoảnh khắc & Album hình ảnh sinh hoạt -->
+<section class="bg-surface rounded-2xl p-space-lg sm:p-space-xl shadow-[0_4px_20px_-2px_rgba(23,50,77,0.06)]">
+<div class="flex items-center justify-between pb-space-md">
+<div class="flex items-center gap-space-xs">
+<span class="material-symbols-outlined text-primary text-[24px]">photo_library</span>
+<h2 class="font-headline-md text-headline-md text-secondary">Khoảnh khắc sinh hoạt &amp; Kỷ niệm</h2>
+</div>
+<a class="font-label-md text-label-md text-primary hover:underline font-semibold flex items-center gap-1" href="#">
+<span>Xem tất cả album (142 ảnh)</span>
+<span class="material-symbols-outlined text-[16px]">arrow_forward</span>
+</a>
+</div>
+<!-- Photo Grid Bento -->
+<div class="grid grid-cols-2 sm:grid-cols-3 gap-space-sm sm:gap-space-md">
+<!-- Photo 1: Tea Ceremony -->
+<div class="relative h-44 sm:h-52 rounded-xl overflow-hidden group shadow-sm">
+<img class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" data-alt="Artisanal close up shot of delicate female hands pouring amber herbal lotus tea from an authentic terracotta teapot into handmade ceramic cups on a dark bamboo tray. Soft steam rising, tranquil zen ambiance." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDVBCSUOKAKCBgmwrSWNM-B4pIZEw35yDUStuFqlbbiORKVssL5YXjXIC5dpWDZGHjHR6hAp9nQrFVV3PVYxf8nkG-kKKRMltF7MdE0ygTYXztc1pb47QqyVesKpiuJPX7ent2wxyqFZE2Tc5BBcosy4m-r7eTaOcW7hBbE5I18ukFyfgJo77d1xhP1TZmBNzQjZIj6jM2kOQ9KMzVCmkHeOF4EUss8VSXlhb8mqc7yH2xtk7WCjkWj-Q"/>
+<div class="absolute inset-0 bg-gradient-to-t from-inverse-surface/70 via-transparent to-transparent opacity-90"></div>
+<span class="absolute bottom-2 left-2 right-2 text-surface font-label-sm text-[11px] font-semibold truncate">
+              Nghệ thuật pha trà sen thủ công
+            </span>
+</div>
+<!-- Photo 2: Book Reading Session -->
+<div class="relative h-44 sm:h-52 rounded-xl overflow-hidden group shadow-sm">
+<img class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" data-alt="Warm indoor setting at high tech library lounge with a diverse group of young Vietnamese corporate employees and engineers reading physical books thoughtfully together on cozy armchairs with smiles." src="https://lh3.googleusercontent.com/aida-public/AB6AXuAt6lEnchccNIfzNnhvLGUNEimTWmFCADcBxlNpiDva2p9sOUegZhB8scOHkcO2WQLXlnGV4wwkeMUjl9fcWDtVvwWqtF_Ocv3AFugqVFmuQxAOYFA1tquMWYqFFJet8Ph_Xlx_knvPCW9uAo1dYJ-GniOp371wHFF4-LztwkB3EC-WJrnNAzfbOkvnfIorhtDuPaQUjyfekvF9OTqYQv-jb0OoWOE-8WYnqHVFA7M9fn5gtHv-JkdS3w"/>
+<div class="absolute inset-0 bg-gradient-to-t from-inverse-surface/70 via-transparent to-transparent opacity-90"></div>
+<span class="absolute bottom-2 left-2 right-2 text-surface font-label-sm text-[11px] font-semibold truncate">
+              Chăm chú giờ đọc tự do
+            </span>
+</div>
+<!-- Photo 3: Award Ceremony -->
+<div class="relative h-44 sm:h-52 rounded-xl overflow-hidden group shadow-sm">
+<img class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" data-alt="Celebratory award presentation ceremony in a warm corporate auditorium. Smiling colleagues presenting a custom engraved wooden trophy and books to a fellow employee with applause and happiness." src="https://lh3.googleusercontent.com/aida-public/AB6AXuAwLgxnDuK0SYlzwBIK01WzQqhcLsFJ6kaBGqWLtVjLkgtri-ZvK_12u7ynMlmSmixe0YI5RWQemwpEx5D_3qZKRB1KNRP0TjnZJRpSJ8QZMLMtqFQwyKSf1EHaXNC7U5lHzKprI8g8InotraQahKLJC2vyN745tY0fXlPXiXKGOmXIy4syOis4RSGbVYpde182s-Fc4xKU2-lMxDTY4UwxO15EMJFF_u6LYEpUclRUjSc2rBanEnZWsQ"/>
+<div class="absolute inset-0 bg-gradient-to-t from-inverse-surface/70 via-transparent to-transparent opacity-90"></div>
+<span class="absolute bottom-2 left-2 right-2 text-surface font-label-sm text-[11px] font-semibold truncate">
+              Trao giải cuộc thi “Trang sách tôi yêu”
+            </span>
+</div>
+<!-- Photo 4: Outdoor lake reading -->
+<div class="relative h-44 sm:h-52 rounded-xl overflow-hidden group shadow-sm">
+<img class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" data-alt="Outdoor reading circle picnic on lush green lawn beside the reflective eco lake of Mỹ Lan campus under shade of leafy tropical trees, picnic mats, books and tea thermoses in afternoon sunlight." src="https://lh3.googleusercontent.com/aida-public/AB6AXuAE7X9dXNqseF0UFfd22g2zuD5h9E9qApWAHo2IncJxsgjGzBnMDbDOMWFurpSiRjSvhmDS8Bk4ShR4svwFG1_UGV-jfL7eSMlIIDJpta9dgcub4dx0KpYH-ZFX8-TuokEN6O9SVyfeA1QYF78Lb0qf0mQQBrl-1edDSGmqeoEaNqkT2eLmWne1gTn_kWW0NlcX0drY1EhHwyW8F7iSpT4si8vtJ-knM45jc5YqEMxSgESuZ_K0MnpuwA"/>
+<div class="absolute inset-0 bg-gradient-to-t from-inverse-surface/70 via-transparent to-transparent opacity-90"></div>
+<span class="absolute bottom-2 left-2 right-2 text-surface font-label-sm text-[11px] font-semibold truncate">
+              Dã ngoại đọc sách bên hồ sinh thái
+            </span>
+</div>
+<!-- Photo 5: Interactive tea discussion -->
+<div class="relative h-44 sm:h-52 rounded-xl overflow-hidden group shadow-sm">
+<img class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" data-alt="Two colleagues engaged in friendly lively conversation holding mugs of hot tea with bookshelves full of colorful books in the soft blurred background." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDjxwmNK0Dh937jnzimB1etkLXQe9_gEm1xtmKHojaAyLvhkGptXLZerJZeHBe8YYVFdnKbAZmlCEqTSYSujQW7TbtkJIp0yKfYWHWcFR10bt-obUCO_unQZBQXx_Lla4NfgZRfV3A8rtAG9Ik5j2Jz61zYfQlanZrwqjvCeGV8lXreUo8ST2N1geD9ASA7M3swem3BBDAJdWaA6qTwXPF8o9vmXYP9eOTaqdsdZccuhHBTFIdvwsu8OA"/>
+<div class="absolute inset-0 bg-gradient-to-t from-inverse-surface/70 via-transparent to-transparent opacity-90"></div>
+<span class="absolute bottom-2 left-2 right-2 text-surface font-label-sm text-[11px] font-semibold truncate">
+              Góc thảo luận nhóm nhỏ
+            </span>
+</div>
+<!-- Photo 6: Calligraphy & Tea Workshop -->
+<div class="relative h-44 sm:h-52 rounded-xl overflow-hidden group shadow-sm">
+<img class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" data-alt="Art workshop table with traditional Vietnamese calligraphy brushes, black ink stone, red textured handmade paper bookmarks with poetic quotes alongside fragrant dried flowers." src="https://lh3.googleusercontent.com/aida-public/AB6AXuArVyBVF6gGugdhCwOyjurzC_obzW4sTSRStebxzFlJih3FN2uaKL0XNj2HIBJXWwRuW7zlguEC62cegkfnJXlTlg--KaEb-Z5FPtZqjeTGzBUe2obfePi0o1xUGBhE4-Ie_40yAgiD1jS1qQ6Uat26xrMFNEuarmN8gxDIkM7XzFs2-yg-8tZMhDa_ajLvvtWI0tgNBrWsS9HYm-tqrocBr9pN_RyecVJhmFZR4q2P1Dgu2PyN83xPRw"/>
+<div class="absolute inset-0 bg-gradient-to-t from-inverse-surface/70 via-transparent to-transparent opacity-90"></div>
+<span class="absolute bottom-2 left-2 right-2 text-surface font-label-sm text-[11px] font-semibold truncate">
+              Tự làm Bookmark thư pháp
+            </span>
+</div>
+</div>
+</section>
+<!-- SECTION 5: Gương mặt tiêu biểu & Đóng góp xuất sắc -->
+<section class="bg-surface rounded-2xl p-space-lg sm:p-space-xl shadow-[0_4px_20px_-2px_rgba(23,50,77,0.06)] relative overflow-hidden">
+<div class="flex items-center justify-between pb-space-sm">
+<div class="flex items-center gap-space-xs">
+<span class="material-symbols-outlined text-primary text-[24px]">workspace_premium</span>
+<h2 class="font-headline-md text-headline-md text-secondary">Gương mặt tiêu biểu tháng 10/2026</h2>
+</div>
+<span class="px-3 py-1 rounded-full bg-primary-fixed text-on-primary-fixed font-label-sm text-label-sm font-bold">
+            Vinh danh nội bộ
+          </span>
+</div>
+<div class="mt-space-sm p-space-lg rounded-2xl bg-surface-container-low flex flex-col md:flex-row items-center gap-space-lg">
+<!-- Honoree Avatar -->
+<div class="relative shrink-0">
+<img class="w-24 h-24 sm:w-28 sm:h-28 rounded-2xl object-cover shadow-md" data-alt="Dignified warm portrait of a Vietnamese senior manufacturing engineer in clean factory polo shirt smiling kindly with glasses and silver hair accents." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCfSLypR-DPeOXBbMHkTPLCvGxdQmwHhMQ6NeptDtHvBy6Mt41uoi10hfWZxE_EnjMVHtKDfyxEqMD7Eej7EdUaohfb0yZYDQAt5ZfozrzIThNzSgVQXjgEcum1HviVSUEED6GWYlr1dm3IWSgvtH4Cqr3QOsu4ZDsYU12jw7leDWf_37Lkq0G-_uig92dWTFqUie0ZyZVhlWljDooCNQPbCs7LCN-4TDeh2jMcUTm5pEoY6V5VOXNR6w"/>
+<span class="material-symbols-outlined absolute -bottom-2 -right-2 w-8 h-8 rounded-full bg-primary text-on-primary flex items-center justify-center text-[18px] shadow-sm" style="font-variation-settings: 'FILL' 1;">
+              emoji_events
+            </span>
+</div>
+<div class="flex flex-col text-center md:text-left flex-1">
+<div class="flex flex-col md:flex-row md:items-center gap-1 md:gap-2 mb-1">
+<h3 class="font-headline-sm text-headline-sm text-secondary">Anh Lê Minh Trí</h3>
+<span class="text-on-surface-variant font-label-sm text-label-sm">• Quản đốc Khối Nhà máy Bao bì</span>
+</div>
+<p class="font-body-md text-body-md text-on-surface-variant leading-relaxed">
+              Vinh danh danh hiệu <strong class="text-on-surface font-semibold">“Đại sứ Đọc tháng 10”</strong>. Anh Trí đã tích cực chia sẻ 6 bài tóm tắt sách truyền cảm hứng cho anh em công nhân chuyền sản xuất, đồng thời tự tay đóng góp 18 đầu sách quý về kỹ năng vận hành và rèn luyện tâm tính cho Tủ sách chung.
+            </p>
+<div class="flex flex-wrap items-center justify-center md:justify-start gap-space-sm mt-space-md">
+<span class="px-3 py-1 rounded-lg bg-surface font-label-sm text-label-sm text-secondary font-bold flex items-center gap-1.5 shadow-xs">
+<span class="material-symbols-outlined text-primary text-[16px]">local_fire_department</span>
+                Người truyền lửa tri thức
+              </span>
+<span class="px-3 py-1 rounded-lg bg-surface font-label-sm text-label-sm text-secondary font-bold flex items-center gap-1.5 shadow-xs">
+<span class="material-symbols-outlined text-tertiary text-[16px]">menu_book</span>
+                Đã đọc 42 cuốn năm 2026
+              </span>
+<button class="px-space-md py-1 rounded-lg bg-primary-fixed/50 hover:bg-primary-fixed text-primary font-label-sm text-label-sm font-bold transition-colors">
+                Gửi lời chúc mừng 💐
+              </button>
+</div>
+</div>
+</div>
+</section>
+</div>
+<!-- RIGHT COLUMN: Sticky Sidebar (4 cols) -->
+<div class="lg:col-span-4 flex flex-col gap-space-lg">
+<!-- BOX 1: Lịch sinh hoạt định kỳ -->
+<div class="bg-surface rounded-2xl p-space-lg shadow-[0_4px_20px_-2px_rgba(23,50,77,0.06)] flex flex-col gap-space-md">
+<div class="flex items-center gap-space-xs pb-space-xs">
+<span class="material-symbols-outlined text-primary text-[22px]">event_repeat</span>
+<h3 class="font-headline-sm text-headline-sm text-secondary">Lịch sinh hoạt định kỳ</h3>
+</div>
+<div class="space-y-space-sm font-body-sm text-body-sm">
+<div class="p-space-sm rounded-xl bg-surface-container-low flex items-start gap-space-sm">
+<span class="material-symbols-outlined text-secondary text-[20px] shrink-0 mt-0.5">calendar_month</span>
+<div>
+<strong class="text-on-surface font-semibold block">Tần suất cố định</strong>
+<span class="text-on-surface-variant">Sáng Thứ Bảy tuần thứ 2 &amp; tuần thứ 4 mỗi tháng (09:00 - 11:00)</span>
+</div>
+</div>
+<div class="p-space-sm rounded-xl bg-surface-container-low flex items-start gap-space-sm">
+<span class="material-symbols-outlined text-primary text-[20px] shrink-0 mt-0.5">pin_drop</span>
+<div>
+<strong class="text-on-surface font-semibold block">Địa điểm thân thuộc</strong>
+<span class="text-on-surface-variant">Thư viện Sen Trắng (hoặc Vườn Trà Canteen khi tiết trời mát dịu)</span>
+</div>
+</div>
+<div class="p-space-sm rounded-xl bg-surface-container-low flex items-start gap-space-sm">
+<span class="material-symbols-outlined text-tertiary text-[20px] shrink-0 mt-0.5">emoji_food_beverage</span>
+<div>
+<strong class="text-on-surface font-semibold block">Thức uống &amp; Trà bánh</strong>
+<span class="text-on-surface-variant">Trà sen Tháp Mười, trà hoa cúc mật ong tự phục vụ miễn phí 100%</span>
+</div>
+</div>
+</div>
+<div class="pt-space-xs">
+<button class="w-full py-2 rounded-lg bg-surface-container-high hover:bg-surface-container text-secondary font-label-md text-label-md transition-colors flex items-center justify-center gap-1.5">
+<span class="material-symbols-outlined text-[18px]">add_alert</span>
+<span>Đồng bộ vào Google Calendar</span>
+</button>
+</div>
+</div>
+<!-- BOX 2: Ban chủ nhiệm câu lạc bộ -->
+<div class="bg-surface rounded-2xl p-space-lg shadow-[0_4px_20px_-2px_rgba(23,50,77,0.06)] flex flex-col gap-space-md">
+<div class="flex items-center justify-between pb-space-xs">
+<div class="flex items-center gap-space-xs">
+<span class="material-symbols-outlined text-primary text-[22px]">badge</span>
+<h3 class="font-headline-sm text-headline-sm text-secondary">Ban chủ nhiệm CLB</h3>
+</div>
+<span class="font-label-sm text-label-sm text-on-surface-variant">Nhiệm kỳ 2025-2027</span>
+</div>
+<!-- Leader 1 -->
+<div class="flex items-center gap-space-sm p-space-sm rounded-xl bg-surface-container-low">
+<img class="w-12 h-12 rounded-full object-cover shadow-sm shrink-0" data-alt="Portrait of an elegant Vietnamese female communications manager in professional cream blazer with warm pleasant smile." src="https://lh3.googleusercontent.com/aida-public/AB6AXuB3E_vFWkvh5nGu1lduR1dwmXWd9RYXEUioWJs8gbjRWrtaj8gJBj7uzIBVaLEbY4jUaA9tT4S0_nF1j4q2Lj3y6zRyXuDVKDbwA8292IyBtX6CHfRqyM1Il1W1ItLp3mQwwe8p4ojRzesaLf3oBZBRNouZtRrb0rxtq9LAs415i00S2BWl3xmEnQwuXSriI_1VoM8KCBU93bHTSn1UyCnC_oNqwzn1PiFcDGmt5jx7ltc4aSz5FktUDA"/>
+<div class="flex flex-col min-w-0 flex-1">
+<span class="font-title-md text-title-md text-on-surface font-semibold truncate">Chị Nguyễn Hải Yến</span>
+<span class="font-label-sm text-label-sm text-primary font-bold">Chủ nhiệm CLB</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant truncate">Trưởng nhóm Truyền thông nội bộ • Ext: 204</span>
+</div>
+<button class="p-2 rounded-lg bg-surface text-secondary hover:text-primary shadow-xs transition-colors shrink-0" title="Gửi tin nhắn">
+<span class="material-symbols-outlined text-[18px]">mail</span>
+</button>
+</div>
+<!-- Leader 2 -->
+<div class="flex items-center gap-space-sm p-space-sm rounded-xl bg-surface-container-low">
+<img class="w-12 h-12 rounded-full object-cover shadow-sm shrink-0" data-alt="Portrait of thoughtful young Vietnamese male quality assurance engineer with glasses wearing navy blue company polo." src="https://lh3.googleusercontent.com/aida-public/AB6AXuC_kaYY2BtLUtTqlbMkoq1Zusp6m57s7ky1-lt8KpnXbb8g3LQTobkV4g68Ar3_59x247aJjdR2zlMWqcUokuBMbkPP-y_HitG1RWCbndvQKRcLFiLNi_lhi4u_Rh8YnH9EaXfC_9AS0T2ekcragH5vK9Lza5IpM3gaGn7URYjT_koxxHrs6KWWnpeEIYpN3HPwbdTeXDJVHbg89ZNGWoU7IQt_pkzfRRSmYnEHcOjkKxZ9jrJScp0fZA"/>
+<div class="flex flex-col min-w-0 flex-1">
+<span class="font-title-md text-title-md text-on-surface font-semibold truncate">Anh Đỗ Hoàng Khang</span>
+<span class="font-label-sm text-label-sm text-secondary font-bold">Phó chủ nhiệm &amp; Thủ thư</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant truncate">Kỹ sư QA/QC Khối Mực in</span>
+</div>
+<button class="p-2 rounded-lg bg-surface text-secondary hover:text-primary shadow-xs transition-colors shrink-0" title="Gửi tin nhắn">
+<span class="material-symbols-outlined text-[18px]">mail</span>
+</button>
+</div>
+<!-- Leader 3 -->
+<div class="flex items-center gap-space-sm p-space-sm rounded-xl bg-surface-container-low">
+<img class="w-12 h-12 rounded-full object-cover shadow-sm shrink-0" data-alt="Close up friendly smiling portrait of energetic Vietnamese female HR specialist with vibrant positive aura." src="https://lh3.googleusercontent.com/aida-public/AB6AXuA5ZnT-E2G5ED4AujAC21zUqtYhgIvRldih7u2jlNxMqR6GZ13BoOGOimLDn_QMlm6M9lfjKQJvX0EY6P8bonSg9Q_xVmjba7jFGm4OjmXb3QNQUIEh4TO1BDZ050e5Ftl757NrUlZ06Noz0zzRaf5BnOLZwkj9PMyHh9A_5tVPw4dRJ_00CrD17a3j4u4aqRcM4fMGAjhrBXLSZW19NuqW1fgKp--XgocfgynWJz4T8F645t5VDD2gQw"/>
+<div class="flex flex-col min-w-0 flex-1">
+<span class="font-title-md text-title-md text-on-surface font-semibold truncate">Bạn Lê Phương Thảo</span>
+<span class="font-label-sm text-label-sm text-tertiary font-bold">Điều phối sự kiện &amp; Trà đàm</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant truncate">Chuyên viên Nhân sự nội bộ</span>
+</div>
+<button class="p-2 rounded-lg bg-surface text-secondary hover:text-primary shadow-xs transition-colors shrink-0" title="Gửi tin nhắn">
+<span class="material-symbols-outlined text-[18px]">mail</span>
+</button>
+</div>
+</div>
+<!-- BOX 3: Thành tích & Huy hiệu câu lạc bộ -->
+<div class="bg-surface rounded-2xl p-space-lg shadow-[0_4px_20px_-2px_rgba(23,50,77,0.06)] flex flex-col gap-space-md">
+<div class="flex items-center gap-space-xs pb-space-xs">
+<span class="material-symbols-outlined text-primary text-[22px]">military_tech</span>
+<h3 class="font-headline-sm text-headline-sm text-secondary">Thành tích &amp; Đóng góp cộng đồng</h3>
+</div>
+<div class="space-y-space-sm">
+<div class="p-space-sm rounded-xl bg-surface-container-low flex items-start gap-space-sm">
+<div class="w-9 h-9 rounded-lg bg-primary-fixed flex items-center justify-center text-primary shrink-0">
+<span class="material-symbols-outlined text-[20px]" style="font-variation-settings: 'FILL' 1;">award_star</span>
+</div>
+<div>
+<strong class="font-title-md text-title-md text-secondary block">CLB Tiêu biểu 2024 &amp; 2025</strong>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">
+                Bằng khen vinh danh từ Ban Tổng Giám Đốc Tập đoàn về việc xây dựng văn hóa học tập chủ động.
+              </p>
+</div>
+</div>
+<div class="p-space-sm rounded-xl bg-surface-container-low flex items-start gap-space-sm">
+<div class="w-9 h-9 rounded-lg bg-tertiary-fixed flex items-center justify-center text-tertiary shrink-0">
+<span class="material-symbols-outlined text-[20px]" style="font-variation-settings: 'FILL' 1;">volunteer_activism</span>
+</div>
+<div>
+<strong class="font-title-md text-title-md text-secondary block">Dự án Tủ sách Yêu thương</strong>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">
+                Đã quyên góp thành công 500 cuốn sách và 3 góc đọc sách cho các em học sinh tại trường tiểu học Long Đức.
+              </p>
+</div>
+</div>
+</div>
+</div>
+<!-- BOX 4: Điều kiện & Cách thức gia nhập -->
+<div class="bg-surface rounded-2xl p-space-lg shadow-[0_4px_20px_-2px_rgba(23,50,77,0.06)] flex flex-col gap-space-md">
+<div class="flex items-center gap-space-xs pb-space-xs">
+<span class="material-symbols-outlined text-primary text-[22px]">handshake</span>
+<h3 class="font-headline-sm text-headline-sm text-secondary">Quyền lợi &amp; Gia nhập</h3>
+</div>
+<ul class="space-y-space-xs font-body-sm text-body-sm text-on-surface-variant">
+<li class="flex items-center gap-2">
+<span class="material-symbols-outlined text-tertiary text-[18px]">check_circle</span>
+<span>Mọi CBNV, thực tập sinh của Mỹ Lan đều được hoan nghênh</span>
+</li>
+<li class="flex items-center gap-2">
+<span class="material-symbols-outlined text-tertiary text-[18px]">check_circle</span>
+<span>Tự do mượn sách từ kho 1.250 đầu sách chất lượng cao</span>
+</li>
+<li class="flex items-center gap-2">
+<span class="material-symbols-outlined text-tertiary text-[18px]">check_circle</span>
+<span>Miễn phí hội phí 100% (Được tài trợ bởi Quỹ Văn hóa Mỹ Lan)</span>
+</li>
+<li class="flex items-center gap-2">
+<span class="material-symbols-outlined text-tertiary text-[18px]">check_circle</span>
+<span>Tôn trọng, bảo mật và lắng nghe cởi mở</span>
+</li>
+</ul>
+<div class="pt-space-xs">
+<button class="w-full py-3 rounded-lg bg-primary text-on-primary font-label-lg text-label-lg shadow-sm hover:brightness-95 transition-all flex items-center justify-center gap-2">
+<span class="material-symbols-outlined text-[20px]">person_check</span>
+<span>Đăng ký tham gia ngay</span>
+</button>
+<span class="block text-center font-label-sm text-[11px] text-on-surface-variant mt-2">
+            Phê duyệt tự động với email nội bộ @mylan.com
+          </span>
+</div>
+</div>
+</div>
+</div>
+<!-- Inline Micro-interactions Script -->
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+      const joinBtn = document.getElementById('btn-join-club');
+      if (joinBtn) {
+        joinBtn.addEventListener('click', () => {
+          if (joinBtn.innerText.includes('Đã tham gia')) {
+            joinBtn.innerHTML = '<span class="material-symbols-outlined text-[20px]">stars</span><span>Tham gia câu lạc bộ</span>';
+            joinBtn.classList.remove('bg-tertiary');
+            joinBtn.classList.add('bg-primary');
+          } else {
+            joinBtn.innerHTML = '<span class="material-symbols-outlined text-[20px]">check</span><span>Đã tham gia thành công!</span>';
+            joinBtn.classList.remove('bg-primary');
+            joinBtn.classList.add('bg-tertiary');
+          }
+        });
+      }
+    });
+  </script>
+</div></main></div></body></html>

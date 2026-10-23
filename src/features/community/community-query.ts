@@ -1,0 +1,39 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+
+import { communityService } from '@/features/community/community-service'
+import type {
+  CommunityPostKind,
+  CreateCommunityPostInput,
+} from '@/features/community/community-types'
+
+export const communityKeys = {
+  all: ['community'] as const,
+  posts: () => ['community', 'posts'] as const,
+}
+
+export function useCommunityPosts(kind?: CommunityPostKind) {
+  return useQuery({
+    queryKey: [...communityKeys.posts(), kind ?? 'ALL'],
+    queryFn: () => communityService.getPosts(kind),
+  })
+}
+
+export function useCommunityActions() {
+  const queryClient = useQueryClient()
+  const refresh = () => queryClient.invalidateQueries({ queryKey: communityKeys.posts() })
+  return {
+    createPost: useMutation({
+      mutationFn: (input: CreateCommunityPostInput) => communityService.createPost(input),
+      onSuccess: refresh,
+    }),
+    toggleLike: useMutation({
+      mutationFn: (postId: string) => communityService.toggleLike(postId),
+      onSuccess: refresh,
+    }),
+    addComment: useMutation({
+      mutationFn: (input: { postId: string; authorName: string; content: string }) =>
+        communityService.addComment(input.postId, input.authorName, input.content),
+      onSuccess: refresh,
+    }),
+  }
+}

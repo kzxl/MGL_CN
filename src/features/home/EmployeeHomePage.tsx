@@ -1,0 +1,241 @@
+import { ArrowRight, CalendarDays, MapPin, Sparkles, Trophy, Users } from 'lucide-react'
+import { useMemo } from 'react'
+import { Link } from 'react-router-dom'
+
+import { Badge } from '@/components/ui/Badge'
+import { Card } from '@/components/ui/Card'
+import { CenteredSpinner } from '@/components/ui/CenteredSpinner'
+import { ErrorState } from '@/components/ui/ErrorState'
+import { useAuth } from '@/features/auth/AuthContext'
+import { useClubs } from '@/features/clubs/club-query'
+import { useCommunityPosts } from '@/features/community/community-query'
+import { useAllEvents } from '@/features/events/event-query'
+import { formatFullDate, formatTimeRange } from '@/features/events/event-format'
+import { useMyRegistrations } from '@/features/events/registration/registration-query'
+import { isActiveStatus } from '@/features/events/registration/registration-types'
+
+function SectionTitle({ title, href, action }: { title: string; href: string; action: string }) {
+  return (
+    <div className="mb-4 flex items-center justify-between gap-4">
+      <h2 className="text-xl font-bold text-navy">{title}</h2>
+      <Link
+        to={href}
+        className="flex shrink-0 items-center gap-1 text-sm font-semibold text-primary-strong"
+      >
+        {action}
+        <ArrowRight className="size-4" />
+      </Link>
+    </div>
+  )
+}
+
+export function EmployeeHomePage() {
+  const { user } = useAuth()
+  const eventsQuery = useAllEvents()
+  const registrationsQuery = useMyRegistrations(user?.id)
+  const clubsQuery = useClubs({ q: '', category: '', joinedOnly: false })
+  const postsQuery = useCommunityPosts()
+
+  const activeEventIds = useMemo(
+    () =>
+      new Set(
+        (registrationsQuery.data ?? [])
+          .filter((item) => isActiveStatus(item.status))
+          .map((item) => item.eventId),
+      ),
+    [registrationsQuery.data],
+  )
+  const events = eventsQuery.data ?? []
+  const upcoming = events
+    .filter((event) => activeEventIds.has(event.id) && event.status === 'UPCOMING')
+    .sort((a, b) => a.startAt.localeCompare(b.startAt))[0]
+  const featured = events.filter((event) => event.status === 'UPCOMING').slice(0, 3)
+  const joinedClubs = (clubsQuery.data ?? []).filter((club) => club.isJoined)
+  const recommendedClubs = (clubsQuery.data ?? []).filter((club) => !club.isJoined).slice(0, 3)
+  const post = postsQuery.data?.[0]
+
+  if (
+    eventsQuery.isPending ||
+    registrationsQuery.isPending ||
+    clubsQuery.isPending ||
+    postsQuery.isPending
+  )
+    return <CenteredSpinner label="Đang chuẩn bị trang chủ…" />
+  if (eventsQuery.isError || registrationsQuery.isError || clubsQuery.isError || postsQuery.isError)
+    return <ErrorState title="Không thể tải trang chủ" description="Vui lòng thử tải lại trang." />
+
+  const nameParts = user?.fullName.trim().split(/\s+/) ?? []
+  const firstName = nameParts.slice(-2).join(' ') || 'bạn'
+  return (
+    <div className="space-y-8">
+      <Card className="overflow-hidden border-0 bg-gradient-to-br from-white via-white to-primary/10 p-6 md:p-8">
+        <div className="flex flex-col justify-between gap-6 md:flex-row md:items-center">
+          <div>
+            <p className="mb-2 text-sm font-semibold text-primary-strong">
+              Thứ Năm, ngày 24 tháng 9 năm 2026
+            </p>
+            <h1 className="text-3xl font-bold text-navy md:text-4xl">
+              Chào buổi sáng, {firstName} <span aria-hidden="true">👋</span>
+            </h1>
+            <p className="mt-2 text-text-muted">
+              Cùng tạo thêm một ngày kết nối và nhiều trải nghiệm ý nghĩa.
+            </p>
+          </div>
+          <div className="grid grid-cols-3 gap-2">
+            <div className="rounded-xl bg-background px-4 py-3 text-center">
+              <strong className="block text-xl text-navy">{activeEventIds.size}</strong>
+              <span className="text-xs text-text-muted">Sự kiện</span>
+            </div>
+            <div className="rounded-xl bg-background px-4 py-3 text-center">
+              <strong className="block text-xl text-navy">{joinedClubs.length}</strong>
+              <span className="text-xs text-text-muted">CLB</span>
+            </div>
+            <div className="rounded-xl bg-background px-4 py-3 text-center">
+              <strong className="block text-xl text-navy">240</strong>
+              <span className="text-xs text-text-muted">Điểm</span>
+            </div>
+          </div>
+        </div>
+      </Card>
+
+      {upcoming && (
+        <section>
+          <SectionTitle title="Lịch sắp tới của bạn" href="/calendar" action="Xem lịch" />
+          <Card flush className="overflow-hidden">
+            <div className="grid md:grid-cols-[220px_1fr]">
+              <img src={upcoming.imageUrl} alt="" className="h-44 w-full object-cover md:h-full" />
+              <div className="p-5 md:p-6">
+                <Badge variant="primary">Sự kiện đã đăng ký</Badge>
+                <h3 className="mt-3 text-xl font-bold text-navy md:text-2xl">{upcoming.title}</h3>
+                <div className="mt-4 grid gap-2 text-sm text-text-muted sm:grid-cols-2">
+                  <p className="flex gap-2">
+                    <CalendarDays className="size-5 text-primary" />
+                    {formatFullDate(upcoming.startAt)} ·{' '}
+                    {formatTimeRange(upcoming.startAt, upcoming.endAt)}
+                  </p>
+                  <p className="flex gap-2">
+                    <MapPin className="size-5 text-primary" />
+                    {upcoming.locationName}
+                  </p>
+                </div>
+                <Link
+                  to={`/events/${upcoming.id}`}
+                  className="mt-5 inline-flex items-center gap-2 rounded-lg bg-primary px-5 py-3 text-sm font-bold text-white"
+                >
+                  Chi tiết & lịch trình <ArrowRight className="size-4" />
+                </Link>
+              </div>
+            </div>
+          </Card>
+        </section>
+      )}
+
+      <section>
+        <SectionTitle title="Hoạt động nổi bật" href="/events" action="Xem tất cả" />
+        <div className="grid gap-4 md:grid-cols-3">
+          {featured.map((event) => (
+            <Link key={event.id} to={`/events/${event.id}`}>
+              <Card flush interactive className="h-full overflow-hidden">
+                <img src={event.imageUrl} alt="" className="h-36 w-full object-cover" />
+                <div className="p-4">
+                  <Badge variant="info">{event.organizer}</Badge>
+                  <h3 className="mt-3 line-clamp-2 font-bold text-navy">{event.title}</h3>
+                  <p className="mt-3 text-xs text-text-muted">
+                    {formatFullDate(event.startAt)} · {formatTimeRange(event.startAt, event.endAt)}
+                  </p>
+                </div>
+              </Card>
+            </Link>
+          ))}
+        </div>
+      </section>
+
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1.5fr)_minmax(300px,1fr)]">
+        <section>
+          <SectionTitle title="Mới từ cộng đồng" href="/community" action="Xem bản tin" />
+          {post && (
+            <Link to="/community">
+              <Card flush interactive className="overflow-hidden">
+                <div className="p-5">
+                  <div className="flex items-center gap-3">
+                    <div className="grid size-11 place-items-center rounded-full bg-teal/12 font-bold text-teal">
+                      ML
+                    </div>
+                    <div>
+                      <h3 className="font-bold text-navy">{post.authorName}</h3>
+                      <p className="text-xs text-text-muted">{post.authorDepartment}</p>
+                    </div>
+                  </div>
+                  <h4 className="mt-4 text-lg font-bold text-navy">{post.title}</h4>
+                  <p className="mt-2 line-clamp-3 text-sm leading-6 text-text-muted">
+                    {post.content}
+                  </p>
+                </div>
+                {post.imageUrl && (
+                  <img src={post.imageUrl} alt="" className="h-56 w-full object-cover" />
+                )}
+              </Card>
+            </Link>
+          )}
+        </section>
+        <section>
+          <SectionTitle title="Câu lạc bộ dành cho bạn" href="/clubs" action="Khám phá" />
+          <Card className="space-y-3 p-4">
+            {recommendedClubs.map((club) => (
+              <Link
+                key={club.id}
+                to={`/clubs/${club.id}`}
+                className="flex items-center gap-3 rounded-lg bg-background p-3"
+              >
+                <img src={club.imageUrl} alt="" className="size-12 rounded-lg object-cover" />
+                <div className="min-w-0 flex-1">
+                  <h3 className="truncate font-bold text-navy">{club.name}</h3>
+                  <p className="text-xs text-text-muted">{club.memberCount} thành viên</p>
+                </div>
+                <ArrowRight className="size-4 text-primary" />
+              </Link>
+            ))}
+          </Card>
+          <Card className="mt-4 bg-navy text-white">
+            <div className="flex items-start gap-3">
+              <div className="rounded-lg bg-white/10 p-3">
+                <Trophy />
+              </div>
+              <div>
+                <p className="text-sm text-white/70">Hành trình gắn kết</p>
+                <h3 className="mt-1 text-lg font-bold">Còn 60 điểm để lên cấp</h3>
+                <div className="mt-3 h-2 overflow-hidden rounded-full bg-white/20">
+                  <div className="h-full w-3/4 bg-gold" />
+                </div>
+                <p className="mt-2 flex items-center gap-1 text-xs text-white/70">
+                  <Sparkles className="size-3" /> Duy trì hoạt động mỗi tuần nhé!
+                </p>
+              </div>
+            </div>
+          </Card>
+        </section>
+      </div>
+
+      <section>
+        <SectionTitle title="Lối tắt" href="/profile" action="Hồ sơ của tôi" />
+        <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+          {[
+            [CalendarDays, 'Lịch cá nhân', '/calendar'],
+            [Users, 'Cộng đồng', '/community'],
+            [Trophy, 'Vé của tôi', '/my-tickets'],
+            [Sparkles, 'Khám phá CLB', '/clubs'],
+          ].map(([Icon, label, href]) => (
+            <Link
+              key={String(label)}
+              to={String(href)}
+              className="flex items-center gap-3 rounded-xl border border-border bg-surface p-4 font-bold text-navy shadow-card"
+            >
+              <Icon className="size-5 text-primary" />
+              {String(label)}
+            </Link>
+          ))}
+        </div>
+      </section>
+    </div>
+  )
+}

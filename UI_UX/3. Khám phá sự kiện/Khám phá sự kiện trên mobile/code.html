@@ -1,0 +1,600 @@
+<!DOCTYPE html>
+
+<html lang="vi"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" name="viewport"/><meta content="mobile_tab" name="shell-type"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/><link href="https://fonts.googleapis.com" rel="preconnect"/><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/><link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&amp;family=Manrope:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config = { darkMode: "class", theme: { extend: { "colors": { "outline": "#8e706e", "on-tertiary-fixed-variant": "#005048", "on-error": "#ffffff", "surface-tint": "#b4262e", "on-error-container": "#93000a", "on-primary-container": "#fffbff", "primary-container": "#d33e41", "inverse-primary": "#ffb3af", "on-primary-fixed-variant": "#910619", "error-container": "#ffdad6", "on-secondary": "#ffffff", "on-background": "#1c1c16", "surface-bright": "#fdf9f0", "surface-container-high": "#ece8df", "tertiary-container": "#008376", "surface-container": "#f1eee5", "tertiary-fixed": "#8cf5e4", "tertiary": "#00685d", "primary": "#b0242c", "surface-container-highest": "#e6e2d9", "on-primary": "#ffffff", "surface-container-lowest": "#ffffff", "secondary-fixed-dim": "#afc9ea", "inverse-on-surface": "#f4f0e7", "on-tertiary": "#ffffff", "tertiary-fixed-dim": "#6fd8c8", "outline-variant": "#e2bebc", "on-surface": "#1c1c16", "secondary": "#47607e", "primary-fixed-dim": "#ffb3af", "on-secondary-container": "#48617e", "surface": "#fdf9f0", "surface-container-low": "#f7f3ea", "on-secondary-fixed": "#001d36", "on-primary-fixed": "#410005", "surface-dim": "#dddad1", "on-secondary-fixed-variant": "#2f4865", "on-tertiary-fixed": "#00201c", "inverse-surface": "#31302b", "surface-variant": "#e6e2d9", "background": "#fdf9f0", "on-tertiary-container": "#f4fffb", "on-surface-variant": "#5a403f", "primary-fixed": "#ffdad7", "secondary-fixed": "#d1e4ff", "error": "#ba1a1a", "secondary-container": "#c2dcff" }, "borderRadius": { "DEFAULT": "0.25rem", "lg": "0.5rem", "xl": "0.75rem", "full": "9999px" }, "spacing": { "space-lg": "1.5rem", "space-xl": "2rem", "gutter-sm": "1rem", "margin-sm": "1rem", "space-md": "1rem", "margin-lg": "3.5rem", "space-sm": "0.5rem", "space-xs": "0.25rem", "space-2xl": "3rem", "margin": "2rem", "gutter": "1.5rem" }, "fontFamily": { "label-md": ["Manrope"], "label-lg": ["Manrope"], "headline-sm": ["Be Vietnam Pro"], "headline-md": ["Be Vietnam Pro"], "label-sm": ["Manrope"], "headline-lg": ["Be Vietnam Pro"], "display-lg": ["Be Vietnam Pro"], "body-lg": ["Manrope"], "body-sm": ["Manrope"], "title-md": ["Be Vietnam Pro"], "body-md": ["Manrope"], "display-lg-mobile": ["Be Vietnam Pro"] }, "fontSize": { "label-md": ["12px", { "lineHeight": "16px", "letterSpacing": "0.02em", "fontWeight": "600" }], "label-lg": ["14px", { "lineHeight": "20px", "fontWeight": "600" }], "headline-sm": ["20px", { "lineHeight": "28px", "fontWeight": "600" }], "headline-md": ["24px", { "lineHeight": "32px", "letterSpacing": "-0.01em", "fontWeight": "600" }], "label-sm": ["11px", { "lineHeight": "14px", "letterSpacing": "0.04em", "fontWeight": "600" }], "headline-lg": ["30px", { "lineHeight": "38px", "letterSpacing": "-0.015em", "fontWeight": "700" }], "display-lg": ["40px", { "lineHeight": "48px", "letterSpacing": "-0.02em", "fontWeight": "700" }], "body-lg": ["16px", { "lineHeight": "26px", "fontWeight": "400" }], "body-sm": ["12px", { "lineHeight": "18px", "fontWeight": "500" }], "title-md": ["18px", { "lineHeight": "26px", "fontWeight": "600" }], "body-md": ["14px", { "lineHeight": "22px", "fontWeight": "400" }], "display-lg-mobile": ["32px", { "lineHeight": "40px", "letterSpacing": "-0.01em", "fontWeight": "700" }] } } } };</script><style>@layer base{html,body{width:100%;margin:0;padding:0;}body{overscroll-behavior-y:none;}.pb-safe{padding-bottom:env(safe-area-inset-bottom,0px);}.pt-safe{padding-top:env(safe-area-inset-top,0px);}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style></head><body class="bg-background font-body-md text-body-md text-on-surface flex flex-col min-h-screen"><header class="fixed top-0 w-full z-50 pt-safe bg-surface/80 backdrop-blur-xl shadow-[0_1px_8px_rgba(23,50,77,0.04)]"><div class="h-16 px-gutter-sm flex items-center justify-between gap-space-sm"><div class="flex items-center gap-space-sm min-w-0"><img alt="Mỹ Lan Connect brand mark - elegant modern stylized letter M interlocking with warm organic flower petals, coral red and deep navy palette, minimalist vector graphic mark. Brand logo" class="h-8 w-auto object-contain flex-shrink-0" src="https://lh3.googleusercontent.com/aida/AEtjO1VEX3kw7JcGBCtUJbzdgx-aoRXB6OGiHBeYCgBrLPY2z12wNxFYbzpmrrx7-l19ENVds5meiWvrCk3iiXWIZ7zfbh0jgJt6kmsyo1vlFAT-ruRLzUMN4eq4U3lpYT4jxn2dJiYdbS9tXbS5XIK8NgfzgVoiVAe14LnLqxwD3LoyW60d6xb6be5xWcbye3eBa2IhL2uYOuBfEJZMrNOIBbqbZpgGmeSLdL8b9s91Sk32VQ"/><div class="flex flex-col min-w-0"><span class="font-title-md text-title-md text-on-surface truncate leading-tight">Mỹ Lan Connect</span><span class="font-label-sm text-label-sm text-on-surface-variant truncate leading-none">Khám Phá</span></div></div><div class="flex items-center gap-space-xs"><button aria-label="Thông báo" class="relative w-11 h-11 flex items-center justify-center rounded-full text-secondary hover:text-on-surface hover:bg-surface-container transition-colors"><span class="material-symbols-outlined text-[24px]">notifications</span><span class="absolute top-2 right-2 flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full bg-primary text-on-primary font-label-sm text-[10px] leading-none font-bold">3</span></button><button aria-label="Hồ sơ người dùng" class="w-11 h-11 flex items-center justify-center rounded-full transition-transform active:scale-95 focus:outline-none"><img alt="Profile" class="w-8 h-8 rounded-full object-cover shadow-[0_2px_8px_rgba(23,50,77,0.12)]" src="https://lh3.googleusercontent.com/aida/AEtjO1Vv5C_cmtopPwJ6w4yocz8aJhHHxdcw774W8gpgnqec7_z9IeKmTP8027G5uhpIGS4GqZnYkNN-paZca4dnuOwuR-ZCddnoG1kuje_wm7916O3H7qiUMi4Xf4ymsfv3e_gFKizuiwcdmEcGF7dSnqfiaMGIuzbJyjwQg7e6N0rg6gG3imZlzUAwqfk4rA1TQGx4TSIyzvr5LFmioPP3ShAHFUYdSoQejXsFGobDuELCsw"/></button></div></div></header><main class="flex-1 flex flex-col relative w-full pt-16 pb-24 bg-background"><div class="flex flex-col w-full pb-10">
+<!-- Compact Top Indicator & Counter Badges -->
+<section class="px-gutter-sm pt-space-sm pb-space-xs flex flex-col gap-space-xs">
+<div class="flex items-center justify-between gap-space-sm">
+<div class="flex items-center gap-space-xs">
+<h1 class="font-headline-sm text-headline-sm text-on-surface tracking-tight">Khám phá sự kiện</h1>
+<span class="inline-flex items-center justify-center px-2 py-0.5 rounded-full bg-primary-fixed text-on-primary-fixed font-label-sm text-label-sm">
+          18 mở đăng ký
+        </span>
+</div>
+<div class="flex items-center gap-1.5 px-3 py-1 rounded-full bg-tertiary/10 text-tertiary">
+<span class="material-symbols-outlined text-[16px]" style="font-variation-settings: 'FILL' 1;">stars</span>
+<span class="font-label-sm text-label-sm font-bold tracking-tight">240 Điểm văn hóa</span>
+</div>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant">
+      Gắn kết đồng nghiệp qua các hoạt động thể thao, học tập &amp; cộng đồng Mỹ Lan.
+    </p>
+</section>
+<!-- Search & Filter/Sort Control Bar -->
+<section class="px-gutter-sm pt-space-xs pb-space-sm flex flex-col gap-space-xs">
+<!-- Search Bar -->
+<div class="relative flex items-center w-full">
+<span class="material-symbols-outlined absolute left-3.5 text-secondary text-[20px] pointer-events-none">search</span>
+<input class="w-full h-11 pl-10 pr-10 rounded-xl bg-surface-container-lowest text-on-surface font-body-md text-body-md shadow-sm focus:outline-none focus:bg-surface-container-low transition-all placeholder:text-outline" id="event-search-input" placeholder="Tìm tên sự kiện, diễn giả, địa điểm..." type="text"/>
+<button aria-label="Xóa nội dung tìm kiếm" class="absolute right-3 hidden w-5 h-5 rounded-full bg-surface-container-highest text-on-surface-variant items-center justify-center transition-opacity" id="clear-search-btn">
+<span class="material-symbols-outlined text-[14px]">close</span>
+</button>
+</div>
+<!-- Filter Buttons and Sort Row -->
+<div class="flex items-center justify-between gap-space-sm">
+<button aria-label="Mở bộ lọc nâng cao" class="flex items-center gap-1.5 h-9 px-3.5 rounded-lg bg-surface-container-lowest text-secondary shadow-sm active:scale-95 transition-transform" id="open-filter-sheet-btn">
+<span class="material-symbols-outlined text-[18px]">tune</span>
+<span class="font-label-md text-label-md">Bộ lọc</span>
+<span class="flex items-center justify-center w-4 h-4 rounded-full bg-primary text-on-primary font-label-sm text-[10px]">2</span>
+</button>
+<!-- Quick Sort dropdown trigger -->
+<div class="relative">
+<button class="flex items-center gap-1 h-9 px-3 rounded-lg bg-surface-container-lowest text-on-surface font-label-md text-label-md shadow-sm active:bg-surface-container" id="sort-trigger-btn">
+<span class="text-on-surface-variant">Sắp xếp:</span>
+<span class="text-primary font-bold" id="current-sort-label">Sắp diễn ra</span>
+<span class="material-symbols-outlined text-[16px] text-on-surface-variant">expand_more</span>
+</button>
+<!-- Dropdown menu -->
+<div class="hidden absolute right-0 top-11 w-44 rounded-xl bg-surface-container-lowest shadow-xl z-30 p-1 flex flex-col" id="sort-dropdown">
+<button class="sort-option text-left px-3 py-2 rounded-lg font-label-sm text-label-sm hover:bg-surface-container text-primary font-bold" data-value="Sắp diễn ra">Sắp diễn ra</button>
+<button class="sort-option text-left px-3 py-2 rounded-lg font-label-sm text-label-sm hover:bg-surface-container text-on-surface" data-value="Mới nhất">Mới nhất</button>
+<button class="sort-option text-left px-3 py-2 rounded-lg font-label-sm text-label-sm hover:bg-surface-container text-on-surface" data-value="Điểm thưởng cao">Điểm thưởng cao</button>
+</div>
+</div>
+</div>
+</section>
+<!-- Horizontally Scrollable Category Chips -->
+<section class="pt-space-xs pb-space-sm">
+<div class="flex items-center gap-2 overflow-x-auto px-gutter-sm scrollbar-none snap-x">
+<!-- Active Chip -->
+<button class="category-chip snap-start flex-shrink-0 px-4 py-2 rounded-full bg-primary text-on-primary font-label-md text-label-md shadow-sm transition-all" data-category="all">
+        Tất cả (18)
+      </button>
+<button class="category-chip snap-start flex-shrink-0 px-4 py-2 rounded-full bg-surface-container-lowest text-secondary hover:text-on-surface font-label-md text-label-md shadow-sm transition-all" data-category="sports">
+        Thể thao (5)
+      </button>
+<button class="category-chip snap-start flex-shrink-0 px-4 py-2 rounded-full bg-surface-container-lowest text-secondary hover:text-on-surface font-label-md text-label-md shadow-sm transition-all" data-category="learning">
+        Học tập &amp; Đổi mới (4)
+      </button>
+<button class="category-chip snap-start flex-shrink-0 px-4 py-2 rounded-full bg-surface-container-lowest text-secondary hover:text-on-surface font-label-md text-label-md shadow-sm transition-all" data-category="culture">
+        Văn hóa &amp; Đời sống (6)
+      </button>
+<button class="category-chip snap-start flex-shrink-0 px-4 py-2 rounded-full bg-surface-container-lowest text-secondary hover:text-on-surface font-label-md text-label-md shadow-sm transition-all" data-category="charity">
+        Thiện nguyện (3)
+      </button>
+<button class="category-chip snap-start flex-shrink-0 px-4 py-2 rounded-full bg-surface-container-lowest text-secondary hover:text-on-surface font-label-md text-label-md shadow-sm transition-all" data-category="music">
+        Giao lưu &amp; Âm nhạc (2)
+      </button>
+</div>
+</section>
+<!-- Featured Event Card (Hero Style) -->
+<section class="px-gutter-sm pt-space-xs pb-space-md">
+<div class="relative w-full rounded-2xl bg-surface-container-lowest shadow-md overflow-hidden flex flex-col">
+<!-- Image with Badges -->
+<div class="relative w-full h-48 overflow-hidden">
+<img class="w-full h-full object-cover" data-alt="Mỹ Lan Games corporate sports day inside a modern indoor stadium in Tra Vinh Vietnam with energetic employee athletes wearing coral and teal uniforms running together under warm sunny stadium lighting." src="https://lh3.googleusercontent.com/aida-public/AB6AXuB3OJ5mskLlaZqfmFi4AIq3utdJf1CzFxF1Yr_8AUGwZ_t2GXOphw8VGVOPkckA11qXD8BelhGm62wkMbjVcAUsPdRW5i8s9Y5UF01C3wX3MN8nmyhpWK8rZI0kTB0X4Dya4vr-PA9PFeBpj-72kxfwuxjmtAmNvVT3B0nKGl4KvEEvE55uwyEo1qjwlLcVPMU5JWG6UKgCDkHpJquR24Evr6D-9xCjNjH_nIhLESuQa2pcfKhT_otSaA"/>
+<div class="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent"></div>
+<!-- Floating Category & Spotlight Badges -->
+<div class="absolute top-3 left-3 flex flex-wrap gap-1.5 z-10">
+<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-primary text-on-primary font-label-sm text-label-sm font-bold shadow-sm backdrop-blur-md">
+<span class="material-symbols-outlined text-[13px]">bolt</span>
+            Nổi bật trong tháng
+          </span>
+<span class="px-2.5 py-1 rounded-full bg-surface/90 text-secondary font-label-sm text-label-sm font-medium backdrop-blur-md">
+            Thể thao &amp; Gắn kết
+          </span>
+</div>
+<!-- Bookmark / Favorite Button -->
+<button aria-label="Lưu sự kiện nổi bật" class="bookmark-toggle absolute top-3 right-3 w-9 h-9 rounded-full bg-surface/85 backdrop-blur-md text-secondary hover:text-primary flex items-center justify-center transition-colors shadow-sm">
+<span class="material-symbols-outlined text-[20px]">bookmark_border</span>
+</button>
+<!-- Points badge attached to bottom of image -->
+<div class="absolute bottom-3 left-3 flex items-center gap-1 px-2.5 py-1 rounded-lg bg-tertiary-container/90 text-on-tertiary-container backdrop-blur-md font-label-sm text-label-sm font-bold">
+<span class="material-symbols-outlined text-[14px]">military_tech</span>
+          +50 Điểm gắn kết văn hóa
+        </div>
+</div>
+<!-- Hero Card Details -->
+<div class="p-4 flex flex-col gap-space-sm">
+<div class="flex flex-col gap-1">
+<h2 class="font-headline-sm text-headline-sm text-on-surface font-bold leading-snug">
+            Hội thao Mỹ Lan Games 2026 – Lan tỏa năng lượng, bứt phá giới hạn
+          </h2>
+</div>
+<div class="flex flex-col gap-2 font-body-sm text-body-sm text-on-surface-variant">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-[18px] text-primary">event</span>
+<span>Thứ Bảy, 07/11/2026 • 07:30 - 17:00</span>
+</div>
+<div class="flex items-start gap-2">
+<span class="material-symbols-outlined text-[18px] text-secondary flex-shrink-0 mt-0.5">location_on</span>
+<span class="line-clamp-1">Khu liên hợp Thể thao Mỹ Lan, KCN Long Đức, Trà Vinh</span>
+</div>
+</div>
+<!-- Capacity Bar & Registered Teammates -->
+<div class="flex flex-col gap-1.5 pt-1">
+<div class="flex items-center justify-between text-label-sm font-label-sm">
+<span class="text-on-surface font-semibold">Tình trạng giữ chỗ</span>
+<span class="text-primary font-bold">Còn 45/200 suất</span>
+</div>
+<div class="w-full h-2 rounded-full bg-surface-container-highest overflow-hidden">
+<div class="h-full bg-primary rounded-full" style="width: 77.5%;"></div>
+</div>
+<div class="flex items-center justify-between mt-1">
+<div class="flex items-center -space-x-2 overflow-hidden">
+<img class="inline-block h-6 w-6 rounded-full ring-2 ring-surface-container-lowest object-cover" data-alt="Vietnamese male engineer smiling in corporate polo shirt" src="https://lh3.googleusercontent.com/aida-public/AB6AXuC22zioy4NoB8SxD_MGSKsCicRpTSsLv1RScBNo85jbMAd1UtY4J4JwSwBJAjWTPMaevJp8yu-4upu9lDyVMMaH83xztCqxbhFN8UmAFWIV24ULQNLsk41aWlLECERL6m-zpX6oamgkFIFKyfvfw7-CWjzljveouVISMkdEWGzw77GLu-YZ2xtcRk3W2FNg1FYp32cRcHkagQYlRKze_MB_2TfZXzkVBdoli-RZYjsstF5ifSPuJNJkJA"/>
+<img class="inline-block h-6 w-6 rounded-full ring-2 ring-surface-container-lowest object-cover" data-alt="Vietnamese female specialist smiling warmly in lab uniform" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBWf3FC5-hsI29IUhsS8P4EXURVR3RTCJFHGJsXJXngJ_rkyUH2eBgr5nOYmvh5nzM8Z1ueKJsdGLCwXl3E-LlvHtjEdjGFuY_-K-t5x4Wj3cvAHY0M2c5hGqc3FHitQ_ZKxJYQdBonMLARrhGmSgh73mw1qWyrjpUXnTSwJh-4tow23n-UBm3nrHejThFOg2KZ8CCc3zYRf_AhJvFjjSQR57CBPe_Qv7KHV6a8QqxMZ0OhTYOPnu1V6Q"/>
+<img class="inline-block h-6 w-6 rounded-full ring-2 ring-surface-container-lowest object-cover" data-alt="Vietnamese young professional laughing outdoors" src="https://lh3.googleusercontent.com/aida-public/AB6AXuAAc8s7cbS3GeFOq3r_2hljz9P04_FXJhW8y1WGXCIO1TWkQt1kgMU9BywvL2QhmwTI0oHHjXSKBns-Z3WfawhlLbEZhohvFrJODkj8AK0P8485_gMTQWTPJGrkdrVTRuKgcPwwVuGXYZTt4Ht9HFJ1kpHQlE8uxAd5wNoaHlvi71ebup_AtKjjqK4uZYLndRZVlB8WrrDr8UvrI9nnca-UnP695Q6HjNrG2RbpSx3WlExmzqbq3J7dTg"/>
+<span class="inline-flex items-center justify-center h-6 w-6 rounded-full bg-surface-container-high text-[10px] font-bold text-secondary ring-2 ring-surface-container-lowest">
+                +42
+              </span>
+</div>
+<span class="text-label-sm font-label-sm text-on-surface-variant">Đồng nghiệp đã đăng ký</span>
+</div>
+</div>
+<!-- Primary Action Button -->
+<button class="w-full mt-1 h-11 rounded-xl bg-primary text-on-primary font-label-lg text-label-lg font-semibold shadow-sm hover:brightness-95 active:scale-[0.98] transition-all flex items-center justify-center gap-2">
+<span>Đăng ký tham gia ngay</span>
+<span class="material-symbols-outlined text-[18px]">arrow_forward</span>
+</button>
+</div>
+</div>
+</section>
+<!-- Vertical Event List Section -->
+<section class="px-gutter-sm flex flex-col gap-space-sm">
+<div class="flex items-center justify-between">
+<h2 class="font-title-md text-title-md text-on-surface font-bold">
+        Tất cả sự kiện sắp diễn ra
+      </h2>
+<span class="font-label-sm text-label-sm text-on-surface-variant">18 sự kiện</span>
+</div>
+<div class="flex flex-col gap-3">
+<!-- Event Card 1: Sports (Already Registered) -->
+<article class="w-full rounded-2xl bg-surface-container-lowest shadow-sm p-3.5 flex flex-col gap-3 transition-transform active:scale-[0.99]">
+<div class="flex gap-3">
+<div class="relative w-28 h-24 rounded-xl overflow-hidden flex-shrink-0">
+<img class="w-full h-full object-cover" data-alt="Badminton court with energetic Vietnamese players during friendly competitive tournament with cheering coworkers" src="https://lh3.googleusercontent.com/aida-public/AB6AXuCCL9AX2x9wnYtu4TLuJu2IF7NewPTqwC0aDr26vi7urqHaBDbepBsqbluhr-xrA-ubfG39J6YUNYnGN2N4b5OMQOJTdCJhHDfohv8y_-ymFdZZnP1zbbZqhKOtOMcCM2VDGLNqEIge4c7AqyRKHeluIE5t85pgks8NjRXPieJjAXlWjiLdHEtg2FIFA3CAMYlAYn75UtxQHCu-OwZOSjjhpVCXXHURk-r3ifN2GY2u1KKE8zL2yb1cAA"/>
+<div class="absolute bottom-1 right-1 px-1.5 py-0.5 rounded bg-black/60 text-white text-[10px] font-bold">
+              Bảng C
+            </div>
+</div>
+<div class="flex flex-col justify-between flex-1 min-w-0">
+<div class="flex items-center justify-between gap-1">
+<span class="px-2 py-0.5 rounded-full bg-secondary/10 text-secondary font-label-sm text-[11px] font-semibold truncate">
+                Thể thao
+              </span>
+<span class="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full bg-tertiary-container/15 text-tertiary font-label-sm text-[11px] font-bold">
+<span class="material-symbols-outlined text-[12px]">check_circle</span>
+                Đã đăng ký
+              </span>
+</div>
+<h3 class="font-label-lg text-label-lg text-on-surface font-bold line-clamp-2 leading-tight">
+              Giải cầu lông Mỹ Lan Open 2026 – Vòng loại bảng C
+            </h3>
+<div class="flex items-center gap-1 font-label-sm text-[11px] text-tertiary font-bold">
+<span class="material-symbols-outlined text-[13px]">military_tech</span>
+<span>+15 Điểm gắn kết</span>
+</div>
+</div>
+</div>
+<div class="flex flex-col gap-1 text-on-surface-variant font-body-sm text-body-sm pt-1 bg-surface-container-low/50 p-2.5 rounded-xl">
+<div class="flex items-center gap-1.5">
+<span class="material-symbols-outlined text-[15px] text-primary">schedule</span>
+<span>Thứ Bảy, 17/10/2026 • 08:30 - 11:30</span>
+</div>
+<div class="flex items-center gap-1.5">
+<span class="material-symbols-outlined text-[15px] text-secondary">location_on</span>
+<span class="truncate">Sân Nhà Thể thao Đa năng, KCN Long Đức</span>
+</div>
+<div class="flex items-center justify-between pt-0.5">
+<span class="font-label-sm text-label-sm text-on-surface-variant">Sức chứa: Đủ 32 cặp đấu (Đã đóng)</span>
+</div>
+</div>
+<button class="w-full h-10 rounded-xl bg-surface-container text-secondary font-label-md text-label-md font-bold hover:bg-surface-container-high transition-colors flex items-center justify-center gap-2">
+<span class="material-symbols-outlined text-[18px]">qr_code_2</span>
+<span>Xem vé &amp; QR check-in</span>
+</button>
+</article>
+<!-- Event Card 2: Learning & Innovation (Spots available) -->
+<article class="w-full rounded-2xl bg-surface-container-lowest shadow-sm p-3.5 flex flex-col gap-3 transition-transform active:scale-[0.99]">
+<div class="flex gap-3">
+<div class="relative w-28 h-24 rounded-xl overflow-hidden flex-shrink-0">
+<img class="w-full h-full object-cover" data-alt="Modern workshop conference room where speaker shows AI generative design prompts on large interactive screen to attentive audience" src="https://lh3.googleusercontent.com/aida-public/AB6AXuAVgRyL0RjA3TuyMC8xKMj07NUeM5ZlwcVRPRnEhOAJpgeJ3s4biRNEDdFvbSmB8A03GRu2UU6R2xUlcFL5hJilM9g_6IRmM3reBxd1uCf0TaZ16Qj2yJOZT1ugqbiwl2qoTru-qCVnvMrDWU6enL4rCDSxN9-WPRUZpLxWpQiJOrK3-p6y_wmMBPPmE3w7q8n1MbVWILrTVnavV0BN91swdX9dc3vwsLAM6JX-Ocy4e4BAulyh0k5ofA"/>
+<div class="absolute top-1 left-1 px-1.5 py-0.5 rounded bg-primary/90 text-white text-[10px] font-bold">
+              Hybrid
+            </div>
+</div>
+<div class="flex flex-col justify-between flex-1 min-w-0">
+<div class="flex items-center justify-between gap-1">
+<span class="px-2 py-0.5 rounded-full bg-secondary/10 text-secondary font-label-sm text-[11px] font-semibold truncate">
+                Học tập &amp; Đổi mới
+              </span>
+<span class="px-2 py-0.5 rounded-full bg-primary-fixed text-on-primary-fixed-variant font-label-sm text-[11px] font-bold">
+                Còn 12 chỗ
+              </span>
+</div>
+<h3 class="font-label-lg text-label-lg text-on-surface font-bold line-clamp-2 leading-tight">
+              Workshop: Ứng dụng Generative AI nâng tầm hiệu suất thiết kế
+            </h3>
+<div class="flex items-center gap-1 font-label-sm text-[11px] text-tertiary font-bold">
+<span class="material-symbols-outlined text-[13px]">military_tech</span>
+<span>+25 Điểm học tập</span>
+</div>
+</div>
+</div>
+<div class="flex flex-col gap-1 text-on-surface-variant font-body-sm text-body-sm pt-1 bg-surface-container-low/50 p-2.5 rounded-xl">
+<div class="flex items-center gap-1.5">
+<span class="material-symbols-outlined text-[15px] text-primary">schedule</span>
+<span>Thứ Ba, 27/10/2026 • 14:00 - 16:30</span>
+</div>
+<div class="flex items-center gap-1.5">
+<span class="material-symbols-outlined text-[15px] text-secondary">videocam</span>
+<span class="truncate">Hội trường Sen Trắng &amp; Trực tuyến MS Teams</span>
+</div>
+<div class="flex items-center justify-between pt-0.5">
+<span class="font-label-sm text-label-sm text-on-surface-variant">38/50 đã đăng ký (Còn 12 chỗ trống)</span>
+</div>
+</div>
+<button class="w-full h-10 rounded-xl bg-primary text-on-primary font-label-md text-label-md font-bold shadow-sm hover:brightness-95 active:scale-[0.98] transition-all flex items-center justify-center gap-2">
+<span>Đăng ký tham gia</span>
+<span class="material-symbols-outlined text-[16px]">arrow_forward</span>
+</button>
+</article>
+<!-- Event Card 3: Volunteer / Community (Waitlist) -->
+<article class="w-full rounded-2xl bg-surface-container-lowest shadow-sm p-3.5 flex flex-col gap-3 transition-transform active:scale-[0.99]">
+<div class="flex gap-3">
+<div class="relative w-28 h-24 rounded-xl overflow-hidden flex-shrink-0">
+<img class="w-full h-full object-cover" data-alt="Group of Vietnamese volunteer employees planting mangrove trees along the coast in Duyen Hai Tra Vinh sunny morning muddy boots high camaraderie" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBMTazBm6ygqb1ZutNWl08arblURuOmUSmAjTxhvbqZA5UNDyZ8T7T7GQ-jisGbyjJPolLhI2oS-GAFXwVINTw6e1-cP7emJWXeSOWUyagnrSalEUUb1YckbyFvN90ZJpmncazjS8UaGH05ColxnFxEYZp9iDBaQsz0wf7Js_w1mV7iRyCVWuATgdBW0Mt64yyS20ZrQBaOpsBt6lNIvPokEvBU4QAnPDxsIxiAE-SEUyfH7O46CdROgA"/>
+<div class="absolute bottom-1 right-1 px-1.5 py-0.5 rounded bg-black/60 text-white text-[10px] font-bold">
+              Bảo vệ môi trường
+            </div>
+</div>
+<div class="flex flex-col justify-between flex-1 min-w-0">
+<div class="flex items-center justify-between gap-1">
+<span class="px-2 py-0.5 rounded-full bg-secondary/10 text-secondary font-label-sm text-[11px] font-semibold truncate">
+                Thiện nguyện
+              </span>
+<span class="px-2 py-0.5 rounded-full bg-surface-container-highest text-on-surface-variant font-label-sm text-[11px] font-bold">
+                Danh sách chờ
+              </span>
+</div>
+<h3 class="font-label-lg text-label-lg text-on-surface font-bold line-clamp-2 leading-tight">
+              Chiến dịch Mỹ Lan Green Day: Trồng 1.000 cây bần ven biển Duyên Hải
+            </h3>
+<div class="flex items-center gap-1 font-label-sm text-[11px] text-tertiary font-bold">
+<span class="material-symbols-outlined text-[13px]">military_tech</span>
+<span>+30 Điểm cống hiến</span>
+</div>
+</div>
+</div>
+<div class="flex flex-col gap-1 text-on-surface-variant font-body-sm text-body-sm pt-1 bg-surface-container-low/50 p-2.5 rounded-xl">
+<div class="flex items-center gap-1.5">
+<span class="material-symbols-outlined text-[15px] text-primary">schedule</span>
+<span>Chủ Nhật, 01/11/2026 • 06:30 - 11:30</span>
+</div>
+<div class="flex items-center gap-1.5">
+<span class="material-symbols-outlined text-[15px] text-secondary">pin_drop</span>
+<span class="truncate">Xã Hưng Mỹ, Huyện Châu Thành, Trà Vinh</span>
+</div>
+<div class="flex items-center justify-between pt-0.5">
+<span class="font-label-sm text-label-sm text-error font-medium">60/60 chỗ (Chờ: 8 người)</span>
+</div>
+</div>
+<button class="w-full h-10 rounded-xl bg-surface-container text-on-surface font-label-md text-label-md font-bold hover:bg-surface-container-high transition-colors flex items-center justify-center gap-2">
+<span class="material-symbols-outlined text-[18px] text-secondary">hourglass_top</span>
+<span>Đăng ký hàng chờ (Waitlist)</span>
+</button>
+</article>
+<!-- Event Card 4: Culture & Reading (Opening Soon) -->
+<article class="w-full rounded-2xl bg-surface-container-lowest shadow-sm p-3.5 flex flex-col gap-3 transition-transform active:scale-[0.99]">
+<div class="flex gap-3">
+<div class="relative w-28 h-24 rounded-xl overflow-hidden flex-shrink-0">
+<img class="w-full h-full object-cover" data-alt="Warm modern corporate library interior with wooden shelves books comfortable armchairs soft sunbeams Tra Vinh" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBUcs4bvhIEwPeLt7gF_-L4-dc9WGQe9oqEdXJYAjUJ-hVBqjAVuScmhSa3JZwl5oqYQ5QNXqQlkqLmGG1XYdcVTsL54elZkQv3RyRc6xlJPvsLafPisy2NW7p-7rPqdv5F7FceHDHEwGV26R4ifaUDMGlPy7ztW6ovyihWOeKXQ9KtQvI9XBhMcGixcwps4aUPDScFo3zoVlrF4LpJMFSSRMl6s2O7tOd60i4vwJ3RIO2oAcl95Y0KtA"/>
+<div class="absolute top-1 left-1 px-1.5 py-0.5 rounded bg-surface-container-highest text-on-surface text-[10px] font-bold">
+              Thư viện
+            </div>
+</div>
+<div class="flex flex-col justify-between flex-1 min-w-0">
+<div class="flex items-center justify-between gap-1">
+<span class="px-2 py-0.5 rounded-full bg-secondary/10 text-secondary font-label-sm text-[11px] font-semibold truncate">
+                Văn hóa &amp; Đời sống
+              </span>
+<span class="px-2 py-0.5 rounded-full bg-surface-container-high text-on-surface font-label-sm text-[11px] font-bold">
+                Sắp mở đăng ký
+              </span>
+</div>
+<h3 class="font-label-lg text-label-lg text-on-surface font-bold line-clamp-2 leading-tight">
+              Tọa đàm Văn hóa đọc: Tinh thần phụng sự trong kỷ nguyên số
+            </h3>
+<div class="flex items-center gap-1 font-label-sm text-[11px] text-tertiary font-bold">
+<span class="material-symbols-outlined text-[13px]">military_tech</span>
+<span>+15 Điểm văn hóa</span>
+</div>
+</div>
+</div>
+<div class="flex flex-col gap-1 text-on-surface-variant font-body-sm text-body-sm pt-1 bg-surface-container-low/50 p-2.5 rounded-xl">
+<div class="flex items-center gap-1.5">
+<span class="material-symbols-outlined text-[15px] text-primary">schedule</span>
+<span>Thứ Năm, 12/11/2026 • 15:00 - 17:00</span>
+</div>
+<div class="flex items-center gap-1.5">
+<span class="material-symbols-outlined text-[15px] text-secondary">apartment</span>
+<span class="truncate">Thư viện Mỹ Lan (Tầng 2, Tòa B)</span>
+</div>
+<div class="flex items-center justify-between pt-0.5">
+<span class="font-label-sm text-label-sm text-on-surface-variant">Quy mô: Dự kiến 40 chỗ</span>
+</div>
+</div>
+<button class="w-full h-10 rounded-xl bg-surface-container-low text-secondary font-label-md text-label-md font-bold hover:bg-surface-container transition-colors flex items-center justify-center gap-2">
+<span class="material-symbols-outlined text-[18px]">notifications_active</span>
+<span>Nhắc tôi khi mở đăng ký</span>
+</button>
+</article>
+<!-- Event Card 5: Entertainment & Acoustic (20 spots left) -->
+<article class="w-full rounded-2xl bg-surface-container-lowest shadow-sm p-3.5 flex flex-col gap-3 transition-transform active:scale-[0.99]">
+<div class="flex gap-3">
+<div class="relative w-28 h-24 rounded-xl overflow-hidden flex-shrink-0">
+<img class="w-full h-full object-cover" data-alt="Cozy garden tea party with acoustic guitar live music and string lights at sunset in a green orchard canteen" src="https://lh3.googleusercontent.com/aida-public/AB6AXuAF4PpuPoluhUhlMWJMD1GUGs8UPFoHqT-4SvkJZSyMaod0B4CtUflpyaebZNMMe-XWONSeZwoWyBCHYSqxpqZsHhCtA9jfGgFtfRR4EFzshqF--SgYI7CkLSSAePHPsokf7k-uZiMxWTa9snvTzos0kB-Ipe-khrUdWXEy7q6siUA3L_a2UUYoGiW3xxKGjpTlBidhqIvi6GShGuOmrFc5G3NmwhYk17Yj2kHpnQEnzGOMjiikxlJI3w"/>
+<div class="absolute bottom-1 right-1 px-1.5 py-0.5 rounded bg-black/60 text-white text-[10px] font-bold">
+              Live Music
+            </div>
+</div>
+<div class="flex flex-col justify-between flex-1 min-w-0">
+<div class="flex items-center justify-between gap-1">
+<span class="px-2 py-0.5 rounded-full bg-secondary/10 text-secondary font-label-sm text-[11px] font-semibold truncate">
+                Giải trí &amp; Âm nhạc
+              </span>
+<span class="px-2 py-0.5 rounded-full bg-primary-fixed text-on-primary-fixed-variant font-label-sm text-[11px] font-bold">
+                Còn 20 chỗ
+              </span>
+</div>
+<h3 class="font-label-lg text-label-lg text-on-surface font-bold line-clamp-2 leading-tight">
+              Acoustic Night &amp; Trà chiều: Kết nối thanh âm tháng 11
+            </h3>
+<div class="flex items-center gap-1 font-label-sm text-[11px] text-tertiary font-bold">
+<span class="material-symbols-outlined text-[13px]">military_tech</span>
+<span>+10 Điểm thư giãn</span>
+</div>
+</div>
+</div>
+<div class="flex flex-col gap-1 text-on-surface-variant font-body-sm text-body-sm pt-1 bg-surface-container-low/50 p-2.5 rounded-xl">
+<div class="flex items-center gap-1.5">
+<span class="material-symbols-outlined text-[15px] text-primary">schedule</span>
+<span>Thứ Sáu, 20/11/2026 • 17:30 - 19:30</span>
+</div>
+<div class="flex items-center gap-1.5">
+<span class="material-symbols-outlined text-[15px] text-secondary">local_florist</span>
+<span class="truncate">Canteen vườn Mỹ Lan Farm</span>
+</div>
+<div class="flex items-center justify-between pt-0.5">
+<span class="font-label-sm text-label-sm text-on-surface-variant">Đã đăng ký 30/50 chỗ</span>
+</div>
+</div>
+<button class="w-full h-10 rounded-xl bg-primary text-on-primary font-label-md text-label-md font-bold shadow-sm hover:brightness-95 active:scale-[0.98] transition-all flex items-center justify-center gap-2">
+<span>Giữ chỗ tham gia</span>
+<span class="material-symbols-outlined text-[16px]">arrow_forward</span>
+</button>
+</article>
+</div>
+</section>
+<!-- Bottom Sheet / Drawer Modal: Bộ Lọc Nâng Cao -->
+<div class="fixed inset-0 bg-black/40 backdrop-blur-sm z-50 hidden transition-opacity" id="filter-sheet-overlay">
+<div class="absolute bottom-0 left-0 right-0 max-h-[85vh] overflow-y-auto bg-surface rounded-t-3xl p-5 shadow-2xl flex flex-col gap-4 transform translate-y-full transition-transform duration-300" id="filter-sheet-container">
+<!-- Drawer Handle & Header -->
+<div class="flex flex-col items-center gap-2">
+<div class="w-12 h-1.5 rounded-full bg-surface-container-highest"></div>
+<div class="w-full flex items-center justify-between pt-1">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-primary text-[22px]">tune</span>
+<h2 class="font-title-md text-title-md text-on-surface font-bold">Bộ lọc sự kiện</h2>
+</div>
+<button aria-label="Đóng bộ lọc" class="w-8 h-8 rounded-full bg-surface-container flex items-center justify-center text-on-surface-variant" id="close-filter-sheet-btn">
+<span class="material-symbols-outlined text-[18px]">close</span>
+</button>
+</div>
+</div>
+<!-- Filter Section 1: Thời gian -->
+<div class="flex flex-col gap-2">
+<span class="font-label-md text-label-md text-on-surface font-bold">Thời gian diễn ra</span>
+<div class="grid grid-cols-3 gap-2">
+<button class="filter-time-btn py-2 px-1 rounded-xl bg-primary-fixed text-on-primary-fixed text-center font-label-sm text-label-sm font-bold transition-colors">
+            Tuần này
+          </button>
+<button class="filter-time-btn py-2 px-1 rounded-xl bg-surface-container-low text-secondary text-center font-label-sm text-label-sm transition-colors">
+            Tháng này
+          </button>
+<button class="filter-time-btn py-2 px-1 rounded-xl bg-surface-container-low text-secondary text-center font-label-sm text-label-sm transition-colors">
+            Quý 4/2026
+          </button>
+</div>
+</div>
+<!-- Filter Section 2: Hình thức -->
+<div class="flex flex-col gap-2">
+<span class="font-label-md text-label-md text-on-surface font-bold">Hình thức tổ chức</span>
+<div class="flex flex-wrap gap-2">
+<button class="filter-format-btn px-3.5 py-1.5 rounded-full bg-primary-fixed text-on-primary-fixed font-label-sm text-label-sm font-bold flex items-center gap-1">
+<span class="material-symbols-outlined text-[14px]">groups</span>
+            Trực tiếp tại Trà Vinh
+          </button>
+<button class="filter-format-btn px-3.5 py-1.5 rounded-full bg-surface-container-low text-secondary font-label-sm text-label-sm flex items-center gap-1">
+<span class="material-symbols-outlined text-[14px]">videocam</span>
+            Trực tuyến MS Teams
+          </button>
+<button class="filter-format-btn px-3.5 py-1.5 rounded-full bg-surface-container-low text-secondary font-label-sm text-label-sm flex items-center gap-1">
+<span class="material-symbols-outlined text-[14px]">hub</span>
+            Kết hợp (Hybrid)
+          </button>
+</div>
+</div>
+<!-- Filter Section 3: Điểm thưởng văn hóa -->
+<div class="flex flex-col gap-2">
+<div class="flex items-center justify-between">
+<span class="font-label-md text-label-md text-on-surface font-bold">Khoảng điểm văn hóa tích lũy</span>
+<span class="font-label-sm text-label-sm text-tertiary font-bold">+10 đến +50 điểm</span>
+</div>
+<div class="flex items-center gap-2">
+<span class="font-label-sm text-label-sm text-on-surface-variant">+5</span>
+<input class="w-full accent-primary h-1.5 rounded-lg bg-surface-container-highest cursor-pointer" max="50" min="5" type="range" value="25"/>
+<span class="font-label-sm text-label-sm text-on-surface-variant">+50</span>
+</div>
+</div>
+<!-- Filter Section 4: Trạng thái vé -->
+<div class="flex flex-col gap-2">
+<span class="font-label-md text-label-md text-on-surface font-bold">Tình trạng giữ chỗ</span>
+<div class="flex flex-wrap gap-2">
+<label class="flex items-center gap-2 px-3 py-2 rounded-xl bg-surface-container-low text-secondary font-label-sm text-label-sm cursor-pointer">
+<input checked="" class="w-4 h-4 accent-primary rounded" type="checkbox"/>
+<span>Còn chỗ trống</span>
+</label>
+<label class="flex items-center gap-2 px-3 py-2 rounded-xl bg-surface-container-low text-secondary font-label-sm text-label-sm cursor-pointer">
+<input checked="" class="w-4 h-4 accent-primary rounded" type="checkbox"/>
+<span>Đã đăng ký</span>
+</label>
+<label class="flex items-center gap-2 px-3 py-2 rounded-xl bg-surface-container-low text-secondary font-label-sm text-label-sm cursor-pointer">
+<input class="w-4 h-4 accent-primary rounded" type="checkbox"/>
+<span>Có danh sách chờ</span>
+</label>
+</div>
+</div>
+<!-- Bottom Sheet Action Buttons -->
+<div class="grid grid-cols-2 gap-3 pt-2 pb-safe">
+<button class="h-11 rounded-xl bg-surface-container text-on-surface font-label-lg text-label-lg font-semibold active:bg-surface-container-high transition-colors" id="reset-filter-btn">
+          Thiết lập lại
+        </button>
+<button class="h-11 rounded-xl bg-primary text-on-primary font-label-lg text-label-lg font-semibold shadow-sm hover:brightness-95 active:scale-[0.98] transition-all" id="apply-filter-btn">
+          Áp dụng (18)
+        </button>
+</div>
+</div>
+</div>
+</div>
+<script>
+  (function() {
+    // Search clearing micro-interaction
+    const searchInput = document.getElementById('event-search-input');
+    const clearBtn = document.getElementById('clear-search-btn');
+
+    if (searchInput && clearBtn) {
+      searchInput.addEventListener('input', (e) => {
+        if (e.target.value.length > 0) {
+          clearBtn.classList.remove('hidden');
+          clearBtn.classList.add('flex');
+        } else {
+          clearBtn.classList.add('hidden');
+          clearBtn.classList.remove('flex');
+        }
+      });
+
+      clearBtn.addEventListener('click', () => {
+        searchInput.value = '';
+        clearBtn.classList.add('hidden');
+        clearBtn.classList.remove('flex');
+        searchInput.focus();
+      });
+    }
+
+    // Category chips selection
+    const chips = document.querySelectorAll('.category-chip');
+    chips.forEach(chip => {
+      chip.addEventListener('click', () => {
+        chips.forEach(c => {
+          c.classList.remove('bg-primary', 'text-on-primary');
+          c.classList.add('bg-surface-container-lowest', 'text-secondary');
+        });
+        chip.classList.remove('bg-surface-container-lowest', 'text-secondary');
+        chip.classList.add('bg-primary', 'text-on-primary');
+      });
+    });
+
+    // Sort Dropdown
+    const sortBtn = document.getElementById('sort-trigger-btn');
+    const sortDropdown = document.getElementById('sort-dropdown');
+    const sortLabel = document.getElementById('current-sort-label');
+    const sortOptions = document.querySelectorAll('.sort-option');
+
+    if (sortBtn && sortDropdown) {
+      sortBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        sortDropdown.classList.toggle('hidden');
+      });
+
+      sortOptions.forEach(opt => {
+        opt.addEventListener('click', () => {
+          const val = opt.getAttribute('data-value');
+          if (sortLabel) sortLabel.textContent = val;
+          sortDropdown.classList.add('hidden');
+        });
+      });
+
+      document.addEventListener('click', () => {
+        if (!sortDropdown.classList.contains('hidden')) {
+          sortDropdown.classList.add('hidden');
+        }
+      });
+    }
+
+    // Bookmark toggle button
+    const bookmarks = document.querySelectorAll('.bookmark-toggle');
+    bookmarks.forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const icon = btn.querySelector('.material-symbols-outlined');
+        if (icon) {
+          const isFilled = icon.textContent === 'bookmark';
+          icon.textContent = isFilled ? 'bookmark_border' : 'bookmark';
+          if (!isFilled) {
+            btn.classList.add('text-primary');
+          } else {
+            btn.classList.remove('text-primary');
+          }
+        }
+      });
+    });
+
+    // Bottom Sheet filter handling
+    const openFilterBtn = document.getElementById('open-filter-sheet-btn');
+    const closeFilterBtn = document.getElementById('close-filter-sheet-btn');
+    const filterOverlay = document.getElementById('filter-sheet-overlay');
+    const filterContainer = document.getElementById('filter-sheet-container');
+    const applyFilterBtn = document.getElementById('apply-filter-btn');
+    const resetFilterBtn = document.getElementById('reset-filter-btn');
+
+    function openDrawer() {
+      if (filterOverlay && filterContainer) {
+        filterOverlay.classList.remove('hidden');
+        setTimeout(() => {
+          filterContainer.classList.remove('translate-y-full');
+        }, 10);
+      }
+    }
+
+    function closeDrawer() {
+      if (filterOverlay && filterContainer) {
+        filterContainer.classList.add('translate-y-full');
+        setTimeout(() => {
+          filterOverlay.classList.add('hidden');
+        }, 300);
+      }
+    }
+
+    if (openFilterBtn) openFilterBtn.addEventListener('click', openDrawer);
+    if (closeFilterBtn) closeFilterBtn.addEventListener('click', closeDrawer);
+    if (applyFilterBtn) applyFilterBtn.addEventListener('click', closeDrawer);
+    if (resetFilterBtn) resetFilterBtn.addEventListener('click', closeDrawer);
+    if (filterOverlay) {
+      filterOverlay.addEventListener('click', (e) => {
+        if (e.target === filterOverlay) closeDrawer();
+      });
+    }
+  })();
+</script></main><nav class="fixed bottom-0 w-full z-50 pb-safe bg-surface/85 backdrop-blur-xl shadow-[0_-2px_12px_rgba(23,50,77,0.05)]" data-active-classes="text-primary font-label-md"><div class="flex justify-around items-center h-16 px-space-xs"><a class="flex flex-col items-center justify-center gap-0.5 min-w-[48px] h-12 px-1 text-on-surface-variant hover:text-on-surface transition-colors" data-path="trang-chu" href="#"><span class="material-symbols-outlined text-[24px]">home</span><span class="font-label-sm text-label-sm">Trang chủ</span></a><a class="flex flex-col items-center justify-center gap-0.5 min-w-[48px] h-12 px-1 text-on-surface-variant hover:text-on-surface transition-colors" data-path="kham-pha" href="#"><span class="material-symbols-outlined text-[24px]">explore</span><span class="font-label-sm text-label-sm">Khám phá</span></a><a class="flex flex-col items-center justify-center gap-0.5 min-w-[48px] h-12 px-1 text-on-surface-variant hover:text-on-surface transition-colors" data-path="lich-cua-toi" href="#"><span class="material-symbols-outlined text-[24px]">calendar_today</span><span class="font-label-sm text-label-sm">Lịch</span></a><a class="flex flex-col items-center justify-center gap-0.5 min-w-[48px] h-12 px-1 text-on-surface-variant hover:text-on-surface transition-colors" data-path="cong-dong" href="#"><span class="material-symbols-outlined text-[24px]">diversity_3</span><span class="font-label-sm text-label-sm">Cộng đồng</span></a><a class="flex flex-col items-center justify-center gap-0.5 min-w-[48px] h-12 px-1 text-on-surface-variant hover:text-on-surface transition-colors" data-path="ca-nhan" href="#"><span class="material-symbols-outlined text-[24px]">person</span><span class="font-label-sm text-label-sm">Cá nhân</span></a></div></nav></body></html>

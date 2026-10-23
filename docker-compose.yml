@@ -1,0 +1,70 @@
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-mylan_connect}
+      POSTGRES_USER: ${POSTGRES_USER:-mylan}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-mylan-local-development}
+    volumes:
+      - mylan-postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile.api
+    environment:
+      API_PORT: 8787
+      DATABASE_DRIVER: postgres
+      DATABASE_PATH: /data/mylan-connect.sqlite
+      UPLOAD_DIR: /data/uploads
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET is required}
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
+      ALLOW_MOCK_LOGIN: ${ALLOW_MOCK_LOGIN:-false}
+      DATABASE_URL: postgresql://${POSTGRES_USER:-mylan}:${POSTGRES_PASSWORD:-mylan-local-development}@postgres:5432/${POSTGRES_DB:-mylan_connect}
+      APP_BASE_URL: ${APP_BASE_URL:-http://localhost:8081}
+      MICROSOFT_TENANT_ID: ${MICROSOFT_TENANT_ID:-}
+      MICROSOFT_CLIENT_ID: ${MICROSOFT_CLIENT_ID:-}
+      MICROSOFT_CLIENT_SECRET: ${MICROSOFT_CLIENT_SECRET:-}
+      MICROSOFT_REDIRECT_URI: ${MICROSOFT_REDIRECT_URI:-http://localhost:8081/api/auth/microsoft/callback}
+    volumes:
+      - mylan-data:/data
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "fetch('http://127.0.0.1:8787/api/health/ready').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 10s
+    restart: unless-stopped
+
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile.web
+      args:
+        VITE_DATA_SOURCE: ${VITE_DATA_SOURCE:-api}
+        VITE_MICROSOFT_SSO_ENABLED: ${VITE_MICROSOFT_SSO_ENABLED:-false}
+    ports:
+      - '8081:80'
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  mylan-data:
+  mylan-postgres:

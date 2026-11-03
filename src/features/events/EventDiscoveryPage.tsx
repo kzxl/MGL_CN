@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import {
   Award,
   Calendar,
+  CalendarPlus,
   LayoutGrid,
   List,
   RotateCcw,
@@ -9,7 +10,7 @@ import {
   SlidersHorizontal,
   Sparkles,
 } from 'lucide-react'
-import { useSearchParams } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 
 import { Button } from '@/components/ui/Button'
 import { EmptyState } from '@/components/ui/EmptyState'
@@ -17,6 +18,7 @@ import { ErrorState } from '@/components/ui/ErrorState'
 import { ResponsiveSheet } from '@/components/ui/ResponsiveSheet'
 import { Select } from '@/components/ui/Select'
 import { Skeleton } from '@/components/ui/Skeleton'
+import { useAuth } from '@/features/auth/AuthContext'
 import { CategoryChips } from '@/features/events/components/CategoryChips'
 import type { CategoryChipOption } from '@/features/events/components/CategoryChips'
 import { CompactEventCard } from '@/features/events/components/CompactEventCard'
@@ -37,6 +39,7 @@ import {
   EVENT_CATEGORY_ORDER,
   EVENT_SORT_OPTIONS,
 } from '@/features/events/event-types'
+import { isApiMode } from '@/lib/api-client'
 import { cn } from '@/lib/cn'
 
 type ViewMode = 'grid' | 'list'
@@ -49,8 +52,10 @@ type ViewMode = 'grid' | 'list'
  *   sheet chỉ mount khi mở → không có control trùng lặp cho screen reader.
  */
 export function EventDiscoveryPage() {
+  const { user } = useAuth()
   const [searchParams, setSearchParams] = useSearchParams()
   const filters = useMemo(() => filtersFromSearchParams(searchParams), [searchParams])
+  const canCreateEvent = user?.roles.some((role) => role === 'HR' || role === 'ADMIN') ?? false
 
   const listQuery = useEventList(filters)
   const allQuery = useAllEvents()
@@ -118,7 +123,9 @@ export function EventDiscoveryPage() {
               <Sparkles aria-hidden="true" className="size-3.5" />
               Văn hóa &amp; Đời sống Mỹ Lan
             </span>
-            <span className="text-xs text-text-muted">• Dữ liệu mẫu năm 2026</span>
+            {!isApiMode() && (
+              <span className="text-xs text-text-muted">• Dữ liệu mẫu năm 2026</span>
+            )}
           </div>
           <h1 className="mt-2 font-heading text-3xl font-bold leading-tight text-navy">
             Khám phá sự kiện &amp; hoạt động
@@ -129,21 +136,32 @@ export function EventDiscoveryPage() {
           </p>
         </div>
 
-        <div className="flex shrink-0 items-center gap-3 rounded-xl border border-border bg-surface px-4 py-3 shadow-card md:px-5 md:py-4">
-          <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-teal/12 text-teal">
-            <Calendar aria-hidden="true" className="size-5" />
-          </span>
-          <div className="flex flex-col">
-            <span className="text-sm font-bold text-navy">
-              {allEvents
-                ? `${openCount} sự kiện đang mở đăng ký`
-                : allQuery.isError
-                  ? 'Thống kê tạm thời không khả dụng'
-                  : 'Đang tải thống kê…'}
+        <div className="flex shrink-0 flex-col gap-2 sm:flex-row sm:items-center">
+          {canCreateEvent && (
+            <Link
+              to="/events/new"
+              className="inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-primary px-5 text-sm font-bold text-white shadow-card transition-colors hover:bg-primary-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+            >
+              <CalendarPlus aria-hidden="true" className="size-4" />
+              Tạo kế hoạch
+            </Link>
+          )}
+          <div className="flex shrink-0 items-center gap-3 rounded-xl border border-border bg-surface px-4 py-3 shadow-card md:px-5 md:py-4">
+            <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-teal/12 text-teal">
+              <Calendar aria-hidden="true" className="size-5" />
             </span>
-            <span className="text-xs text-text-muted">
-              {allEvents ? `Tổng ${totalPoints} Điểm gắn kết` : '—'}
-            </span>
+            <div className="flex flex-col">
+              <span className="text-sm font-bold text-navy">
+                {allEvents
+                  ? `${openCount} sự kiện đang mở đăng ký`
+                  : allQuery.isError
+                    ? 'Thống kê tạm thời không khả dụng'
+                    : 'Đang tải thống kê…'}
+              </span>
+              <span className="text-xs text-text-muted">
+                {allEvents ? `Tổng ${totalPoints} Điểm gắn kết` : '—'}
+              </span>
+            </div>
           </div>
         </div>
       </header>

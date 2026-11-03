@@ -29,6 +29,11 @@ function delay(): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, 120))
 }
 
+function inferMediaType(url: string | undefined): 'IMAGE' | 'VIDEO' | undefined {
+  if (!url) return undefined
+  return /\.(mp4|webm|mov)(?:$|\?)/i.test(url) ? 'VIDEO' : 'IMAGE'
+}
+
 export interface CommunityService {
   getPosts(kind?: CommunityPostKind): Promise<CommunityPost[]>
   createPost(input: CreateCommunityPostInput): Promise<CommunityPost>
@@ -52,6 +57,8 @@ const mockCommunityService: CommunityService = {
       createdAt: new Date().toISOString(),
       title: 'Chia sẻ từ đồng nghiệp',
       content: input.content.trim(),
+      imageUrl: input.mediaUrl,
+      mediaType: input.mediaType,
       likeCount: 0,
       commentCount: 0,
       likedByCurrentUser: false,
@@ -128,6 +135,7 @@ function mapPost(item: ApiPost): CommunityPost {
     title: item.title,
     content: item.content,
     imageUrl: item.image_url,
+    mediaType: inferMediaType(item.image_url),
     clubId: item.club_id,
     clubName: item.club_name,
     likeCount: item.like_count,
@@ -173,6 +181,26 @@ const apiCommunityService: CommunityService = {
 export const communityService: CommunityService = isApiMode()
   ? apiCommunityService
   : mockCommunityService
+
+export interface UploadedCommunityMedia {
+  url: string
+  mediaType: 'IMAGE' | 'VIDEO'
+}
+
+/** Upload ảnh/video bài viết; trả URL để gắn vào post. */
+export async function uploadCommunityMedia(file: File): Promise<UploadedCommunityMedia> {
+  const mediaType: UploadedCommunityMedia['mediaType'] = file.type.startsWith('video/')
+    ? 'VIDEO'
+    : 'IMAGE'
+  if (!isApiMode()) return { url: URL.createObjectURL(file), mediaType }
+  const form = new FormData()
+  form.append('media', file)
+  const response = await apiRequest<{ data: UploadedCommunityMedia }>('/community/uploads', {
+    method: 'POST',
+    body: form,
+  })
+  return response.data
+}
 
 export function clearCommunityStorage(): void {
   localStorage.removeItem(STORAGE_KEY)

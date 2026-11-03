@@ -22,7 +22,7 @@ export function microsoftSsoConfig(): MicrosoftSsoConfig {
   const tenantId = process.env.MICROSOFT_TENANT_ID ?? ''
   const clientId = process.env.MICROSOFT_CLIENT_ID ?? ''
   const clientSecret = process.env.MICROSOFT_CLIENT_SECRET ?? ''
-  const appBaseUrl = (process.env.APP_BASE_URL ?? 'http://localhost:5173').replace(/\/+$/, '')
+  const appBaseUrl = (process.env.APP_BASE_URL ?? 'http://localhost:5180').replace(/\/+$/, '')
   const redirectUri =
     process.env.MICROSOFT_REDIRECT_URI ?? `${appBaseUrl}/api/auth/microsoft/callback`
   return {

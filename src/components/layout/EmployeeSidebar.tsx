@@ -1,21 +1,31 @@
-import { LogOut } from 'lucide-react'
+import { Fragment } from 'react'
+import { LogOut, PanelLeftClose, X } from 'lucide-react'
 import { NavLink, useNavigate } from 'react-router-dom'
 
 import { AppLogo } from '@/components/layout/AppLogo'
 import { useAuth } from '@/features/auth/AuthContext'
+import { isApiMode } from '@/lib/api-client'
 import { cn } from '@/lib/cn'
 import { EMPLOYEE_SIDEBAR_NAV, type NavItem } from '@/lib/navigation'
 
 export interface EmployeeSidebarProps {
+  /** Drawer mobile đang mở. */
+  mobileOpen?: boolean
+  /** Sidebar desktop đang hiển thị. */
+  desktopOpen?: boolean
+  onCloseMobile?: () => void
+  /** Ẩn sidebar desktop từ nút icon ở đầu sidebar. */
+  onToggleDesktop?: () => void
   className?: string
 }
 
-function SidebarItem({ item }: { item: NavItem }) {
+function SidebarItem({ item, onNavigate }: { item: NavItem; onNavigate?: () => void }) {
   const Icon = item.icon
   return (
     <NavLink
       to={item.to}
       end={item.end}
+      onClick={onNavigate}
       className={({ isActive }) =>
         cn(
           'flex min-h-11 items-center gap-3 rounded-sm px-3 text-sm font-semibold transition-colors',
@@ -40,12 +50,22 @@ function SidebarItem({ item }: { item: NavItem }) {
 }
 
 /**
- * Sidebar cho shell nhân viên trên desktop.
- * Ẩn trên mobile để nhường chỗ cho bottom navigation.
+ * Sidebar cho shell nhân viên.
+ * - Mobile: drawer trượt, đóng bằng backdrop hoặc nút X.
+ * - Desktop: cố định, có thể ẩn/hiện từ header; trạng thái do EmployeeLayout quản lý.
  */
-export function EmployeeSidebar({ className }: EmployeeSidebarProps) {
-  const { logout } = useAuth()
+export function EmployeeSidebar({
+  mobileOpen = false,
+  desktopOpen = true,
+  onCloseMobile,
+  onToggleDesktop,
+  className,
+}: EmployeeSidebarProps) {
+  const { user, logout } = useAuth()
   const navigate = useNavigate()
+  const items = EMPLOYEE_SIDEBAR_NAV.filter(
+    (item) => !item.roles || item.roles.some((role) => user?.roles.includes(role)),
+  )
 
   const handleLogout = () => {
     logout()
@@ -53,35 +73,72 @@ export function EmployeeSidebar({ className }: EmployeeSidebarProps) {
   }
 
   return (
-    <aside
-      aria-label="Điều hướng nhân viên"
-      className={cn(
-        'fixed inset-y-0 left-0 z-40 hidden w-64 flex-col border-r border-border bg-surface lg:flex',
-        className,
+    <>
+      {mobileOpen && (
+        <div
+          aria-hidden="true"
+          className="fixed inset-0 z-40 bg-overlay lg:hidden"
+          onClick={onCloseMobile}
+        />
       )}
-    >
-      <div className="flex h-16 items-center border-b border-border/60 px-5">
-        <AppLogo size="sm" />
-      </div>
-      <nav aria-label="Các mục chính" className="flex flex-1 flex-col gap-1 overflow-y-auto p-3">
-        {EMPLOYEE_SIDEBAR_NAV.map((item) => (
-          <SidebarItem key={item.to} item={item} />
-        ))}
-      </nav>
-      <div className="flex flex-col gap-2 border-t border-border/60 p-4">
-        <button
-          type="button"
-          onClick={handleLogout}
-          className={cn(
-            'flex min-h-11 items-center gap-2 rounded-sm px-2 text-sm font-semibold text-error transition-colors',
-            'hover:bg-error/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary',
-          )}
-        >
-          <LogOut aria-hidden="true" className="size-4" />
-          Đăng xuất
-        </button>
-        <p className="px-2 text-xs text-text-muted">Dữ liệu mẫu năm 2026</p>
-      </div>
-    </aside>
+      <aside
+        id="employee-sidebar"
+        aria-label="Điều hướng nhân viên"
+        className={cn(
+          'fixed inset-y-0 left-0 z-50 w-64 flex-col border-r border-border bg-surface',
+          mobileOpen ? 'max-lg:flex' : 'max-lg:hidden',
+          desktopOpen ? 'lg:flex' : 'lg:hidden',
+          'max-lg:shadow-overlay lg:z-40',
+          className,
+        )}
+      >
+        <div className="flex h-16 items-center justify-between border-b border-border/60 px-5">
+          <AppLogo size="sm" />
+          <button
+            type="button"
+            aria-label="Ẩn danh mục"
+            title="Ẩn danh mục"
+            aria-controls="employee-sidebar"
+            aria-expanded="true"
+            onClick={onToggleDesktop}
+            className="hidden size-9 items-center justify-center rounded-sm text-text-muted transition-colors hover:bg-background hover:text-navy focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary lg:inline-flex"
+          >
+            <PanelLeftClose aria-hidden="true" className="size-5" />
+          </button>
+          <button
+            type="button"
+            aria-label="Đóng danh mục"
+            onClick={onCloseMobile}
+            className="inline-flex size-10 items-center justify-center rounded-sm text-text-muted transition-colors hover:bg-background hover:text-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary lg:hidden"
+          >
+            <X aria-hidden="true" className="size-5" />
+          </button>
+        </div>
+        <nav aria-label="Các mục chính" className="flex flex-1 flex-col gap-1 overflow-y-auto p-3">
+          {items.map((item) => (
+            <Fragment key={item.to}>
+              <SidebarItem item={item} onNavigate={onCloseMobile} />
+              {item.dividerAfter && (
+                <div role="separator" className="my-2 border-t border-border/70" />
+              )}
+            </Fragment>
+          ))}
+        </nav>
+        <div className="flex flex-col gap-2 border-t border-border/60 p-4">
+          <button
+            type="button"
+            onClick={handleLogout}
+            className={cn(
+              'flex min-h-11 items-center gap-2 rounded-sm px-2 text-sm font-semibold text-error transition-colors',
+              'hover:bg-error/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary',
+            )}
+          >
+            <LogOut aria-hidden="true" className="size-4" />
+            Đăng xuất
+          </button>
+          {!isApiMode() && <p className="px-2 text-xs text-text-muted">Dữ liệu mẫu năm 2026</p>}
+        </div>
+      </aside>
+    </>
   )
 }

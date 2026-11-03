@@ -9,14 +9,20 @@ import {
   User,
   Users,
   QrCode,
+  HeartPulse,
+  Terminal,
   ClipboardCheck,
   BarChart3,
+  Activity,
   Settings,
   HeartHandshake,
   CalendarPlus,
   Plus,
+  Trophy,
   type LucideIcon,
 } from 'lucide-react'
+
+import type { UserRole } from '@/features/auth/auth-types'
 
 export interface NavItem {
   label: string
@@ -24,6 +30,10 @@ export interface NavItem {
   icon: LucideIcon
   /** Route khớp chính xác (dùng cho "/" tránh match tất cả) */
   end?: boolean
+  /** Nếu có, chỉ hiển thị khi người dùng có một trong các vai trò này. */
+  roles?: UserRole[]
+  /** Vẽ đường phân cách sau mục này trong sidebar. */
+  dividerAfter?: boolean
 }
 
 /** Bottom navigation mobile — khớp thiết kế mobile trong UI_UX */
@@ -38,26 +48,66 @@ export const EMPLOYEE_BOTTOM_NAV: NavItem[] = [
 /** Sidebar navigation employee trên desktop */
 export const EMPLOYEE_SIDEBAR_NAV: NavItem[] = [
   { label: 'Trang chủ', to: '/', icon: Home, end: true },
-  { label: 'Sự kiện', to: '/events', icon: Calendar },
-  { label: 'Câu lạc bộ', to: '/clubs', icon: Users },
-  { label: 'Lịch của tôi', to: '/calendar', icon: Calendar },
-  { label: 'Cộng đồng', to: '/community', icon: HeartHandshake },
-  { label: 'Thông báo', to: '/notifications', icon: Bell },
   { label: 'Tìm kiếm', to: '/search', icon: Search },
+  { label: 'Sự kiện', to: '/events', icon: Calendar },
+  { label: 'Giải đấu', to: '/tournaments', icon: Trophy },
+  { label: 'Câu lạc bộ', to: '/clubs', icon: Users },
+  { label: 'Thống kê CLB', to: '/club-stats', icon: Activity },
+  { label: 'Cộng đồng', to: '/community', icon: HeartHandshake, dividerAfter: true },
+  { label: 'Lịch của tôi', to: '/calendar', icon: Calendar },
   { label: 'Vé của tôi', to: '/my-tickets', icon: Ticket },
+  {
+    label: 'Quản lý CLB của tôi',
+    to: '/my-club',
+    icon: ClipboardCheck,
+    roles: ['CLUB_LEADER'],
+  },
+  { label: 'Hội MHC', to: '/mhc', icon: HeartPulse, dividerAfter: true },
+  { label: 'Quản trị', to: '/admin', icon: LayoutDashboard, roles: ['HR', 'ADMIN'] },
+  {
+    label: 'Quản trị Hội MHC',
+    to: '/admin/mhc',
+    icon: HeartPulse,
+    roles: ['MHC_MANAGER'],
+  },
+  { label: 'Thông báo', to: '/notifications', icon: Bell },
   { label: 'Hồ sơ', to: '/profile', icon: User, end: true },
 ]
 
 /** Sidebar navigation admin */
 export const ADMIN_SIDEBAR_NAV: NavItem[] = [
-  { label: 'Tổng quan', to: '/admin', icon: LayoutDashboard, end: true },
-  { label: 'Sự kiện', to: '/admin/events', icon: CalendarPlus },
-  { label: 'Check-in', to: '/admin/checkin', icon: QrCode },
-  { label: 'Câu lạc bộ', to: '/admin/clubs', icon: Users },
-  { label: 'Phê duyệt', to: '/admin/approvals', icon: ClipboardCheck },
-  { label: 'Báo cáo', to: '/admin/reports', icon: BarChart3 },
-  { label: 'Thành viên', to: '/admin/members', icon: Users },
-  { label: 'Cài đặt', to: '/admin/settings', icon: Settings },
+  {
+    label: 'Tổng quan',
+    to: '/admin',
+    icon: LayoutDashboard,
+    end: true,
+    roles: ['HR', 'ADMIN'],
+  },
+  { label: 'Sự kiện', to: '/admin/events', icon: CalendarPlus, roles: ['HR', 'ADMIN'] },
+  { label: 'Check-in', to: '/admin/checkin', icon: QrCode, roles: ['HR', 'ADMIN'] },
+  { label: 'Câu lạc bộ', to: '/admin/clubs', icon: Users, roles: ['HR', 'ADMIN'] },
+  {
+    label: 'Thống kê CLB',
+    to: '/admin/club-stats',
+    icon: Activity,
+    roles: ['HR', 'ADMIN'],
+  },
+  {
+    label: 'Hội MHC',
+    to: '/admin/mhc',
+    icon: HeartPulse,
+    roles: ['HR', 'ADMIN', 'MHC_MANAGER'],
+  },
+  {
+    label: 'Phê duyệt',
+    to: '/admin/approvals',
+    icon: ClipboardCheck,
+    roles: ['HR', 'ADMIN'],
+  },
+  { label: 'Báo cáo', to: '/admin/reports', icon: BarChart3, roles: ['HR', 'ADMIN'] },
+  { label: 'Thành viên', to: '/admin/members', icon: Users, roles: ['HR', 'ADMIN'] },
+  { label: 'Cài đặt', to: '/admin/settings', icon: Settings, roles: ['HR', 'ADMIN'] },
+  { label: 'API', to: '/admin/api', icon: Terminal, roles: ['ADMIN'] },
 ]
 
 /** Nút "Tạo mới" trong AdminHeader */

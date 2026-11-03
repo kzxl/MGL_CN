@@ -94,7 +94,7 @@ export function AdminCheckinPage() {
                 <input
                   value={code}
                   onChange={(event) => setCode(event.target.value)}
-                  placeholder="mylan-connect://ticket/… hoặc mã vé 12 ký tự"
+                  placeholder="mã vé (12 ký tự) hoặc URL QR"
                   autoComplete="off"
                   autoFocus
                   className="h-12 w-full rounded-lg border border-border bg-background pl-12 pr-4 font-mono text-sm outline-none focus:border-primary"

@@ -1,5 +1,5 @@
-import { useState } from 'react'
-import { BookOpen, Heart, ImagePlus, MessageSquareText, Sparkles, Users } from 'lucide-react'
+import { useRef, useState } from 'react'
+import { BookOpen, Heart, ImagePlus, MessageSquareText, Sparkles, Users, X } from 'lucide-react'
 import { Link } from 'react-router-dom'
 
 import { Avatar } from '@/components/ui/Avatar'
@@ -10,8 +10,19 @@ import { useToast } from '@/components/ui/toast-context'
 import { useAuth } from '@/features/auth/AuthContext'
 import { CommunityPostCard } from '@/features/community/CommunityPostCard'
 import { useCommunityActions, useCommunityPosts } from '@/features/community/community-query'
+import { uploadCommunityMedia } from '@/features/community/community-service'
 import type { CommunityPostKind } from '@/features/community/community-types'
 import { cn } from '@/lib/cn'
+
+const MAX_MEDIA_BYTES = 25 * 1024 * 1024
+const ACCEPTED_MEDIA = [
+  'image/jpeg',
+  'image/png',
+  'image/webp',
+  'video/mp4',
+  'video/webm',
+  'video/quicktime',
+].join(',')
 
 const FILTERS: Array<{ value: CommunityPostKind | undefined; label: string }> = [
   { value: undefined, label: 'Tất cả' },
@@ -27,10 +38,63 @@ export function CommunityPage() {
   const [filter, setFilter] = useState<CommunityPostKind | undefined>()
   const [composerOpen, setComposerOpen] = useState(false)
   const [content, setContent] = useState('')
+  const [mediaFile, setMediaFile] = useState<File | null>(null)
+  const [mediaPreview, setMediaPreview] = useState<string | null>(null)
+  const [mediaType, setMediaType] = useState<'IMAGE' | 'VIDEO' | null>(null)
+  const [uploading, setUploading] = useState(false)
+  const mediaInputRef = useRef<HTMLInputElement>(null)
   const postsQuery = useCommunityPosts(filter)
   const actions = useCommunityActions()
 
   if (!user) return null
+
+  const resetComposer = () => {
+    if (mediaPreview?.startsWith('blob:')) URL.revokeObjectURL(mediaPreview)
+    setContent('')
+    setMediaFile(null)
+    setMediaPreview(null)
+    setMediaType(null)
+    setComposerOpen(false)
+  }
+
+  const selectMedia = (file: File | undefined) => {
+    if (!file) return
+    if (!ACCEPTED_MEDIA.split(',').includes(file.type)) {
+      toast('Chỉ hỗ trợ ảnh JPEG/PNG/WebP hoặc video MP4/WebM/MOV.', { variant: 'error' })
+      return
+    }
+    if (file.size > MAX_MEDIA_BYTES) {
+      toast('Ảnh/video tối đa 25 MB.', { variant: 'error' })
+      return
+    }
+    if (mediaPreview?.startsWith('blob:')) URL.revokeObjectURL(mediaPreview)
+    setMediaFile(file)
+    setMediaType(file.type.startsWith('video/') ? 'VIDEO' : 'IMAGE')
+    setMediaPreview(URL.createObjectURL(file))
+  }
+
+  async function publishPost() {
+    if (!user || !content.trim()) return
+    setUploading(true)
+    try {
+      const uploaded = mediaFile ? await uploadCommunityMedia(mediaFile) : null
+      await actions.createPost.mutateAsync({
+        authorName: user.fullName,
+        authorDepartment: user.department,
+        content: content.trim(),
+        ...(uploaded ? { mediaUrl: uploaded.url, mediaType: uploaded.mediaType } : {}),
+      })
+      resetComposer()
+      setFilter(undefined)
+      toast('Đã đăng bài lên cộng đồng.', { variant: 'success' })
+    } catch (error) {
+      toast(error instanceof Error ? error.message : 'Không thể đăng bài viết.', {
+        variant: 'error',
+      })
+    } finally {
+      setUploading(false)
+    }
+  }
 
   return (
     <div className="flex flex-col gap-6">
@@ -85,18 +149,7 @@ export function CommunityPage() {
                 className="mt-4 flex flex-col gap-3 border-t border-border pt-4"
                 onSubmit={(event) => {
                   event.preventDefault()
-                  if (!content.trim()) return
-                  actions.createPost.mutate(
-                    { authorName: user.fullName, authorDepartment: user.department, content },
-                    {
-                      onSuccess: () => {
-                        setContent('')
-                        setComposerOpen(false)
-                        setFilter(undefined)
-                        toast('Đã đăng bài lên cộng đồng.', { variant: 'success' })
-                      },
-                    },
-                  )
+                  void publishPost()
                 }}
               >
                 <label
@@ -115,26 +168,64 @@ export function CommunityPage() {
                   placeholder="Bạn đang nghĩ gì?"
                   className="resize-none rounded-lg border border-border bg-background px-4 py-3 text-sm outline-none focus:border-primary"
                 />
-                <div className="flex items-center justify-between gap-3">
-                  <span className="inline-flex items-center gap-1.5 text-xs text-text-muted">
-                    <ImagePlus aria-hidden="true" className="size-4" /> Ảnh sẽ được hỗ trợ khi kết
-                    nối backend
+                {mediaPreview && (
+                  <div className="relative overflow-hidden rounded-lg border border-border bg-background">
+                    {mediaType === 'VIDEO' ? (
+                      <video src={mediaPreview} controls className="max-h-80 w-full bg-black" />
+                    ) : (
+                      <img
+                        src={mediaPreview}
+                        alt="Xem trước nội dung đính kèm"
+                        className="max-h-80 w-full object-cover"
+                      />
+                    )}
+                    <button
+                      type="button"
+                      aria-label="Xóa ảnh/video đính kèm"
+                      onClick={() => {
+                        if (mediaPreview.startsWith('blob:')) URL.revokeObjectURL(mediaPreview)
+                        setMediaFile(null)
+                        setMediaPreview(null)
+                        setMediaType(null)
+                        if (mediaInputRef.current) mediaInputRef.current.value = ''
+                      }}
+                      className="absolute right-2 top-2 inline-flex size-9 items-center justify-center rounded-full bg-navy/70 text-white hover:bg-navy"
+                    >
+                      <X aria-hidden="true" className="size-4" />
+                    </button>
+                  </div>
+                )}
+                <input
+                  ref={mediaInputRef}
+                  type="file"
+                  accept={ACCEPTED_MEDIA}
+                  className="sr-only"
+                  aria-label="Chọn ảnh hoặc video đính kèm"
+                  onChange={(event) => {
+                    selectMedia(event.target.files?.[0])
+                    event.target.value = ''
+                  }}
+                />
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <button
+                    type="button"
+                    onClick={() => mediaInputRef.current?.click()}
+                    className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-border bg-background px-3 text-xs font-semibold text-text-muted hover:text-navy"
+                  >
+                    <ImagePlus aria-hidden="true" className="size-4" />
+                    Ảnh / Video
+                  </button>
+                  <span className="text-xs text-text-muted">
+                    Tối đa 25 MB · JPG, PNG, WebP, MP4, WebM, MOV
                   </span>
                   <div className="flex gap-2">
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      onClick={() => {
-                        setComposerOpen(false)
-                        setContent('')
-                      }}
-                    >
+                    <Button size="sm" variant="ghost" onClick={resetComposer}>
                       Hủy
                     </Button>
                     <Button
                       size="sm"
                       type="submit"
-                      loading={actions.createPost.isPending}
+                      loading={uploading || actions.createPost.isPending}
                       disabled={!content.trim()}
                     >
                       Đăng bài

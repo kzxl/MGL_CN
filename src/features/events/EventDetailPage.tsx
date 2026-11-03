@@ -41,6 +41,7 @@ import {
   getRemainingSpots,
 } from '@/features/events/event-types'
 import type { EventItem } from '@/features/events/event-types'
+import { isApiMode } from '@/lib/api-client'
 import { cn } from '@/lib/cn'
 
 /** Vị trí CTA sticky mobile — bằng chiều cao EmployeeBottomNav (~47px) + safe-area. */
@@ -131,6 +132,14 @@ function RegistrationCta({
     return (
       <Button variant="secondary" disabled className={className}>
         Đang trong danh sách chờ
+      </Button>
+    )
+  }
+  // API mode chưa hỗ trợ danh sách chờ — không mở sheet khi sự kiện đã đầy.
+  if (event.availability === 'FULL_WAITLIST' && isApiMode()) {
+    return (
+      <Button variant="secondary" disabled className={className}>
+        Đã hết chỗ
       </Button>
     )
   }

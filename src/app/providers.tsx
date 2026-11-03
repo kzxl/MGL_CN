@@ -5,6 +5,8 @@ import { BrowserRouter } from 'react-router-dom'
 import { ErrorBoundary } from '@/app/ErrorBoundary'
 import { ToastProvider } from '@/components/ui/Toast'
 import { AuthProvider } from '@/features/auth/AuthProvider'
+import { RoleChangeNotifier } from '@/features/auth/RoleChangeNotifier'
+import { SessionCacheReset } from '@/features/auth/SessionCacheReset'
 import { EventBookmarksProvider } from '@/features/events/EventBookmarksProvider'
 import { createQueryClient } from '@/lib/queryClient'
 
@@ -24,6 +26,8 @@ export function AppProviders({ children }: { children: ReactNode }) {
         <AuthProvider>
           <QueryClientProvider client={queryClient}>
             <ToastProvider>
+              <SessionCacheReset />
+              <RoleChangeNotifier />
               <EventBookmarksProvider>{children}</EventBookmarksProvider>
             </ToastProvider>
           </QueryClientProvider>

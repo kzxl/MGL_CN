@@ -97,8 +97,10 @@ interface ApiClub {
   category: ClubCategory
   description: string
   leader_name: string
+  leader_user_id?: string | null
   member_count: number
   is_joined: number
+  mhc_eligible: number
 }
 function mapApiClub(item: ApiClub): ClubItem {
   return {
@@ -111,9 +113,11 @@ function mapApiClub(item: ApiClub): ClubItem {
     meetingSchedule: 'Lịch sinh hoạt cập nhật trên cổng nội bộ',
     location: 'KCN Long Đức, Trà Vinh',
     leaderName: item.leader_name,
+    leaderUserId: item.leader_user_id ?? null,
     isJoined: Boolean(item.is_joined),
     tags: [],
     imageUrl: '/assets/brand/club-default.webp',
+    mhcEligible: Boolean(item.mhc_eligible),
   }
 }
 const apiClubService = {

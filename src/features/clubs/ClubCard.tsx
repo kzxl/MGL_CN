@@ -7,7 +7,11 @@ import type { ClubItem } from '@/features/clubs/club-types'
 
 export function ClubCard({ club }: { club: ClubItem }) {
   return (
-    <article className="group relative flex flex-col overflow-hidden rounded-xl border border-border bg-surface shadow-card transition-shadow hover:shadow-card-hover">
+    <Link
+      to={`/clubs/${club.id}`}
+      aria-label={`Xem chi tiết ${club.name}`}
+      className="group relative flex flex-col overflow-hidden rounded-xl border border-border bg-surface shadow-card transition-shadow hover:shadow-card-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+    >
       <div className="relative h-44 overflow-hidden bg-background">
         <img
           src={club.imageUrl}
@@ -30,12 +34,7 @@ export function ClubCard({ club }: { club: ClubItem }) {
           </Badge>
         )}
         <h2 className="absolute bottom-3 left-4 right-4 font-heading text-lg font-bold text-white">
-          <Link
-            to={`/clubs/${club.id}`}
-            className="after:absolute after:inset-0 after:content-['']"
-          >
-            {club.name}
-          </Link>
+          {club.name}
         </h2>
       </div>
       <div className="flex flex-1 flex-col gap-3 p-4">
@@ -57,13 +56,10 @@ export function ClubCard({ club }: { club: ClubItem }) {
             <dd className="line-clamp-1">{club.location}</dd>
           </div>
         </dl>
-        <span
-          aria-hidden="true"
-          className="mt-auto inline-flex min-h-10 items-center justify-center rounded-lg bg-primary/10 px-4 text-sm font-bold text-primary-strong"
-        >
+        <span className="mt-auto inline-flex min-h-10 items-center justify-center rounded-lg bg-primary/10 px-4 text-sm font-bold text-primary-strong transition-colors group-hover:bg-primary group-hover:text-white">
           Xem câu lạc bộ
         </span>
       </div>
-    </article>
+    </Link>
   )
 }

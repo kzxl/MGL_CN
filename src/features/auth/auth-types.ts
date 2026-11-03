@@ -1,4 +1,4 @@
-export type UserRole = 'EMPLOYEE' | 'CLUB_LEADER' | 'HR' | 'ADMIN'
+export type UserRole = 'EMPLOYEE' | 'CLUB_LEADER' | 'HR' | 'ADMIN' | 'MHC_MANAGER'
 
 export interface AuthUser {
   id: string
@@ -9,6 +9,7 @@ export interface AuthUser {
   jobTitle: string
   site: string
   avatarUrl?: string
+  coverUrl?: string
   roles: UserRole[]
   completedOnboarding: boolean
   /**
@@ -22,6 +23,11 @@ export interface AuthSession {
   user: AuthUser
   authenticatedAt: string
 }
+
+/** Kết quả đăng nhập bằng tài khoản nhân viên MLG thật. */
+export type InternalLoginOutcome =
+  | { kind: 'authenticated'; user: AuthUser }
+  | { kind: 'two-factor'; employeeCode: string; message?: string }
 
 /** Dữ liệu người dùng chọn trong 4 bước onboarding. */
 export interface OnboardingData {

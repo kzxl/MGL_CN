@@ -1,5 +1,5 @@
-import { ArrowRight, CalendarDays, MapPin, Sparkles, Trophy, Users } from 'lucide-react'
-import { useMemo } from 'react'
+import { ArrowRight, CalendarDays, HeartPulse, MapPin, Sparkles, Trophy, Users } from 'lucide-react'
+import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 
 import { Badge } from '@/components/ui/Badge'
@@ -9,10 +9,15 @@ import { ErrorState } from '@/components/ui/ErrorState'
 import { useAuth } from '@/features/auth/AuthContext'
 import { useClubs } from '@/features/clubs/club-query'
 import { useCommunityPosts } from '@/features/community/community-query'
+import { computeEngagementPoints, engagementLevel } from '@/features/engagement/engagement-points'
+import { useAppreciations } from '@/features/engagement/engagement-query'
 import { useAllEvents } from '@/features/events/event-query'
 import { formatFullDate, formatTimeRange } from '@/features/events/event-format'
 import { useMyRegistrations } from '@/features/events/registration/registration-query'
 import { isActiveStatus } from '@/features/events/registration/registration-types'
+import { useMhcMe } from '@/features/mhc/mhc-query'
+import { cn } from '@/lib/cn'
+import { formatTodayLong } from '@/lib/date-format'
 
 function SectionTitle({ title, href, action }: { title: string; href: string; action: string }) {
   return (
@@ -29,12 +34,48 @@ function SectionTitle({ title, href, action }: { title: string; href: string; ac
   )
 }
 
+function CommunityImage({
+  src,
+  className,
+  mediaType,
+}: {
+  src: string
+  className?: string
+  mediaType?: 'IMAGE' | 'VIDEO'
+}) {
+  const [failed, setFailed] = useState(false)
+  if (failed)
+    return (
+      <div
+        aria-hidden="true"
+        className={cn('bg-gradient-to-br from-teal/15 via-background to-primary/10', className)}
+      />
+    )
+  if (mediaType === 'VIDEO')
+    return (
+      <video
+        src={src}
+        muted
+        loop
+        playsInline
+        preload="metadata"
+        onError={() => setFailed(true)}
+        className={className}
+      />
+    )
+  return (
+    <img src={src} alt="" loading="lazy" onError={() => setFailed(true)} className={className} />
+  )
+}
+
 export function EmployeeHomePage() {
   const { user } = useAuth()
   const eventsQuery = useAllEvents()
   const registrationsQuery = useMyRegistrations(user?.id)
   const clubsQuery = useClubs({ q: '', category: '', joinedOnly: false })
   const postsQuery = useCommunityPosts()
+  const appreciationsQuery = useAppreciations(user?.employeeId ?? '')
+  const mhcQuery = useMhcMe()
 
   const activeEventIds = useMemo(
     () =>
@@ -58,12 +99,19 @@ export function EmployeeHomePage() {
     eventsQuery.isPending ||
     registrationsQuery.isPending ||
     clubsQuery.isPending ||
-    postsQuery.isPending
+    postsQuery.isPending ||
+    appreciationsQuery.isPending
   )
     return <CenteredSpinner label="Đang chuẩn bị trang chủ…" />
   if (eventsQuery.isError || registrationsQuery.isError || clubsQuery.isError || postsQuery.isError)
     return <ErrorState title="Không thể tải trang chủ" description="Vui lòng thử tải lại trang." />
 
+  const points = computeEngagementPoints({
+    activeEvents: activeEventIds.size,
+    joinedClubs: joinedClubs.length,
+    appreciations: appreciationsQuery.data?.length ?? 0,
+  })
+  const level = engagementLevel(points)
   const nameParts = user?.fullName.trim().split(/\s+/) ?? []
   const firstName = nameParts.slice(-2).join(' ') || 'bạn'
   return (
@@ -71,9 +119,7 @@ export function EmployeeHomePage() {
       <Card className="overflow-hidden border-0 bg-gradient-to-br from-white via-white to-primary/10 p-6 md:p-8">
         <div className="flex flex-col justify-between gap-6 md:flex-row md:items-center">
           <div>
-            <p className="mb-2 text-sm font-semibold text-primary-strong">
-              Thứ Năm, ngày 24 tháng 9 năm 2026
-            </p>
+            <p className="mb-2 text-sm font-semibold text-primary-strong">{formatTodayLong()}</p>
             <h1 className="text-3xl font-bold text-navy md:text-4xl">
               Chào buổi sáng, {firstName} <span aria-hidden="true">👋</span>
             </h1>
@@ -91,12 +137,42 @@ export function EmployeeHomePage() {
               <span className="text-xs text-text-muted">CLB</span>
             </div>
             <div className="rounded-xl bg-background px-4 py-3 text-center">
-              <strong className="block text-xl text-navy">240</strong>
+              <strong className="block text-xl text-navy">{points}</strong>
               <span className="text-xs text-text-muted">Điểm</span>
             </div>
           </div>
         </div>
       </Card>
+
+      {mhcQuery.data?.isMember && (
+        <Card className="border-primary/20 bg-gradient-to-br from-primary/5 via-surface to-surface p-5">
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
+            <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
+              <HeartPulse aria-hidden="true" className="size-6" />
+            </span>
+            <div className="min-w-0 flex-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <h2 className="font-heading text-lg font-bold text-navy">Hội MHC</h2>
+                <Badge variant="success">{mhcQuery.data.attendanceSummary.rate}% điểm danh</Badge>
+              </div>
+              <p className="mt-1 text-sm text-text-muted">
+                {mhcQuery.data.assignment
+                  ? `CLB rèn luyện: ${mhcQuery.data.assignment.clubName}`
+                  : 'Bạn cần chọn CLB rèn luyện để bắt đầu ghi nhận lịch tập.'}
+                {mhcQuery.data.upcomingSessions[0] &&
+                  ` · Buổi tới: ${formatFullDate(mhcQuery.data.upcomingSessions[0].startsAt)}`}
+              </p>
+            </div>
+            <Link
+              to={mhcQuery.data.requiredSelection ? '/mhc/select-club' : '/mhc'}
+              className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-bold text-white"
+            >
+              {mhcQuery.data.requiredSelection ? 'Chọn CLB' : 'Xem Hội MHC'}
+              <ArrowRight className="size-4" />
+            </Link>
+          </div>
+        </Card>
+      )}
 
       {upcoming && (
         <section>
@@ -151,32 +227,47 @@ export function EmployeeHomePage() {
       </section>
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1.5fr)_minmax(300px,1fr)]">
-        <section>
+        <section className="flex flex-col">
           <SectionTitle title="Mới từ cộng đồng" href="/community" action="Xem bản tin" />
-          {post && (
-            <Link to="/community">
-              <Card flush interactive className="overflow-hidden">
-                <div className="p-5">
-                  <div className="flex items-center gap-3">
-                    <div className="grid size-11 place-items-center rounded-full bg-teal/12 font-bold text-teal">
-                      ML
+          <Link to="/community" className="flex w-full flex-1">
+            <Card flush interactive className="flex h-full w-full flex-col overflow-hidden">
+              {post ? (
+                <>
+                  <div className="p-5">
+                    <div className="flex items-center gap-3">
+                      <div className="grid size-11 place-items-center rounded-full bg-teal/12 font-bold text-teal">
+                        ML
+                      </div>
+                      <div>
+                        <h3 className="font-bold text-navy">{post.authorName}</h3>
+                        <p className="text-xs text-text-muted">{post.authorDepartment}</p>
+                      </div>
                     </div>
-                    <div>
-                      <h3 className="font-bold text-navy">{post.authorName}</h3>
-                      <p className="text-xs text-text-muted">{post.authorDepartment}</p>
-                    </div>
+                    <h4 className="mt-4 text-lg font-bold text-navy">{post.title}</h4>
+                    <p className="mt-2 line-clamp-3 text-sm leading-6 text-text-muted">
+                      {post.content}
+                    </p>
                   </div>
-                  <h4 className="mt-4 text-lg font-bold text-navy">{post.title}</h4>
-                  <p className="mt-2 line-clamp-3 text-sm leading-6 text-text-muted">
-                    {post.content}
-                  </p>
-                </div>
-                {post.imageUrl && (
-                  <img src={post.imageUrl} alt="" className="h-56 w-full object-cover" />
-                )}
-              </Card>
-            </Link>
-          )}
+                  {post.imageUrl ? (
+                    <div className="min-h-56 flex-1 overflow-hidden">
+                      <CommunityImage
+                        src={post.imageUrl}
+                        mediaType={post.mediaType}
+                        className="h-full min-h-56 w-full object-cover"
+                      />
+                    </div>
+                  ) : (
+                    <div
+                      aria-hidden="true"
+                      className="min-h-40 flex-1 bg-gradient-to-br from-teal/15 via-background to-primary/10"
+                    />
+                  )}
+                </>
+              ) : (
+                <p className="p-5 text-sm text-text-muted">Chưa có bài viết cộng đồng mới.</p>
+              )}
+            </Card>
+          </Link>
         </section>
         <section>
           <SectionTitle title="Câu lạc bộ dành cho bạn" href="/clubs" action="Khám phá" />
@@ -201,14 +292,24 @@ export function EmployeeHomePage() {
               <div className="rounded-lg bg-white/10 p-3">
                 <Trophy />
               </div>
-              <div>
-                <p className="text-sm text-white/70">Hành trình gắn kết</p>
-                <h3 className="mt-1 text-lg font-bold">Còn 60 điểm để lên cấp</h3>
+              <div className="min-w-0 flex-1">
+                <p className="text-sm text-white/70">Hành trình gắn kết · Cấp {level.level}</p>
+                <h3 className="mt-1 text-lg font-bold">
+                  {points === 0
+                    ? 'Bắt đầu tích điểm gắn kết'
+                    : `Còn ${level.toNext} điểm để lên cấp ${level.level + 1}`}
+                </h3>
                 <div className="mt-3 h-2 overflow-hidden rounded-full bg-white/20">
-                  <div className="h-full w-3/4 bg-gold" />
+                  <div
+                    className="h-full rounded-full bg-gold transition-[width]"
+                    style={{ width: `${level.progress}%` }}
+                  />
                 </div>
                 <p className="mt-2 flex items-center gap-1 text-xs text-white/70">
-                  <Sparkles className="size-3" /> Duy trì hoạt động mỗi tuần nhé!
+                  <Sparkles className="size-3" />
+                  {points === 0
+                    ? 'Tham gia sự kiện, CLB và nhận lời cảm ơn để tích điểm.'
+                    : `${points} điểm · Duy trì hoạt động mỗi tuần nhé!`}
                 </p>
               </div>
             </div>

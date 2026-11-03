@@ -142,7 +142,7 @@ export function TicketDetailPage() {
     event.status === 'UPCOMING' &&
     !registration.checkedInAt
 
-  const ticketCode = registration.ticketId.slice(0, 12).toUpperCase()
+  const ticketCode = (registration.shortCode ?? registration.ticketId.slice(0, 12)).toUpperCase()
 
   const handleCancel = () => {
     if (!user) return

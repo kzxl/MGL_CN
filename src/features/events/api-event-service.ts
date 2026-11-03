@@ -1,8 +1,9 @@
 import { apiRequest } from '@/lib/api-client'
+import { applyEventFilters } from './event-filters'
 import type { EventFilters, EventService } from './event-service'
 import type { EventItem } from './event-types'
 
-interface ApiEvent {
+export interface ApiEvent {
   id: string
   title: string
   category: EventItem['category']
@@ -18,7 +19,25 @@ interface ApiRegistrationSummary {
   event_id: string
   status: 'REGISTERED' | 'WAITLISTED' | 'CANCELLED' | 'CHECKED_IN'
 }
-function mapEvent(row: ApiEvent): EventItem {
+/** Suy ra trạng thái/tình trạng từ thời gian thay vì tin status lưu trong DB. */
+export function mapEvent(row: ApiEvent, now: Date = new Date()): EventItem {
+  const current = now.getTime()
+  const startAt = new Date(row.start_at).getTime()
+  const endAt = new Date(row.end_at).getTime()
+  const status: EventItem['status'] =
+    row.status === 'CANCELLED'
+      ? 'CANCELLED'
+      : endAt <= current
+        ? 'COMPLETED'
+        : startAt <= current
+          ? 'ONGOING'
+          : 'UPCOMING'
+  const availability: EventItem['availability'] =
+    row.status === 'CANCELLED' || current >= startAt
+      ? 'REGISTRATION_CLOSED'
+      : row.registered_count >= row.capacity
+        ? 'FULL_WAITLIST'
+        : 'AVAILABLE'
   return {
     id: row.id,
     title: row.title,
@@ -40,8 +59,8 @@ function mapEvent(row: ApiEvent): EventItem {
     waitlistCount: 0,
     engagementPoints: 25,
     tags: [],
-    status: row.status === 'CANCELLED' ? 'CANCELLED' : 'UPCOMING',
-    availability: row.registered_count >= row.capacity ? 'FULL_WAITLIST' : 'AVAILABLE',
+    status,
+    availability,
     registrationStatus: 'NOT_REGISTERED',
     isFeatured: false,
     isSaved: false,
@@ -63,7 +82,7 @@ async function all() {
   )
   return eventsResponse.data
     .filter((item) => item.status !== 'DRAFT')
-    .map(mapEvent)
+    .map((item) => mapEvent(item))
     .map((event) => {
       const status = registrationByEvent.get(event.id)
       return {
@@ -80,14 +99,7 @@ async function all() {
 export const apiEventService: EventService = {
   async getEvents(filters: EventFilters) {
     const items = await all()
-    const q = filters.q.trim().toLocaleLowerCase('vi')
-    return items.filter(
-      (item) =>
-        !q ||
-        `${item.title} ${item.description} ${item.locationName}`
-          .toLocaleLowerCase('vi')
-          .includes(q),
-    )
+    return applyEventFilters(items, filters)
   },
   async getFeaturedEvent() {
     return (await all())[0] ?? null

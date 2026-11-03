@@ -5,7 +5,8 @@ import reactRefresh from 'eslint-plugin-react-refresh'
 import tseslint from 'typescript-eslint'
 
 export default tseslint.config(
-  { ignores: ['dist', 'coverage', 'node_modules', 'UI_UX', 'data_old', 'public'] },
+  // .zcode là trạng thái công cụ/workflow sinh tự động, không phải mã nguồn ứng dụng.
+  { ignores: ['dist', 'coverage', 'node_modules', 'UI_UX', 'data_old', 'public', '.zcode'] },
   {
     extends: [js.configs.recommended, ...tseslint.configs.recommendedTypeChecked],
     files: ['**/*.{ts,tsx}'],

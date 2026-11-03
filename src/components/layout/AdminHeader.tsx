@@ -1,6 +1,7 @@
 import { Menu, Plus } from 'lucide-react'
 import { Link } from 'react-router-dom'
 
+import { useAuth } from '@/features/auth/AuthContext'
 import { ADMIN_QUICK_CREATE } from '@/lib/navigation'
 
 export interface AdminHeaderProps {
@@ -14,6 +15,8 @@ export interface AdminHeaderProps {
  * - Desktop: luôn có breadcrumb, tìm kiếm, tạo mới.
  */
 export function AdminHeader({ onToggleSidebar }: AdminHeaderProps) {
+  const { user } = useAuth()
+  const canQuickCreate = user?.roles.some((role) => role === 'HR' || role === 'ADMIN') ?? false
   return (
     <header className="sticky top-0 z-30 flex h-16 items-center gap-3 border-b border-border/60 bg-surface/90 px-4 backdrop-blur-lg shadow-sticky-navigation md:px-6">
       <button
@@ -35,13 +38,15 @@ export function AdminHeader({ onToggleSidebar }: AdminHeaderProps) {
       </nav>
 
       <div className="ml-auto flex items-center gap-2">
-        <Link
-          to={ADMIN_QUICK_CREATE.to}
-          className="inline-flex h-10 items-center gap-1.5 rounded-sm bg-primary px-3.5 text-sm font-semibold text-white transition-colors hover:bg-primary-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-        >
-          <Plus aria-hidden="true" className="size-4" />
-          {ADMIN_QUICK_CREATE.label}
-        </Link>
+        {canQuickCreate && (
+          <Link
+            to={ADMIN_QUICK_CREATE.to}
+            className="inline-flex h-10 items-center gap-1.5 rounded-sm bg-primary px-3.5 text-sm font-semibold text-white transition-colors hover:bg-primary-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+          >
+            <Plus aria-hidden="true" className="size-4" />
+            {ADMIN_QUICK_CREATE.label}
+          </Link>
+        )}
       </div>
     </header>
   )

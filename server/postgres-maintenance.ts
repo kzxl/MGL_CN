@@ -1,3 +1,4 @@
+import './env.js'
 import { readFileSync, readdirSync } from 'node:fs'
 import path from 'node:path'
 import pg from 'pg'
@@ -28,15 +29,30 @@ const importTables = [
   'notifications',
   'appreciations',
   'admin_settings',
+  'mhc_members',
+  'mhc_club_assignments',
+  'mhc_screening_records',
+  'club_sessions',
+  'session_attendance',
+  'mhc_meetings',
+  'mhc_meeting_attendance',
+  'mhc_training_logs',
+  'mlg_sessions',
+  'mlg_sync_map',
+  'audit_logs',
 ] as const
 
 const booleanColumns = new Set([
   'completed_onboarding',
+  'roles_override',
   'is_read',
   'email_notifications',
   'approval_digest',
   'automatic_checkin',
   'require_two_approvers',
+  'mhc_eligible',
+  'mhc_required',
+  'eligible',
 ])
 
 function postgresValue(column: string, value: unknown) {
@@ -93,6 +109,11 @@ try {
         version,
       ])
       if (exists.rowCount) continue
+      // Seed MHC demo chỉ chạy khi bật cờ rõ ràng; production mặc định migrate sạch.
+      if (file === '006_seed_mhc_development.sql' && process.env.SEED_MHC_DEMO !== 'true') {
+        process.stdout.write(`Skipped migration ${file} (seed dev tắt)\n`)
+        continue
+      }
       await client.query('BEGIN')
       try {
         await client.query(readFileSync(path.join(migrationsDirectory, file), 'utf8'))
@@ -104,6 +125,9 @@ try {
         process.stdout.write(`Applied migration ${file}\n`)
       } catch (error) {
         await client.query('ROLLBACK')
+        process.stderr.write(
+          `Migration failed: ${file}: ${error instanceof Error ? error.message : String(error)}\n`,
+        )
         throw error
       }
     }

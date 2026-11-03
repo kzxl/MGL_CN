@@ -28,7 +28,8 @@ describe('Profile — hồ sơ, thành tích và Lời cảm ơn', () => {
       screen.getByRole('heading', { name: 'Bức tường Tri ân & Lời cảm ơn' }),
     ).toBeInTheDocument()
     expect(await screen.findByText(/Cảm ơn cháu Minh Anh/)).toBeInTheDocument()
-    expect(screen.getByText('450')).toBeInTheDocument()
+    expect(screen.getByText('Điểm gắn kết')).toBeInTheDocument()
+    expect(screen.queryByText('450')).not.toBeInTheDocument()
   })
 
   it('gửi Lời cảm ơn cho chính hồ sơ demo và cập nhật bức tường', async () => {

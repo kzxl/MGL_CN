@@ -49,16 +49,27 @@ export function CommunityPostCard({
         </span>
       </div>
 
-      {post.imageUrl && (
-        <img
-          src={post.imageUrl}
-          alt={`Hình ảnh cho bài viết ${post.title}`}
-          width={900}
-          height={500}
-          loading="lazy"
-          className="max-h-[420px] w-full bg-background object-cover"
-        />
-      )}
+      {post.imageUrl &&
+        (post.mediaType === 'VIDEO' ? (
+          <video
+            src={post.imageUrl}
+            controls
+            playsInline
+            preload="metadata"
+            className="max-h-[420px] w-full bg-black object-contain"
+          >
+            Trình duyệt không hỗ trợ video.
+          </video>
+        ) : (
+          <img
+            src={post.imageUrl}
+            alt={`Hình ảnh cho bài viết ${post.title}`}
+            width={900}
+            height={500}
+            loading="lazy"
+            className="max-h-[420px] w-full bg-background object-cover"
+          />
+        ))}
 
       <div className="flex flex-col gap-3 p-4 sm:p-5">
         <div>

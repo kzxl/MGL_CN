@@ -14,6 +14,7 @@ import { RegistrationSuccess } from '@/features/events/registration/Registration
 import { useRegisterMutation } from '@/features/events/registration/registration-query'
 import type { EventRegistration } from '@/features/events/registration/registration-types'
 import type { EventItem } from '@/features/events/event-types'
+import { ApiError, isApiMode } from '@/lib/api-client'
 import { cn } from '@/lib/cn'
 
 export interface EventRegistrationSheetProps {
@@ -44,7 +45,12 @@ export function EventRegistrationSheet({ event, open, onOpenChange }: EventRegis
   const errorSummaryRef = useRef<HTMLDivElement>(null)
   const submittingRef = useRef(false)
 
-  const isWaitlist = event.availability === 'FULL_WAITLIST'
+  // Danh sách chờ chỉ có ở mock mode; backend API chưa hỗ trợ WAITLISTED/queuePosition.
+  const waitlistSupported = !isApiMode()
+  const isWaitlist = waitlistSupported && event.availability === 'FULL_WAITLIST'
+  const isFullWithoutWaitlist = !waitlistSupported && event.availability === 'FULL_WAITLIST'
+  const isFullError =
+    registerMutation.error instanceof ApiError && registerMutation.error.code === 'EVENT_FULL'
   const isPending = registerMutation.isPending
 
   // Focus error summary khi có lỗi
@@ -65,6 +71,10 @@ export function EventRegistrationSheet({ event, open, onOpenChange }: EventRegis
     if (submittingRef.current || isPending) return
 
     const errors: string[] = []
+    if (isFullWithoutWaitlist) {
+      setValidationErrors(['Sự kiện đã đủ chỗ và hệ thống chưa hỗ trợ danh sách chờ.'])
+      return
+    }
     if (!acceptedConditions) {
       errors.push('Bạn cần xác nhận thông tin người tham dự là chính xác.')
     }
@@ -200,6 +210,21 @@ export function EventRegistrationSheet({ event, open, onOpenChange }: EventRegis
             </div>
           )}
 
+          {isFullWithoutWaitlist && (
+            <div
+              role="status"
+              className="flex items-start gap-2 rounded-lg border border-gold/50 bg-gold/10 p-3"
+            >
+              <WifiOff aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-warning" />
+              <div className="flex flex-col">
+                <span className="text-sm font-semibold text-text">Sự kiện đã đủ chỗ</span>
+                <p className="text-xs text-text-muted">
+                  Sự kiện đã đủ chỗ và hệ thống chưa hỗ trợ danh sách chờ.
+                </p>
+              </div>
+            </div>
+          )}
+
           {/* Thông tin nhân viên — read-only từ AuthContext */}
           <div className="flex flex-col gap-3 rounded-lg border border-border bg-background p-4">
             <span className="text-xs font-bold uppercase tracking-wide text-text-muted">
@@ -274,10 +299,12 @@ export function EventRegistrationSheet({ event, open, onOpenChange }: EventRegis
               className="flex flex-col gap-1 rounded-lg border border-error/40 bg-error/5 p-3"
             >
               <span className="text-sm font-semibold text-error">
-                Không thể xử lý đăng ký lúc này.
+                {isFullError ? 'Sự kiện vừa hết chỗ.' : 'Không thể xử lý đăng ký lúc này.'}
               </span>
               <span className="text-xs text-text-muted">
-                Dữ liệu biểu mẫu vẫn được giữ — vui lòng thử lại.
+                {isFullError
+                  ? 'Hệ thống chưa hỗ trợ danh sách chờ. Vui lòng chọn sự kiện khác.'
+                  : 'Dữ liệu biểu mẫu vẫn được giữ — vui lòng thử lại.'}
               </span>
             </div>
           )}

@@ -1,6 +1,7 @@
 import { Link, NavLink } from 'react-router-dom'
 
 import { AppLogo } from '@/components/layout/AppLogo'
+import { useAuth } from '@/features/auth/AuthContext'
 import { cn } from '@/lib/cn'
 import { ADMIN_SIDEBAR_NAV, type NavItem } from '@/lib/navigation'
 
@@ -40,6 +41,10 @@ function SidebarItem({ item, onNavigate }: { item: NavItem; onNavigate?: () => v
  * - Tablet (< lg): ẩn/hiện qua overlay đơn giản theo state `open`.
  */
 export function AdminSidebar({ open, onNavigate, className }: AdminSidebarProps) {
+  const { user } = useAuth()
+  const items = ADMIN_SIDEBAR_NAV.filter(
+    (item) => !item.roles || item.roles.some((role) => user?.roles.includes(role)),
+  )
   return (
     <>
       {/* Backdrop trên tablet khi sidebar mở */}
@@ -70,7 +75,7 @@ export function AdminSidebar({ open, onNavigate, className }: AdminSidebarProps)
           aria-label="Các mục quản trị"
           className="flex flex-1 flex-col gap-1 overflow-y-auto p-3"
         >
-          {ADMIN_SIDEBAR_NAV.map((item) => (
+          {items.map((item) => (
             <SidebarItem key={item.to} item={item} onNavigate={onNavigate} />
           ))}
         </nav>

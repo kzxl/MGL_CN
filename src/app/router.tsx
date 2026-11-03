@@ -1,5 +1,5 @@
 import { lazy, Suspense } from 'react'
-import { Route, Routes } from 'react-router-dom'
+import { Navigate, Outlet, Route, Routes } from 'react-router-dom'
 
 import { AdminLayout } from '@/components/layout/AdminLayout'
 import { AuthLayout } from '@/components/layout/AuthLayout'
@@ -7,6 +7,8 @@ import { EmployeeLayout } from '@/components/layout/EmployeeLayout'
 import { RequireAuth } from '@/features/auth/RequireAuth'
 import { RequireOnboarding } from '@/features/auth/RequireOnboarding'
 import { RequireRole } from '@/features/auth/RequireRole'
+import { useAuth } from '@/features/auth/AuthContext'
+import { RequireMhcAssignment } from '@/features/mhc/RequireMhcAssignment'
 import { CenteredSpinner } from '@/components/ui/CenteredSpinner'
 import { LoginPage } from '@/features/auth/LoginPage'
 import { OnboardingPage } from '@/features/auth/OnboardingPage'
@@ -22,6 +24,24 @@ const EventDiscoveryPage = lazy(() =>
 )
 const EventDetailPage = lazy(() =>
   import('@/features/events/EventDetailPage').then((m) => ({ default: m.EventDetailPage })),
+)
+const EventCreatePage = lazy(() =>
+  import('@/features/events/EventCreatePage').then((m) => ({ default: m.EventCreatePage })),
+)
+const TournamentListPage = lazy(() =>
+  import('@/features/tournaments/TournamentListPage').then((m) => ({
+    default: m.TournamentListPage,
+  })),
+)
+const TournamentCreatePage = lazy(() =>
+  import('@/features/tournaments/TournamentCreatePage').then((m) => ({
+    default: m.TournamentCreatePage,
+  })),
+)
+const TournamentDetailPage = lazy(() =>
+  import('@/features/tournaments/TournamentDetailPage').then((m) => ({
+    default: m.TournamentDetailPage,
+  })),
 )
 
 /* Tickets được code-split — không tải cùng main entry. */
@@ -44,6 +64,14 @@ const ClubDetailPage = lazy(() =>
 const ClubProposalPage = lazy(() =>
   import('@/features/clubs/ClubProposalPage').then((m) => ({ default: m.ClubProposalPage })),
 )
+const ClubActivityStatsPage = lazy(() =>
+  import('@/features/clubs/ClubActivityStatsPage').then((m) => ({
+    default: m.ClubActivityStatsPage,
+  })),
+)
+const MyClubPage = lazy(() =>
+  import('@/features/club-leader/MyClubPage').then((m) => ({ default: m.MyClubPage })),
+)
 const ProfilePage = lazy(() =>
   import('@/features/profile/ProfilePage').then((m) => ({ default: m.ProfilePage })),
 )
@@ -54,6 +82,12 @@ const NotificationsPage = lazy(() =>
 )
 const SearchPage = lazy(() =>
   import('@/features/search/SearchPage').then((m) => ({ default: m.SearchPage })),
+)
+const MhcPage = lazy(() => import('@/features/mhc/MhcPage').then((m) => ({ default: m.MhcPage })))
+const MhcClubSelectionPage = lazy(() =>
+  import('@/features/mhc/MhcClubSelectionPage').then((m) => ({
+    default: m.MhcClubSelectionPage,
+  })),
 )
 const EmployeeHomePage = lazy(() =>
   import('@/features/home/EmployeeHomePage').then((m) => ({ default: m.EmployeeHomePage })),
@@ -82,6 +116,19 @@ const AdminApprovalsPage = lazy(() =>
 const AdminReportsPage = lazy(() =>
   import('@/features/admin/AdminReportsPage').then((m) => ({ default: m.AdminReportsPage })),
 )
+const AdminMhcPage = lazy(() =>
+  import('@/features/admin/AdminMhcPage').then((m) => ({ default: m.AdminMhcPage })),
+)
+const ApiConsolePage = lazy(() =>
+  import('@/features/api-console/ApiConsolePage').then((m) => ({
+    default: m.ApiConsolePage,
+  })),
+)
+const RealApiTestPage = lazy(() =>
+  import('@/features/real-api/RealApiTestPage').then((m) => ({
+    default: m.RealApiTestPage,
+  })),
+)
 const AdminMembersPage = lazy(() =>
   import('@/features/admin/AdminMembersPage').then((m) => ({ default: m.AdminMembersPage })),
 )
@@ -92,6 +139,14 @@ const AdminSettingsPage = lazy(() =>
 /** Fallback accessible cho các route lazy. */
 function RouteLoading() {
   return <CenteredSpinner label="Đang tải trang sự kiện…" />
+}
+
+/** MHC_MANAGER thuần túy vào thẳng khu vực MHC thay vì dashboard HR. */
+function AdminHome() {
+  const { user } = useAuth()
+  const canUseDashboard = user?.roles.some((role) => role === 'HR' || role === 'ADMIN') ?? false
+  if (user && !canUseDashboard) return <Navigate to="/admin/mhc" replace />
+  return <AdminDashboardPage />
 }
 
 /**
@@ -126,6 +181,18 @@ export function AppRoutes() {
             </RequireAuth>
           }
         />
+        <Route
+          path="/mhc/select-club"
+          element={
+            <RequireAuth>
+              <RequireOnboarding>
+                <Suspense fallback={<CenteredSpinner label="Đang tải lựa chọn CLB…" />}>
+                  <MhcClubSelectionPage />
+                </Suspense>
+              </RequireOnboarding>
+            </RequireAuth>
+          }
+        />
       </Route>
 
       {/* ===== Employee: đăng nhập + đã onboarding ===== */}
@@ -133,7 +200,9 @@ export function AppRoutes() {
         element={
           <RequireAuth>
             <RequireOnboarding>
-              <EmployeeLayout />
+              <RequireMhcAssignment>
+                <EmployeeLayout />
+              </RequireMhcAssignment>
             </RequireOnboarding>
           </RequireAuth>
         }
@@ -155,10 +224,46 @@ export function AppRoutes() {
           }
         />
         <Route
+          path="/events/new"
+          element={
+            <RequireRole roles={['HR', 'ADMIN']}>
+              <Suspense fallback={<RouteLoading />}>
+                <EventCreatePage />
+              </Suspense>
+            </RequireRole>
+          }
+        />
+        <Route
           path="/events/:eventId"
           element={
             <Suspense fallback={<RouteLoading />}>
               <EventDetailPage />
+            </Suspense>
+          }
+        />
+        <Route
+          path="/tournaments"
+          element={
+            <Suspense fallback={<RouteLoading />}>
+              <TournamentListPage />
+            </Suspense>
+          }
+        />
+        <Route
+          path="/tournaments/new"
+          element={
+            <RequireRole roles={['HR', 'ADMIN', 'CLUB_LEADER']}>
+              <Suspense fallback={<RouteLoading />}>
+                <TournamentCreatePage />
+              </Suspense>
+            </RequireRole>
+          }
+        />
+        <Route
+          path="/tournaments/:tournamentId"
+          element={
+            <Suspense fallback={<RouteLoading />}>
+              <TournamentDetailPage />
             </Suspense>
           }
         />
@@ -183,6 +288,32 @@ export function AppRoutes() {
           element={
             <Suspense fallback={<CenteredSpinner label="Đang tải chi tiết câu lạc bộ…" />}>
               <ClubDetailPage />
+            </Suspense>
+          }
+        />
+        <Route
+          path="/club-stats"
+          element={
+            <Suspense fallback={<CenteredSpinner label="Đang tải thống kê CLB…" />}>
+              <ClubActivityStatsPage />
+            </Suspense>
+          }
+        />
+        <Route
+          path="/my-club"
+          element={
+            <RequireRole roles={['CLUB_LEADER']}>
+              <Suspense fallback={<CenteredSpinner label="Đang tải CLB của bạn…" />}>
+                <MyClubPage />
+              </Suspense>
+            </RequireRole>
+          }
+        />
+        <Route
+          path="/mhc"
+          element={
+            <Suspense fallback={<CenteredSpinner label="Đang tải Hội MHC…" />}>
+              <MhcPage />
             </Suspense>
           }
         />
@@ -248,7 +379,7 @@ export function AppRoutes() {
       <Route
         path="/admin"
         element={
-          <RequireRole roles={['HR', 'ADMIN']}>
+          <RequireRole roles={['HR', 'ADMIN', 'MHC_MANAGER']}>
             <AdminLayout />
           </RequireRole>
         }
@@ -257,75 +388,137 @@ export function AppRoutes() {
           index
           element={
             <Suspense fallback={<CenteredSpinner label="Đang tải tổng quan…" />}>
-              <AdminDashboardPage />
+              <AdminHome />
             </Suspense>
           }
         />
         <Route
-          path="events"
+          path="mhc"
           element={
-            <Suspense fallback={<CenteredSpinner />}>
-              <AdminEventsPage />
+            <Suspense fallback={<CenteredSpinner label="Đang tải quản lý Hội MHC…" />}>
+              <AdminMhcPage />
             </Suspense>
           }
         />
         <Route
-          path="events/new"
           element={
-            <Suspense fallback={<CenteredSpinner />}>
-              <AdminEventFormPage />
-            </Suspense>
+            <RequireRole roles={['HR', 'ADMIN']}>
+              <Outlet />
+            </RequireRole>
           }
-        />
-        <Route
-          path="checkin"
-          element={
-            <Suspense fallback={<CenteredSpinner label="Đang tải quầy check-in…" />}>
-              <AdminCheckinPage />
-            </Suspense>
-          }
-        />
-        <Route
-          path="clubs"
-          element={
-            <Suspense fallback={<CenteredSpinner />}>
-              <AdminClubsPage />
-            </Suspense>
-          }
-        />
-        <Route
-          path="approvals"
-          element={
-            <Suspense fallback={<CenteredSpinner />}>
-              <AdminApprovalsPage />
-            </Suspense>
-          }
-        />
-        <Route
-          path="reports"
-          element={
-            <Suspense fallback={<CenteredSpinner />}>
-              <AdminReportsPage />
-            </Suspense>
-          }
-        />
-        <Route
-          path="members"
-          element={
-            <Suspense fallback={<CenteredSpinner />}>
-              <AdminMembersPage />
-            </Suspense>
-          }
-        />
-        <Route
-          path="settings"
-          element={
-            <Suspense fallback={<CenteredSpinner />}>
-              <AdminSettingsPage />
-            </Suspense>
-          }
-        />
+        >
+          <Route
+            path="api"
+            element={
+              <RequireRole roles={['ADMIN']}>
+                <Suspense fallback={<CenteredSpinner label="Đang tải API Console…" />}>
+                  <ApiConsolePage />
+                </Suspense>
+              </RequireRole>
+            }
+          />
+          <Route
+            path="events"
+            element={
+              <Suspense fallback={<CenteredSpinner />}>
+                <AdminEventsPage />
+              </Suspense>
+            }
+          />
+          <Route
+            path="events/new"
+            element={
+              <Suspense fallback={<CenteredSpinner />}>
+                <AdminEventFormPage />
+              </Suspense>
+            }
+          />
+          <Route
+            path="checkin"
+            element={
+              <Suspense fallback={<CenteredSpinner label="Đang tải quầy check-in…" />}>
+                <AdminCheckinPage />
+              </Suspense>
+            }
+          />
+          <Route
+            path="clubs"
+            element={
+              <Suspense fallback={<CenteredSpinner />}>
+                <AdminClubsPage />
+              </Suspense>
+            }
+          />
+          <Route
+            path="approvals"
+            element={
+              <Suspense fallback={<CenteredSpinner />}>
+                <AdminApprovalsPage />
+              </Suspense>
+            }
+          />
+          <Route
+            path="club-stats"
+            element={
+              <Suspense fallback={<CenteredSpinner />}>
+                <ClubActivityStatsPage />
+              </Suspense>
+            }
+          />
+          <Route
+            path="reports"
+            element={
+              <Suspense fallback={<CenteredSpinner />}>
+                <AdminReportsPage />
+              </Suspense>
+            }
+          />
+          <Route
+            path="members"
+            element={
+              <Suspense fallback={<CenteredSpinner />}>
+                <AdminMembersPage />
+              </Suspense>
+            }
+          />
+          <Route
+            path="settings"
+            element={
+              <Suspense fallback={<CenteredSpinner />}>
+                <AdminSettingsPage />
+              </Suspense>
+            }
+          />
+        </Route>
       </Route>
+
+      {/* ===== Test API thật của MLG Chatbot — công cụ nội bộ dành cho ADMIN ===== */}
+      <Route
+        path="/real-api"
+        element={
+          <RequireRole roles={['ADMIN']}>
+            <Suspense fallback={<CenteredSpinner label="Đang tải MLG API Test…" />}>
+              <RealApiTestPage />
+            </Suspense>
+          </RequireRole>
+        }
+      />
+
+      {/* ===== Dev-only: API Console — mở nhanh không cần đăng nhập ===== */}
+      {import.meta.env.DEV === true && (
+        <Route
+          path="/dev/api"
+          element={
+            <Suspense fallback={<CenteredSpinner label="Đang tải API Console…" />}>
+              <div className="min-h-dvh bg-background">
+                <main className="mx-auto w-full max-w-[1440px] px-4 py-6 md:px-6">
+                  <ApiConsolePage />
+                </main>
+              </div>
+            </Suspense>
+          }
+        />
+      )}
 
       {/* ===== Dev-only: Design system QA — KHÔNG được đăng ký trong production ===== */}
       {import.meta.env.DEV === true && DevUiPage && (

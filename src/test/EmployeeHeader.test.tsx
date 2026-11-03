@@ -1,5 +1,5 @@
-import { screen } from '@testing-library/react'
-import { describe, expect, it } from 'vitest'
+import { fireEvent, screen } from '@testing-library/react'
+import { describe, expect, it, vi } from 'vitest'
 
 import { EmployeeHeader } from '@/components/layout/EmployeeHeader'
 import { renderWithProviders } from '@/test/utils'
@@ -21,6 +21,13 @@ describe('EmployeeHeader', () => {
     renderWithProviders(<EmployeeHeader />)
     const profileLink = screen.getByRole('link', { name: 'Hồ sơ cá nhân' })
     expect(profileLink).toHaveAttribute('href', '/profile')
+  })
+
+  it('nút menu mở drawer danh mục', () => {
+    const onOpenSidebar = vi.fn()
+    renderWithProviders(<EmployeeHeader onOpenSidebar={onOpenSidebar} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Mở menu danh mục' }))
+    expect(onOpenSidebar).toHaveBeenCalledTimes(1)
   })
 
   it('không có button nằm bên trong link', () => {

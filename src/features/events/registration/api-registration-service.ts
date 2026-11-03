@@ -8,6 +8,7 @@ interface ApiRegistration {
   status: EventRegistration['status']
   registered_at: string
   checked_in_at?: string | null
+  short_code?: string | null
   employee_id: string
   full_name: string
   department: string
@@ -15,6 +16,7 @@ interface ApiRegistration {
 function mapRegistration(row: ApiRegistration): EventRegistration {
   return {
     id: row.id,
+    ...(row.short_code ? { shortCode: row.short_code } : {}),
     ticketId: row.id,
     eventId: row.event_id,
     employeeId: row.employee_id,

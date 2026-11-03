@@ -5,6 +5,8 @@ export type RegistrationStatus = 'REGISTERED' | 'WAITLISTED' | 'CANCELLED' | 'CH
 export interface EventRegistration {
   /** ID duy nhất — đồng thời là ticketId cho trang /my-tickets/:ticketId */
   id: string
+  /** Mã vé ngắn 12 ký tự dùng khi check-in (API mode) */
+  shortCode?: string
   ticketId: string
   eventId: string
   /** Gắn với nhân viên — registration chỉ hợp lệ trong phiên của employee này */

@@ -4,6 +4,7 @@ import {
   ArrowUpRight,
   CalendarCheck,
   Clock3,
+  HeartPulse,
   QrCode,
   Users,
 } from 'lucide-react'
@@ -13,6 +14,7 @@ import { Badge } from '@/components/ui/Badge'
 import { Card } from '@/components/ui/Card'
 import { CenteredSpinner } from '@/components/ui/CenteredSpinner'
 import { useAdminMetrics } from '@/features/admin/admin-insights-query'
+import { useAdminMhcReport } from '@/features/admin/mhc/mhc-admin-query'
 import { isApiMode } from '@/lib/api-client'
 
 function relativeTime(isoDate: string): string {
@@ -29,6 +31,7 @@ function relativeTime(isoDate: string): string {
 export function AdminDashboardPage() {
   const metricsQuery = useAdminMetrics()
   const metrics = metricsQuery.data
+  const mhcReport = useAdminMhcReport(new Date().getFullYear())
 
   const header = (
     <header className="flex flex-col justify-between gap-4 xl:flex-row xl:items-start">
@@ -150,6 +153,26 @@ export function AdminDashboardPage() {
           </Card>
         ))}
       </section>
+
+      <Card className="flex flex-col gap-3 border-primary/20 bg-gradient-to-r from-primary/5 via-surface to-surface p-5 sm:flex-row sm:items-center">
+        <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
+          <HeartPulse aria-hidden="true" className="size-5" />
+        </span>
+        <div className="min-w-0 flex-1">
+          <h2 className="font-heading text-lg font-bold text-navy">Hội MHC</h2>
+          <p className="mt-1 text-sm text-text-muted">
+            {mhcReport.data
+              ? `${mhcReport.data.summary.activeMembers} hội viên đang hoạt động · ${mhcReport.data.summary.absences} lượt vắng · ${mhcReport.data.summary.attendanceRate}% điểm danh`
+              : 'Đang tải số liệu Hội MHC…'}
+          </p>
+        </div>
+        <Link
+          to="/admin/mhc"
+          className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-bold text-white"
+        >
+          Quản lý Hội MHC <ArrowUpRight className="size-4" />
+        </Link>
+      </Card>
 
       <div className="grid gap-5 xl:grid-cols-[minmax(0,1.7fr)_minmax(300px,0.8fr)]">
         <Card>

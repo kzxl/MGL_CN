@@ -15,6 +15,7 @@ export const CLUBS: ClubItem[] = [
     isJoined: false,
     tags: ['sách', 'trà', 'thảo luận'],
     imageUrl: '/assets/brand/club-default.webp',
+    mhcEligible: false,
   },
   {
     id: 'cau-long-chien-binh',
@@ -30,6 +31,7 @@ export const CLUBS: ClubItem[] = [
     isJoined: true,
     tags: ['cầu lông', 'thể thao'],
     imageUrl: '/assets/brand/event-default.webp',
+    mhcEligible: true,
   },
   {
     id: 'green-life',
@@ -45,6 +47,7 @@ export const CLUBS: ClubItem[] = [
     isJoined: false,
     tags: ['môi trường', 'thiện nguyện'],
     imageUrl: '/assets/brand/community-default.webp',
+    mhcEligible: false,
   },
   {
     id: 'eco-run',
@@ -59,6 +62,7 @@ export const CLUBS: ClubItem[] = [
     isJoined: false,
     tags: ['chạy bộ', 'sức khỏe'],
     imageUrl: '/assets/brand/event-default.webp',
+    mhcEligible: true,
   },
   {
     id: 'nhiep-anh-media',
@@ -73,6 +77,7 @@ export const CLUBS: ClubItem[] = [
     isJoined: false,
     tags: ['nhiếp ảnh', 'video'],
     imageUrl: '/assets/brand/community-default.webp',
+    mhcEligible: false,
   },
   {
     id: 'toastmasters',
@@ -88,6 +93,7 @@ export const CLUBS: ClubItem[] = [
     isJoined: false,
     tags: ['tiếng Anh', 'thuyết trình'],
     imageUrl: '/assets/brand/club-default.webp',
+    mhcEligible: false,
   },
 ]
 

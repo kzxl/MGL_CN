@@ -1,4 +1,12 @@
-import { CalendarDays, Check, ChevronLeft, MapPin, ShieldCheck, Users } from 'lucide-react'
+import {
+  CalendarDays,
+  CalendarPlus,
+  Check,
+  ChevronLeft,
+  MapPin,
+  ShieldCheck,
+  Users,
+} from 'lucide-react'
 import { Link, useParams } from 'react-router-dom'
 
 import { Button } from '@/components/ui/Button'
@@ -54,6 +62,7 @@ export function ClubDetailPage() {
 
   const club = clubQuery.data
   const clubPosts = postsQuery.data?.filter((post) => post.clubId === club.id) ?? []
+  const canManageClub = user.roles.includes('CLUB_LEADER') && club.leaderUserId === user.id
 
   return (
     <div className="flex flex-col gap-6">
@@ -99,22 +108,33 @@ export function ClubDetailPage() {
               <MapPin aria-hidden="true" className="size-4 text-navy" /> {club.location}
             </span>
           </div>
-          <Button
-            loading={membership.isPending}
-            variant={club.isJoined ? 'secondary' : 'primary'}
-            onClick={() =>
-              membership.mutate(club.id, {
-                onSuccess: (updated) =>
-                  toast(
-                    updated.isJoined ? `Đã tham gia ${updated.name}.` : `Đã rời ${updated.name}.`,
-                    { variant: updated.isJoined ? 'success' : 'info' },
-                  ),
-              })
-            }
-          >
-            {club.isJoined && <Check aria-hidden="true" className="size-4" />}
-            {club.isJoined ? 'Đang tham gia' : 'Tham gia câu lạc bộ'}
-          </Button>
+          <div className="flex flex-wrap items-center gap-2">
+            {canManageClub && (
+              <Link
+                to={`/my-club?club=${club.id}`}
+                className="inline-flex min-h-11 items-center gap-2 rounded-lg border-[1.5px] border-primary bg-primary/5 px-4 text-sm font-bold text-primary-strong transition-colors hover:bg-primary/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+              >
+                <CalendarPlus aria-hidden="true" className="size-4" />
+                Tạo lịch thi đấu
+              </Link>
+            )}
+            <Button
+              loading={membership.isPending}
+              variant={club.isJoined ? 'secondary' : 'primary'}
+              onClick={() =>
+                membership.mutate(club.id, {
+                  onSuccess: (updated) =>
+                    toast(
+                      updated.isJoined ? `Đã tham gia ${updated.name}.` : `Đã rời ${updated.name}.`,
+                      { variant: updated.isJoined ? 'success' : 'info' },
+                    ),
+                })
+              }
+            >
+              {club.isJoined && <Check aria-hidden="true" className="size-4" />}
+              {club.isJoined ? 'Đang tham gia' : 'Tham gia câu lạc bộ'}
+            </Button>
+          </div>
         </div>
       </section>
 

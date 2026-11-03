@@ -11,12 +11,38 @@ import { isApiMode } from '@/lib/api-client'
 export function AdminSettingsPage() {
   const [settings, setSettings] = useState(loadAdminSettings)
   const [saved, setSaved] = useState(false)
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState('')
   useEffect(() => {
-    if (isApiMode()) void getApiSettings().then(setSettings)
+    if (!isApiMode()) return
+    getApiSettings()
+      .then(setSettings)
+      .catch((caught: unknown) => {
+        setError(caught instanceof Error ? caught.message : 'Không tải được cấu hình từ máy chủ.')
+      })
   }, [])
   const toggle = (key: keyof typeof settings) => (value: boolean) => {
     setSaved(false)
+    setError('')
     setSettings((current) => ({ ...current, [key]: value }))
+  }
+  async function save() {
+    setError('')
+    setSaved(false)
+    if (!isApiMode()) {
+      saveAdminSettings(settings)
+      setSaved(true)
+      return
+    }
+    setSaving(true)
+    try {
+      await saveApiSettings(settings)
+      setSaved(true)
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : 'Không lưu được cấu hình.')
+    } finally {
+      setSaving(false)
+    }
   }
   return (
     <div className="space-y-5">
@@ -54,19 +80,30 @@ export function AdminSettingsPage() {
                 checked={settings.automaticCheckin}
                 onCheckedChange={toggle('automaticCheckin')}
               />
-              <Switch
-                label="Yêu cầu hai quản trị viên cùng phê duyệt kinh phí"
-                checked={settings.requireTwoApprovers}
-                onCheckedChange={toggle('requireTwoApprovers')}
-              />
             </div>
           </Card>
           <Card>
             <h2 className="text-xl font-bold text-navy">Thông tin đơn vị</h2>
             <div className="mt-5 grid gap-4 md:grid-cols-2">
-              <Input label="Tên cổng nội bộ" defaultValue="Mỹ Lan Connect" />
-              <Input label="Email hỗ trợ" type="email" defaultValue="vanhoa@mylan.vn" />
-              <Input label="Số máy lẻ hỗ trợ" defaultValue="8888" />
+              <Input
+                label="Tên cổng nội bộ"
+                defaultValue="Mỹ Lan Connect"
+                disabled
+                hint="Chưa hỗ trợ lưu trên máy chủ"
+              />
+              <Input
+                label="Email hỗ trợ"
+                type="email"
+                defaultValue="vanhoa@mylan.vn"
+                disabled
+                hint="Chưa hỗ trợ lưu trên máy chủ"
+              />
+              <Input
+                label="Số máy lẻ hỗ trợ"
+                defaultValue="8888"
+                disabled
+                hint="Chưa hỗ trợ lưu trên máy chủ"
+              />
               <Input label="Múi giờ" defaultValue="GMT+7 · Asia/Ho_Chi_Minh" disabled />
             </div>
           </Card>
@@ -77,19 +114,14 @@ export function AdminSettingsPage() {
             <p className="mt-2 text-sm text-text-muted">
               Các thay đổi chỉ áp dụng cho môi trường mô phỏng hiện tại.
             </p>
-            <Button
-              fullWidth
-              className="mt-5"
-              onClick={() => {
-                if (isApiMode()) void saveApiSettings(settings).then(() => setSaved(true))
-                else {
-                  saveAdminSettings(settings)
-                  setSaved(true)
-                }
-              }}
-            >
+            <Button fullWidth className="mt-5" loading={saving} onClick={() => void save()}>
               Lưu thay đổi
             </Button>
+            {error && (
+              <p role="alert" className="mt-4 text-sm font-semibold text-error">
+                {error}
+              </p>
+            )}
             {saved && (
               <p
                 role="status"

@@ -4,11 +4,17 @@ import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { defineConfig } from 'vitest/config'
 
+const apiProxyTarget = process.env.E2E_API_URL ?? 'http://localhost:8787'
+
 export default defineConfig({
   plugins: [react(), tailwindcss()],
   server: {
+    host: '0.0.0.0',
+    port: 5180,
+    strictPort: true,
     proxy: {
-      '/api': 'http://localhost:8787',
+      '/api': apiProxyTarget,
+      '/uploads': apiProxyTarget,
     },
   },
   resolve: {
@@ -21,6 +27,8 @@ export default defineConfig({
     setupFiles: ['./src/test/setup.ts'],
     css: false,
     clearMocks: true,
+    // Playwright specs chạy bằng runner riêng; không để Vitest thu thập nhầm.
+    include: ['src/**/*.test.{ts,tsx}', 'server/**/*.test.ts'],
     // Mock service có delay mạng 250–800ms mỗi lượt — các test đi qua
     // nhiều query/mutation liên tiếp cần ngân sách thời gian lớn hơn 5s mặc định.
     testTimeout: 15000,

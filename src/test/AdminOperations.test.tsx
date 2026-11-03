@@ -15,6 +15,7 @@ describe('Admin operations', () => {
   it.each([
     ['/admin/events', 'Quản lý sự kiện'],
     ['/admin/checkin', 'Check-in sự kiện'],
+    ['/admin/mhc', 'Hội MHC'],
     ['/admin/clubs', 'Quản lý câu lạc bộ'],
     ['/admin/reports', 'Báo cáo & Phân tích'],
     ['/admin/members', 'Thành viên & Phân quyền'],
@@ -49,10 +50,21 @@ describe('Admin operations', () => {
     const user = userEvent.setup()
     renderWithProviders(<AppRoutes />, { route: '/admin/settings', authed: 'admin' })
     await screen.findByRole('heading', { level: 1, name: 'Cài đặt hệ thống' })
-    await user.click(
-      screen.getByRole('switch', { name: 'Yêu cầu hai quản trị viên cùng phê duyệt kinh phí' }),
-    )
+    await user.click(screen.getByRole('switch', { name: 'Gửi email khi có yêu cầu mới' }))
     await user.click(screen.getByRole('button', { name: 'Lưu thay đổi' }))
     expect(screen.getByRole('status')).toHaveTextContent('Đã lưu cấu hình')
+  })
+
+  it('không còn công tắc hai người duyệt và thông tin đơn vị chưa lưu được', async () => {
+    renderWithProviders(<AppRoutes />, { route: '/admin/settings', authed: 'admin' })
+    await screen.findByRole('heading', { level: 1, name: 'Cài đặt hệ thống' })
+    expect(
+      screen.queryByRole('switch', { name: 'Yêu cầu hai quản trị viên cùng phê duyệt kinh phí' }),
+    ).not.toBeInTheDocument()
+    expect(screen.getByLabelText('Tên cổng nội bộ')).toBeDisabled()
+    expect(screen.getByLabelText('Email hỗ trợ')).toBeDisabled()
+    expect(screen.getByLabelText('Số máy lẻ hỗ trợ')).toBeDisabled()
+    expect(screen.getByLabelText('Múi giờ')).toBeDisabled()
+    expect(screen.getAllByText('Chưa hỗ trợ lưu trên máy chủ')).toHaveLength(3)
   })
 })

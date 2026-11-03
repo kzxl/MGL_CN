@@ -1,11 +1,12 @@
 import cors from 'cors'
 import express from 'express'
-import { randomUUID } from 'node:crypto'
+import { randomBytes, randomUUID } from 'node:crypto'
 import { mkdirSync, readFileSync, unlinkSync } from 'node:fs'
 import path from 'node:path'
 import multer from 'multer'
 import { z } from 'zod'
 import {
+  configureAuthDatabase,
   createRefreshToken,
   getAuth,
   hashRefreshToken,
@@ -17,6 +18,12 @@ import {
 } from './auth.js'
 import type { AppDatabase } from './db.js'
 import { buildReportCsv, computeAdminMetrics, computeAdminReport } from './insights.js'
+import { registerClubLeaderRoutes } from './club-leader.js'
+import { registerClubActivityStatsRoutes } from './club-activity-stats.js'
+import { registerTournamentRoutes } from './tournaments.js'
+import { registerInternalAuthRoutes } from './internal-auth.js'
+import { registerMhcRoutes } from './mhc.js'
+import { registerRealApiRoutes } from './real-api.js'
 import {
   buildMicrosoftAuthorizationUrl,
   createSsoExchangeCode,
@@ -37,12 +44,22 @@ const eventInput = z.object({
   description: z.string().trim().min(10).max(5000),
   status: z.enum(['DRAFT', 'PUBLISHED']).default('DRAFT'),
 })
+const eventUpdateInput = z.object({
+  title: z.string().trim().min(5).max(160).optional(),
+  category: z.enum(['SPORTS', 'LEARNING', 'CULTURE', 'CHARITY', 'ENTERTAINMENT']).optional(),
+  startAt: z.string().datetime({ offset: true }).optional(),
+  endAt: z.string().datetime({ offset: true }).optional(),
+  location: z.string().trim().min(2).optional(),
+  capacity: z.number().int().positive().max(10000).optional(),
+  description: z.string().trim().min(10).max(5000).optional(),
+  status: z.enum(['DRAFT', 'PUBLISHED']).optional(),
+})
 const approvalInput = z.object({ status: z.enum(['APPROVED', 'REJECTED']) })
 const employeeIdInput = z
   .string()
   .trim()
   .toUpperCase()
-  .regex(/^ML-[A-Z0-9-]{3,30}$/)
+  .regex(/^[A-Z0-9][A-Z0-9._-]{2,39}$/)
 const onboardingInput = z.object({
   interests: z.array(z.string().trim().min(1).max(80)).max(20).default([]),
   timeSlots: z.array(z.string().trim().min(1).max(80)).max(10).default([]),
@@ -112,6 +129,17 @@ type CheckinRow = {
   event_start_at: string
   event_end_at: string
   event_location: string
+  short_code: string | null
+}
+
+/** Mã ngắn in trên vé QR/check-in; duy nhất và ổn định qua các lần hủy/đăng ký lại. */
+async function generateRegistrationShortCode(database: AppDatabase) {
+  for (let attempt = 0; attempt < 10; attempt += 1) {
+    const shortCode = randomBytes(6).toString('hex').toUpperCase()
+    const clash = await database.get('SELECT id FROM registrations WHERE short_code=?', [shortCode])
+    if (!clash) return shortCode
+  }
+  throw new Error('Không tạo được mã vé duy nhất. Vui lòng thử lại.')
 }
 
 function normalizeTicketCode(raw: string) {
@@ -141,12 +169,44 @@ function isValidImageFile(filePath: string, mimeType: string) {
   return false
 }
 
+function isValidVideoFile(filePath: string, mimeType: string) {
+  const bytes = readFileSync(filePath).subarray(0, 12)
+  if (mimeType === 'video/mp4' || mimeType === 'video/quicktime')
+    return bytes.subarray(4, 8).toString() === 'ftyp'
+  if (mimeType === 'video/webm')
+    return bytes[0] === 0x1a && bytes[1] === 0x45 && bytes[2] === 0xdf && bytes[3] === 0xa3
+  return false
+}
+
+function isValidCommunityMedia(filePath: string, mimeType: string) {
+  if (mimeType.startsWith('image/')) return isValidImageFile(filePath, mimeType)
+  if (mimeType.startsWith('video/')) return isValidVideoFile(filePath, mimeType)
+  return false
+}
+
+function mapAuthUser(user: Record<string, unknown>) {
+  return {
+    id: user.id,
+    employeeId: user.employee_id,
+    fullName: user.full_name,
+    email: user.email,
+    department: user.department,
+    jobTitle: user.job_title,
+    site: user.site,
+    avatarUrl: user.avatar_url ?? undefined,
+    coverUrl: user.cover_url ?? undefined,
+    roles: JSON.parse(String(user.roles)) as string[],
+    completedOnboarding: Boolean(user.completed_onboarding),
+  }
+}
+
 export function createApp(database: AppDatabase) {
+  configureAuthDatabase(database)
   const app = express()
-  // Mock login/OTP chỉ dành cho dev/test. Production mặc định buộc dùng SSO thật;
-  // có thể mở tạm bằng ALLOW_MOCK_LOGIN=true cho môi trường thử nghiệm nội bộ.
+  // Mock login/OTP chỉ dành cho dev/test và phải bật cờ rõ ràng; production luôn dùng SSO thật.
   const mockAuthEnabled =
-    process.env.NODE_ENV !== 'production' || process.env.ALLOW_MOCK_LOGIN === 'true'
+    process.env.ALLOW_MOCK_LOGIN === 'true' &&
+    ['development', 'test'].includes(process.env.NODE_ENV ?? '')
   const rejectMockAuth = (response: express.Response) =>
     response.status(404).json({
       error: 'AUTH_METHOD_DISABLED',
@@ -210,17 +270,7 @@ export function createApp(database: AppDatabase) {
     return {
       token: signToken({ id: String(user.id), employeeId: String(user.employee_id), roles }),
       expiresIn: 15 * 60,
-      user: {
-        id: user.id,
-        employeeId: user.employee_id,
-        fullName: user.full_name,
-        email: user.email,
-        department: user.department,
-        jobTitle: user.job_title,
-        site: user.site,
-        roles,
-        completedOnboarding: Boolean(user.completed_onboarding),
-      },
+      user: mapAuthUser(user),
     }
   }
   const uploadDirectory = path.resolve(process.env.UPLOAD_DIR ?? 'uploads')
@@ -238,6 +288,97 @@ export function createApp(database: AppDatabase) {
     fileFilter: (_request, file, callback) =>
       callback(null, ['image/jpeg', 'image/png', 'image/webp'].includes(file.mimetype)),
   })
+  const communityUpload = multer({
+    storage: multer.diskStorage({
+      destination: uploadDirectory,
+      filename: (_request, file, callback) => {
+        const extensions: Record<string, string> = {
+          'image/jpeg': '.jpg',
+          'image/png': '.png',
+          'image/webp': '.webp',
+          'video/mp4': '.mp4',
+          'video/webm': '.webm',
+          'video/quicktime': '.mov',
+        }
+        callback(null, `${randomUUID()}${extensions[file.mimetype] ?? '.bin'}`)
+      },
+    }),
+    limits: { fileSize: 25 * 1024 * 1024, files: 1 },
+    fileFilter: (_request, file, callback) =>
+      callback(
+        null,
+        [
+          'image/jpeg',
+          'image/png',
+          'image/webp',
+          'video/mp4',
+          'video/webm',
+          'video/quicktime',
+        ].includes(file.mimetype),
+      ),
+  })
+  const removeUploadedFile = (value: unknown) => {
+    if (typeof value !== 'string' || !value.startsWith('/uploads/')) return
+    try {
+      unlinkSync(path.join(uploadDirectory, path.basename(value)))
+    } catch {
+      // File cũ có thể đã bị xóa hoặc không còn tồn tại.
+    }
+  }
+  const auditProfileImage = async (
+    userId: string,
+    action: string,
+    imageKind: 'avatar' | 'cover',
+    detail: Record<string, unknown>,
+  ) => {
+    await database.run(
+      'INSERT INTO audit_logs (id,actor_id,action,entity_type,entity_id,detail,created_at) VALUES (?,?,?,?,?,?,?)',
+      [
+        `audit-${randomUUID()}`,
+        userId,
+        action,
+        'user',
+        userId,
+        JSON.stringify({ imageKind, ...detail }),
+        new Date().toISOString(),
+      ],
+    )
+  }
+  const saveProfileImage = async (
+    request: express.Request,
+    response: express.Response,
+    imageKind: 'avatar' | 'cover',
+  ) => {
+    const auth = getAuth(request)
+    if (!request.file)
+      return response.status(400).json({
+        error: 'INVALID_IMAGE',
+        message: 'Chỉ chấp nhận ảnh JPEG, PNG hoặc WebP tối đa 5 MB.',
+      })
+    if (!isValidImageFile(request.file.path, request.file.mimetype)) {
+      unlinkSync(request.file.path)
+      return response
+        .status(400)
+        .json({ error: 'INVALID_IMAGE', message: 'Nội dung file ảnh không hợp lệ.' })
+    }
+    const url = `/uploads/${request.file.filename}`
+    const column = imageKind === 'avatar' ? 'avatar_url' : 'cover_url'
+    const previous = await database.get<Record<string, unknown>>(
+      `SELECT ${column} AS url FROM users WHERE id=?`,
+      [auth.id],
+    )
+    if (imageKind === 'avatar') {
+      await database.run("UPDATE users SET avatar_url=?,avatar_source='CUSTOM' WHERE id=?", [
+        url,
+        auth.id,
+      ])
+    } else {
+      await database.run('UPDATE users SET cover_url=? WHERE id=?', [url, auth.id])
+    }
+    removeUploadedFile(previous?.url)
+    await auditProfileImage(auth.id, 'USER_PROFILE_IMAGE_UPDATE', imageKind, { url })
+    return response.status(201).json({ data: { url } })
+  }
   app.disable('x-powered-by')
   app.use((_request, response, next) => {
     response.setHeader('X-Content-Type-Options', 'nosniff')
@@ -266,6 +407,22 @@ export function createApp(database: AppDatabase) {
     }
     return { ...(from ? { from } : {}), ...(to ? { to } : {}) }
   }
+  // Danh tính người gửi luôn lấy từ token, không tin tên/phòng ban do client gửi lên.
+  const currentUserProfile = async (
+    request: express.Request,
+    response: express.Response,
+  ): Promise<{ id: string; fullName: string; department: string } | null> => {
+    const userId = getAuth(request).id
+    const user = await database.get<{ full_name: string; department: string }>(
+      'SELECT full_name,department FROM users WHERE id=?',
+      [userId],
+    )
+    if (!user) {
+      response.status(401).json({ error: 'UNAUTHORIZED' })
+      return null
+    }
+    return { id: userId, fullName: user.full_name, department: user.department }
+  }
   const checkinRegistration = async (
     rawCode: string,
     actorId: string,
@@ -273,14 +430,14 @@ export function createApp(database: AppDatabase) {
   ) => {
     const code = normalizeTicketCode(rawCode)
     const registration = await database.get<CheckinRow>(
-      `SELECT r.id,r.event_id,r.user_id,r.status,r.registered_at,r.checked_in_at,
+      `SELECT r.id,r.event_id,r.user_id,r.status,r.registered_at,r.checked_in_at,r.short_code,
               u.employee_id,u.full_name,u.department,
               e.title AS event_title,e.start_at AS event_start_at,e.end_at AS event_end_at,
               e.location AS event_location
          FROM registrations r
          JOIN users u ON u.id=r.user_id
          JOIN events e ON e.id=r.event_id
-        WHERE r.id=? OR UPPER(SUBSTR(r.id,1,12))=UPPER(?)
+        WHERE r.id=? OR UPPER(r.short_code)=UPPER(?)
         LIMIT 1`,
       [code, code],
     )
@@ -291,6 +448,7 @@ export function createApp(database: AppDatabase) {
       })
     const details = {
       id: registration.id,
+      shortCode: registration.short_code,
       status: registration.status,
       checkedInAt: registration.checked_in_at,
       attendee: {
@@ -350,7 +508,7 @@ export function createApp(database: AppDatabase) {
   )
   app.get('/api/health/ready', async (_request, response) => {
     const state = await database.readiness()
-    const ready = state.database === 'ok' && state.schemaVersion >= 4
+    const ready = state.database === 'ok' && state.schemaVersion >= 13
     return response.status(ready ? 200 : 503).json({
       status: ready ? 'ready' : 'not_ready',
       database: state.database,
@@ -378,6 +536,60 @@ export function createApp(database: AppDatabase) {
         data: {
           url: `/uploads/${request.file.filename}`,
           filename: request.file.filename,
+          size: request.file.size,
+          mimeType: request.file.mimetype,
+        },
+      })
+    },
+  )
+  app.post('/api/me/avatar', requireAuth, upload.single('image'), (request, response) =>
+    saveProfileImage(request, response, 'avatar'),
+  )
+  app.post('/api/me/cover', requireAuth, upload.single('image'), (request, response) =>
+    saveProfileImage(request, response, 'cover'),
+  )
+  app.delete('/api/me/avatar', requireAuth, async (request, response) => {
+    const auth = getAuth(request)
+    const previous = await database.get<Record<string, unknown>>(
+      'SELECT avatar_url AS url FROM users WHERE id=?',
+      [auth.id],
+    )
+    await database.run("UPDATE users SET avatar_url=NULL,avatar_source='MLG' WHERE id=?", [auth.id])
+    removeUploadedFile(previous?.url)
+    await auditProfileImage(auth.id, 'USER_PROFILE_IMAGE_DELETE', 'avatar', {})
+    return response.status(204).send()
+  })
+  app.delete('/api/me/cover', requireAuth, async (request, response) => {
+    const auth = getAuth(request)
+    const previous = await database.get<Record<string, unknown>>(
+      'SELECT cover_url AS url FROM users WHERE id=?',
+      [auth.id],
+    )
+    await database.run('UPDATE users SET cover_url=NULL WHERE id=?', [auth.id])
+    removeUploadedFile(previous?.url)
+    await auditProfileImage(auth.id, 'USER_PROFILE_IMAGE_DELETE', 'cover', {})
+    return response.status(204).send()
+  })
+  app.post(
+    '/api/community/uploads',
+    requireAuth,
+    communityUpload.single('media'),
+    (request, response) => {
+      if (!request.file)
+        return response.status(400).json({
+          error: 'INVALID_MEDIA',
+          message: 'Chỉ chấp nhận ảnh JPEG/PNG/WebP hoặc video MP4/WebM/MOV tối đa 25 MB.',
+        })
+      if (!isValidCommunityMedia(request.file.path, request.file.mimetype)) {
+        unlinkSync(request.file.path)
+        return response
+          .status(400)
+          .json({ error: 'INVALID_MEDIA', message: 'Nội dung file ảnh/video không hợp lệ.' })
+      }
+      return response.status(201).json({
+        data: {
+          url: `/uploads/${request.file.filename}`,
+          mediaType: request.file.mimetype.startsWith('video/') ? 'VIDEO' : 'IMAGE',
           size: request.file.size,
           mimeType: request.file.mimetype,
         },
@@ -432,6 +644,7 @@ export function createApp(database: AppDatabase) {
         .json({ error: 'USER_NOT_FOUND', message: 'Không tìm thấy mã nhân viên.' })
     return response.json(await issueSession(user, response))
   })
+  registerInternalAuthRoutes(app, database, issueSession)
   app.post('/api/auth/refresh', async (request, response) => {
     const rawToken = parseCookies(request)[REFRESH_COOKIE_NAME]
     if (!rawToken) return response.status(401).json({ error: 'REFRESH_REQUIRED' })
@@ -450,6 +663,16 @@ export function createApp(database: AppDatabase) {
       tokenHash,
     ])
     return response.json(await issueSession(session, response))
+  })
+  app.get('/api/auth/me', requireAuth, async (request, response) => {
+    const user = await database.get<Record<string, unknown>>('SELECT * FROM users WHERE id=?', [
+      getAuth(request).id,
+    ])
+    if (!user)
+      return response
+        .status(401)
+        .json({ error: 'INVALID_TOKEN', message: 'Phiên đăng nhập không hợp lệ hoặc đã hết hạn.' })
+    return response.json({ user: mapAuthUser(user) })
   })
   app.post('/api/auth/logout', async (request, response) => {
     const rawToken = parseCookies(request)[REFRESH_COOKIE_NAME]
@@ -470,9 +693,10 @@ export function createApp(database: AppDatabase) {
     const userId = getAuth(request).id
     const joinedClubIds: string[] = []
     await database.transaction(async (transaction) => {
+      // Boolean thuần: SQLite adapter tự chuyển thành 1, PostgreSQL nhận đúng kiểu BOOLEAN.
       await transaction.run(
-        'UPDATE users SET completed_onboarding=1,onboarding_data=? WHERE id=?',
-        [JSON.stringify(parsed.data), userId],
+        'UPDATE users SET completed_onboarding=?,onboarding_data=? WHERE id=?',
+        [true, JSON.stringify(parsed.data), userId],
       )
       for (const rawId of [...new Set(parsed.data.communitySuggestions)]) {
         const clubId = CLUB_ID_ALIASES[rawId] ?? rawId
@@ -576,19 +800,45 @@ export function createApp(database: AppDatabase) {
     return response.json(await issueSession(record, response))
   })
   app.get('/api/events', requireAuth, async (_request, response) =>
-    response.json({ data: await database.all('SELECT * FROM events ORDER BY start_at ASC') }),
+    response.json({
+      data: await database.all("SELECT * FROM events WHERE status<>'DRAFT' ORDER BY start_at ASC"),
+    }),
+  )
+  app.get(
+    '/api/admin/events',
+    requireAuth,
+    requireRole('HR', 'ADMIN'),
+    async (_request, response) =>
+      response.json({ data: await database.all('SELECT * FROM events ORDER BY start_at ASC') }),
+  )
+  app.get(
+    '/api/admin/events/:id',
+    requireAuth,
+    requireRole('HR', 'ADMIN'),
+    async (request, response) => {
+      const item = await database.get('SELECT * FROM events WHERE id = ?', [
+        String(request.params.id),
+      ])
+      return item
+        ? response.json({ data: item })
+        : response.status(404).json({ error: 'NOT_FOUND' })
+    },
   )
   app.get('/api/events/:id', requireAuth, async (request, response) => {
     const eventId = String(request.params.id)
-    const item = await database.get('SELECT * FROM events WHERE id = ?', [eventId])
+    const item = await database.get("SELECT * FROM events WHERE id = ? AND status<>'DRAFT'", [
+      eventId,
+    ])
     return item ? response.json({ data: item }) : response.status(404).json({ error: 'NOT_FOUND' })
   })
   app.post('/api/events', requireAuth, requireRole('HR', 'ADMIN'), async (request, response) => {
     const parsed = eventInput.safeParse(request.body)
     if (!parsed.success)
-      return response
-        .status(400)
-        .json({ error: 'VALIDATION_ERROR', issues: parsed.error.flatten() })
+      return response.status(400).json({
+        error: 'VALIDATION_ERROR',
+        message: 'Thông tin sự kiện không hợp lệ: tên tối thiểu 5 ký tự, mô tả tối thiểu 10 ký tự.',
+        issues: parsed.error.flatten(),
+      })
     if (new Date(parsed.data.endAt) <= new Date(parsed.data.startAt))
       return response.status(400).json({
         error: 'INVALID_DATE_RANGE',
@@ -618,36 +868,100 @@ export function createApp(database: AppDatabase) {
       .status(201)
       .json({ data: await database.get('SELECT * FROM events WHERE id = ?', [id]) })
   })
+  app.patch(
+    '/api/events/:id',
+    requireAuth,
+    requireRole('HR', 'ADMIN'),
+    async (request, response) => {
+      const parsed = eventUpdateInput.safeParse(request.body)
+      if (!parsed.success)
+        return response
+          .status(400)
+          .json({ error: 'VALIDATION_ERROR', issues: parsed.error.flatten() })
+      const eventId = String(request.params.id)
+      const existing = await database.get<Record<string, unknown>>(
+        'SELECT * FROM events WHERE id=?',
+        [eventId],
+      )
+      if (!existing) return response.status(404).json({ error: 'NOT_FOUND' })
+      const d = parsed.data
+      const nextStart = String(d.startAt ?? existing.start_at)
+      const nextEnd = String(d.endAt ?? existing.end_at)
+      if (new Date(nextEnd) <= new Date(nextStart))
+        return response.status(400).json({
+          error: 'INVALID_DATE_RANGE',
+          message: 'Thời gian kết thúc phải sau thời gian bắt đầu.',
+        })
+      const columns: Array<[string, unknown]> = []
+      if (d.title !== undefined) columns.push(['title', d.title])
+      if (d.category !== undefined) columns.push(['category', d.category])
+      if (d.startAt !== undefined) columns.push(['start_at', d.startAt])
+      if (d.endAt !== undefined) columns.push(['end_at', d.endAt])
+      if (d.location !== undefined) columns.push(['location', d.location])
+      if (d.capacity !== undefined) columns.push(['capacity', d.capacity])
+      if (d.description !== undefined) columns.push(['description', d.description])
+      if (d.status !== undefined) columns.push(['status', d.status])
+      if (columns.length > 0) {
+        await database.run(
+          `UPDATE events SET ${columns.map(([column]) => `${column}=?`).join(',')} WHERE id=?`,
+          [...columns.map(([, value]) => value), eventId],
+        )
+      }
+      return response.json({
+        data: await database.get('SELECT * FROM events WHERE id=?', [eventId]),
+      })
+    },
+  )
   app.post('/api/events/:id/register', requireAuth, async (request, response) => {
     const eventId = String(request.params.id)
     const userId = getAuth(request).id
-    const event = await database.get<{ capacity: number; registered_count: number }>(
-      'SELECT * FROM events WHERE id = ? AND status = ?',
-      [eventId, 'PUBLISHED'],
-    )
+    const event = await database.get<{
+      capacity: number
+      registered_count: number
+      start_at: string
+      end_at: string
+    }>('SELECT * FROM events WHERE id = ? AND status = ?', [eventId, 'PUBLISHED'])
     if (!event) return response.status(404).json({ error: 'NOT_FOUND' })
+    const now = Date.now()
+    if (now >= new Date(event.end_at).getTime())
+      return response.status(409).json({
+        error: 'EVENT_ENDED',
+        message: 'Sự kiện đã kết thúc nên không thể đăng ký.',
+      })
+    if (now >= new Date(event.start_at).getTime())
+      return response.status(409).json({
+        error: 'REGISTRATION_CLOSED',
+        message: 'Sự kiện đã bắt đầu nên đã đóng đăng ký.',
+      })
     if (event.registered_count >= event.capacity)
       return response.status(409).json({ error: 'EVENT_FULL' })
 
-    const existing = await database.get<{ id: string; status: string }>(
-      'SELECT id,status FROM registrations WHERE event_id=? AND user_id=?',
+    const existing = await database.get<{ id: string; status: string; short_code: string | null }>(
+      'SELECT id,status,short_code FROM registrations WHERE event_id=? AND user_id=?',
       [eventId, userId],
     )
-    if (existing?.status === 'REGISTERED')
+    if (existing?.status === 'CHECKED_IN')
+      return response.status(409).json({
+        error: 'ALREADY_CHECKED_IN',
+        message: 'Bạn đã check-in sự kiện này nên không thể đăng ký lại.',
+      })
+    // Chỉ cho tái đăng ký khi lượt cũ đã hủy; mọi trạng thái khác coi như đã đăng ký.
+    if (existing && existing.status !== 'CANCELLED')
       return response.status(409).json({ error: 'ALREADY_REGISTERED' })
 
     const id = existing?.id ?? `registration-${randomUUID()}`
+    // Giữ nguyên mã vé cũ khi đăng ký lại để vé/QR đã phát hành vẫn dùng được.
+    const shortCode = existing?.short_code ?? (await generateRegistrationShortCode(database))
     await database.transaction(async (transaction) => {
       if (existing) {
-        await transaction.run('UPDATE registrations SET status=?,registered_at=? WHERE id=?', [
-          'REGISTERED',
-          new Date().toISOString(),
-          id,
-        ])
+        await transaction.run(
+          'UPDATE registrations SET status=?,registered_at=?,short_code=?,checked_in_at=NULL,checked_in_by=NULL WHERE id=?',
+          ['REGISTERED', new Date().toISOString(), shortCode, id],
+        )
       } else {
         await transaction.run(
-          'INSERT INTO registrations (id,event_id,user_id,status,registered_at) VALUES (?,?,?,?,?)',
-          [id, eventId, userId, 'REGISTERED', new Date().toISOString()],
+          'INSERT INTO registrations (id,event_id,user_id,status,registered_at,short_code) VALUES (?,?,?,?,?,?)',
+          [id, eventId, userId, 'REGISTERED', new Date().toISOString(), shortCode],
         )
       }
       await transaction.run(
@@ -655,7 +969,7 @@ export function createApp(database: AppDatabase) {
         [eventId],
       )
     })
-    return response.status(201).json({ data: { id, status: 'REGISTERED' } })
+    return response.status(201).json({ data: { id, shortCode, status: 'REGISTERED' } })
   })
   app.get('/api/registrations/me', requireAuth, async (request, response) => {
     const data = await database.all(
@@ -668,13 +982,30 @@ export function createApp(database: AppDatabase) {
   })
   app.delete('/api/registrations/:id', requireAuth, async (request, response) => {
     const registrationId = String(request.params.id)
-    const record = await database.get<{ event_id: string; status: string }>(
-      'SELECT * FROM registrations WHERE id = ? AND user_id = ?',
+    const record = await database.get<{
+      event_id: string
+      status: string
+      checked_in_at: string | null
+      event_start_at: string
+    }>(
+      `SELECT r.*, e.start_at AS event_start_at
+         FROM registrations r JOIN events e ON e.id = r.event_id
+        WHERE r.id = ? AND r.user_id = ?`,
       [registrationId, getAuth(request).id],
     )
     if (!record) return response.status(404).json({ error: 'NOT_FOUND' })
+    if (record.status === 'CHECKED_IN' || record.checked_in_at)
+      return response.status(409).json({
+        error: 'ALREADY_CHECKED_IN',
+        message: 'Vé đã check-in nên không thể hủy đăng ký.',
+      })
     if (record.status === 'CANCELLED')
       return response.status(409).json({ error: 'ALREADY_CANCELLED' })
+    if (Date.now() >= new Date(record.event_start_at).getTime())
+      return response.status(409).json({
+        error: 'EVENT_STARTED',
+        message: 'Sự kiện đã bắt đầu hoặc kết thúc nên không thể hủy đăng ký.',
+      })
     await database.transaction(async (transaction) => {
       await transaction.run('UPDATE registrations SET status = ? WHERE id = ?', [
         'CANCELLED',
@@ -779,6 +1110,81 @@ export function createApp(database: AppDatabase) {
     )
     return response.json({ data })
   })
+  app.patch(
+    '/api/admin/clubs/:id/leader',
+    requireAuth,
+    requireRole('ADMIN'),
+    async (request, response) => {
+      const parsed = z
+        .object({ userId: z.string().trim().min(1).nullable() })
+        .safeParse(request.body)
+      if (!parsed.success) return response.status(400).json({ error: 'VALIDATION_ERROR' })
+      const clubId = String(request.params.id)
+      const club = await database.get<{
+        id: string
+        leader_name: string
+        leader_user_id: string | null
+      }>('SELECT id,leader_name,leader_user_id FROM clubs WHERE id=?', [clubId])
+      if (!club) return response.status(404).json({ error: 'CLUB_NOT_FOUND' })
+      const actor = getAuth(request)
+      let leaderName = 'Chưa phân công'
+      if (parsed.data.userId) {
+        const user = await database.get<{ id: string; full_name: string; roles: string }>(
+          'SELECT id,full_name,roles FROM users WHERE id=?',
+          [parsed.data.userId],
+        )
+        if (!user) return response.status(404).json({ error: 'USER_NOT_FOUND' })
+        const roles = JSON.parse(user.roles) as string[]
+        if (!roles.includes('CLUB_LEADER'))
+          await database.run('UPDATE users SET roles=? WHERE id=?', [
+            JSON.stringify([...roles, 'CLUB_LEADER']),
+            user.id,
+          ])
+        leaderName = user.full_name
+      }
+      await database.run('UPDATE clubs SET leader_user_id=?,leader_name=? WHERE id=?', [
+        parsed.data.userId,
+        leaderName,
+        clubId,
+      ])
+      // Thu hồi CLUB_LEADER của trưởng cũ khi họ không còn phụ trách CLB nào khác.
+      if (club.leader_user_id && club.leader_user_id !== parsed.data.userId) {
+        const stillLeads = await database.get(
+          'SELECT 1 AS found FROM clubs WHERE leader_user_id=? AND id<>? LIMIT 1',
+          [club.leader_user_id, clubId],
+        )
+        if (!stillLeads) {
+          const previousLeader = await database.get<{ roles: string }>(
+            'SELECT roles FROM users WHERE id=?',
+            [club.leader_user_id],
+          )
+          if (previousLeader) {
+            const previousLeaderRoles = JSON.parse(previousLeader.roles) as string[]
+            if (previousLeaderRoles.includes('CLUB_LEADER'))
+              await database.run('UPDATE users SET roles=? WHERE id=?', [
+                JSON.stringify(previousLeaderRoles.filter((role) => role !== 'CLUB_LEADER')),
+                club.leader_user_id,
+              ])
+          }
+        }
+      }
+      await database.run(
+        'INSERT INTO audit_logs (id,actor_id,action,entity_type,entity_id,detail,created_at) VALUES (?,?,?,?,?,?,?)',
+        [
+          `audit-${randomUUID()}`,
+          actor.id,
+          'CLUB_ASSIGN_LEADER',
+          'club',
+          clubId,
+          JSON.stringify({ leaderUserId: parsed.data.userId, leaderName }),
+          new Date().toISOString(),
+        ],
+      )
+      return response.json({
+        data: { id: clubId, leaderUserId: parsed.data.userId, leaderName },
+      })
+    },
+  )
   app.post('/api/clubs/:id/membership', requireAuth, async (request, response) => {
     const clubId = String(request.params.id)
     const userId = getAuth(request).id
@@ -817,10 +1223,16 @@ export function createApp(database: AppDatabase) {
         purpose: z.string().min(10),
         activities: z.string().min(10),
         expectedMembers: z.number().int().min(5),
-        proposerName: z.string().min(2),
       })
       .safeParse(request.body)
-    if (!parsed.success) return response.status(400).json({ error: 'VALIDATION_ERROR' })
+    if (!parsed.success)
+      return response.status(400).json({
+        error: 'VALIDATION_ERROR',
+        message:
+          'Thông tin đề xuất không hợp lệ: tên tối thiểu 3 ký tự, mục tiêu/hoạt động tối thiểu 10 ký tự, tối thiểu 5 thành viên.',
+      })
+    const actor = await currentUserProfile(request, response)
+    if (!actor) return
     const id = `approval-${randomUUID()}`
     await database.run(
       'INSERT INTO approvals (id,type,title,requester,detail,status,created_at) VALUES (?,?,?,?,?,?,?)',
@@ -828,7 +1240,7 @@ export function createApp(database: AppDatabase) {
         id,
         'CLUB',
         parsed.data.name,
-        parsed.data.proposerName,
+        actor.fullName,
         `${parsed.data.expectedMembers} thành viên · ${parsed.data.purpose} · ${parsed.data.activities}`,
         'PENDING',
         new Date().toISOString(),
@@ -859,22 +1271,30 @@ export function createApp(database: AppDatabase) {
   app.post('/api/community/posts', requireAuth, async (request, response) => {
     const parsed = z
       .object({
-        authorName: z.string().min(2),
-        authorDepartment: z.string().min(2),
         content: z.string().min(1).max(2000),
+        mediaUrl: z
+          .string()
+          .max(500)
+          .regex(/^\/uploads\/[A-Za-z0-9._-]+$/, 'Đường dẫn media không hợp lệ.')
+          .optional(),
       })
       .safeParse(request.body)
     if (!parsed.success) return response.status(400).json({ error: 'VALIDATION_ERROR' })
+    const actor = await currentUserProfile(request, response)
+    if (!actor) return
     const id = `post-${randomUUID()}`
     await database.run(
-      'INSERT INTO community_posts (id,kind,author_name,author_department,title,content,created_at) VALUES (?,?,?,?,?,?,?)',
+      `INSERT INTO community_posts
+       (id,kind,author_name,author_department,title,content,image_url,created_at)
+       VALUES (?,?,?,?,?,?,?,?)`,
       [
         id,
         'STORY',
-        parsed.data.authorName,
-        parsed.data.authorDepartment,
+        actor.fullName,
+        actor.department,
         'Chia sẻ từ đồng nghiệp',
         parsed.data.content,
+        parsed.data.mediaUrl ?? null,
         new Date().toISOString(),
       ],
     )
@@ -900,17 +1320,17 @@ export function createApp(database: AppDatabase) {
     return response.json({ data: { liked: !existing } })
   })
   app.post('/api/community/posts/:id/comments', requireAuth, async (request, response) => {
-    const parsed = z
-      .object({ authorName: z.string().min(2), content: z.string().min(1).max(1000) })
-      .safeParse(request.body)
+    const parsed = z.object({ content: z.string().min(1).max(1000) }).safeParse(request.body)
     if (!parsed.success) return response.status(400).json({ error: 'VALIDATION_ERROR' })
+    const actor = await currentUserProfile(request, response)
+    if (!actor) return
     const id = `comment-${randomUUID()}`
     await database.run(
       'INSERT INTO community_comments (id,post_id,author_name,content,created_at) VALUES (?,?,?,?,?)',
       [
         id,
         String(request.params.id),
-        parsed.data.authorName,
+        actor.fullName,
         parsed.data.content,
         new Date().toISOString(),
       ],
@@ -937,40 +1357,61 @@ export function createApp(database: AppDatabase) {
     await database.run('UPDATE notifications SET is_read=1 WHERE user_id=?', [getAuth(request).id])
     return response.status(204).send()
   })
-  app.get('/api/appreciations/:employeeId', requireAuth, async (request, response) =>
-    response.json({
+  app.get('/api/appreciations/:employeeId', requireAuth, async (request, response) => {
+    const auth = getAuth(request)
+    if (String(request.params.employeeId).toUpperCase() !== auth.employeeId.toUpperCase())
+      return response.status(403).json({
+        error: 'FORBIDDEN',
+        message: 'Bạn chỉ xem được lời cảm ơn của chính mình.',
+      })
+    return response.json({
       data: await database.all(
         'SELECT * FROM appreciations WHERE to_employee_id=? ORDER BY created_at DESC',
-        [String(request.params.employeeId)],
+        [auth.employeeId],
       ),
-    }),
-  )
+    })
+  })
   app.post('/api/appreciations', requireAuth, async (request, response) => {
     const parsed = z
       .object({
-        fromName: z.string().min(2),
         toEmployeeId: z.string().min(2),
-        toName: z.string().min(2),
         message: z.string().min(3),
         value: z.string().min(2),
       })
       .safeParse(request.body)
     if (!parsed.success) return response.status(400).json({ error: 'VALIDATION_ERROR' })
+    const actor = await currentUserProfile(request, response)
+    if (!actor) return
+    const recipient = await database.get<{ employee_id: string; full_name: string }>(
+      'SELECT employee_id,full_name FROM users WHERE employee_id=?',
+      [parsed.data.toEmployeeId.trim().toUpperCase()],
+    )
+    if (!recipient) return response.status(404).json({ error: 'RECIPIENT_NOT_FOUND' })
     const id = `thanks-${randomUUID()}`,
       createdAt = new Date().toISOString()
     await database.run(
       'INSERT INTO appreciations (id,from_name,to_employee_id,to_name,message,value,created_at) VALUES (?,?,?,?,?,?,?)',
       [
         id,
-        parsed.data.fromName,
-        parsed.data.toEmployeeId,
-        parsed.data.toName,
+        actor.fullName,
+        recipient.employee_id,
+        recipient.full_name,
         parsed.data.message,
         parsed.data.value,
         createdAt,
       ],
     )
-    return response.status(201).json({ data: { id, ...parsed.data, createdAt } })
+    return response.status(201).json({
+      data: {
+        id,
+        fromName: actor.fullName,
+        toEmployeeId: recipient.employee_id,
+        toName: recipient.full_name,
+        message: parsed.data.message,
+        value: parsed.data.value,
+        createdAt,
+      },
+    })
   })
   app.get(
     '/api/admin/approvals',
@@ -1060,26 +1501,116 @@ export function createApp(database: AppDatabase) {
   app.get('/api/admin/users', requireAuth, requireRole('HR', 'ADMIN'), async (_request, response) =>
     response.json({
       data: await database.all(
-        'SELECT id,employee_id,full_name,email,department,job_title,site,roles,completed_onboarding FROM users ORDER BY full_name',
+        'SELECT id,employee_id,full_name,email,department,company,job_title,site,roles,completed_onboarding FROM users ORDER BY full_name',
       ),
     }),
   )
   app.patch(
     '/api/admin/users/:id/roles',
     requireAuth,
-    requireRole('HR', 'ADMIN'),
+    requireRole('ADMIN'),
     async (request, response) => {
       const parsed = z
-        .object({ roles: z.array(z.enum(['EMPLOYEE', 'CLUB_LEADER', 'HR', 'ADMIN'])).min(1) })
+        .object({
+          roles: z.array(z.enum(['EMPLOYEE', 'CLUB_LEADER', 'HR', 'ADMIN', 'MHC_MANAGER'])).min(1),
+        })
         .safeParse(request.body)
       if (!parsed.success) return response.status(400).json({ error: 'VALIDATION_ERROR' })
-      await database.run('UPDATE users SET roles=? WHERE id=?', [
-        JSON.stringify(parsed.data.roles),
-        String(request.params.id),
-      ])
-      return response.status(204).send()
+      const actor = getAuth(request)
+      const userId = String(request.params.id)
+      const target = await database.get<{ id: string; roles: string }>(
+        'SELECT id,roles FROM users WHERE id=?',
+        [userId],
+      )
+      if (!target) return response.status(404).json({ error: 'USER_NOT_FOUND' })
+      const previousRoles = JSON.parse(target.roles) as string[]
+      const roles: string[] = [...new Set(parsed.data.roles)]
+      const rolesChanged =
+        previousRoles.length !== roles.length || previousRoles.some((role) => !roles.includes(role))
+      const sensitiveRoleChanged =
+        previousRoles.includes('MHC_MANAGER') !== roles.includes('MHC_MANAGER')
+      if (target.id === actor.id && sensitiveRoleChanged)
+        return response.status(409).json({
+          error: 'CANNOT_CHANGE_OWN_SENSITIVE_ROLE',
+          message:
+            'Bạn không thể tự thay đổi quyền MHC_MANAGER của chính mình. Cần một ADMIN khác thực hiện.',
+        })
+      const revokesAdmin = previousRoles.includes('ADMIN') && !roles.includes('ADMIN')
+      if (revokesAdmin) {
+        if (target.id === actor.id)
+          return response.status(409).json({
+            error: 'CANNOT_REVOKE_OWN_ADMIN',
+            message: 'Bạn không thể tự thu hồi quyền ADMIN của chính mình.',
+          })
+        const admins = (await database.all<{ roles: string }>('SELECT roles FROM users')).filter(
+          (user) => (JSON.parse(user.roles) as string[]).includes('ADMIN'),
+        )
+        if (admins.length <= 1)
+          return response.status(409).json({
+            error: 'LAST_ADMIN',
+            message: 'Không thể thu hồi ADMIN cuối cùng của hệ thống.',
+          })
+      }
+      const privilegedRoles = ['ADMIN', 'HR', 'MHC_MANAGER', 'CLUB_LEADER']
+      const lostPrivilegedRole = previousRoles.some(
+        (role) => privilegedRoles.includes(role) && !roles.includes(role),
+      )
+      await database.transaction(async (transaction) => {
+        if (rolesChanged) {
+          // PATCH là nguồn quyết định cuối cùng: đặt override để env không cộng lại
+          // các role đã bị ADMIN thu hồi ở lần đăng nhập kế tiếp.
+          await transaction.run(
+            'UPDATE users SET roles=?,roles_override=?,env_roles=NULL WHERE id=?',
+            [JSON.stringify(roles), true, userId],
+          )
+        }
+        let revokedRefreshSessions = 0
+        if (lostPrivilegedRole) {
+          const revoked = await transaction.run(
+            'UPDATE refresh_sessions SET revoked_at=? WHERE user_id=? AND revoked_at IS NULL',
+            [new Date().toISOString(), userId],
+          )
+          revokedRefreshSessions = revoked.changes
+        }
+        await transaction.run(
+          'INSERT INTO audit_logs (id,actor_id,action,entity_type,entity_id,detail,created_at) VALUES (?,?,?,?,?,?,?)',
+          [
+            `audit-${randomUUID()}`,
+            actor.id,
+            'USER_ROLES_UPDATE',
+            'user',
+            userId,
+            JSON.stringify({
+              before: previousRoles,
+              after: roles,
+              sensitiveRoleChanged,
+              ...(lostPrivilegedRole ? { revokedRefreshSessions } : {}),
+            }),
+            new Date().toISOString(),
+          ],
+        )
+      })
+      return response.json({ data: { id: userId, roles } })
     },
   )
+  app.get('/', (_request, response) => {
+    const appBaseUrl = (process.env.APP_BASE_URL ?? 'http://localhost:5180').replace(/\/+$/, '')
+    return response.json({
+      service: 'mylan-connect-api',
+      status: 'ok',
+      health: '/api/health',
+      ready: '/api/health/ready',
+      console: `${appBaseUrl}/admin/api`,
+      realApiTest: `${appBaseUrl}/real-api`,
+      ...(process.env.NODE_ENV !== 'production' ? { devConsole: `${appBaseUrl}/dev/api` } : {}),
+    })
+  })
+  registerMhcRoutes(app, database)
+  registerClubLeaderRoutes(app, database)
+  registerClubActivityStatsRoutes(app, database)
+  registerTournamentRoutes(app, database)
+  // Proxy thử MLG API thật chỉ dành cho công cụ ADMIN ngoài production.
+  if (process.env.NODE_ENV !== 'production') registerRealApiRoutes(app)
   app.use((_request, response) => response.status(404).json({ error: 'ROUTE_NOT_FOUND' }))
   app.use(
     (

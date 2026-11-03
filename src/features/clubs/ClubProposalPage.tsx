@@ -4,17 +4,20 @@ import { CheckCircle2, ChevronLeft, Lightbulb, Users } from 'lucide-react'
 import { Link } from 'react-router-dom'
 
 import { Button } from '@/components/ui/Button'
+import { useToast } from '@/components/ui/toast-context'
 import { useAuth } from '@/features/auth/AuthContext'
 import { useSubmitClubProposal } from '@/features/clubs/club-query'
 
 export function ClubProposalPage() {
   const { user } = useAuth()
+  const { toast } = useToast()
   const proposal = useSubmitClubProposal()
   const [submitted, setSubmitted] = useState(false)
   const [name, setName] = useState('')
   const [purpose, setPurpose] = useState('')
   const [activities, setActivities] = useState('')
   const [expectedMembers, setExpectedMembers] = useState('5')
+  const [error, setError] = useState('')
 
   if (!user) return null
 
@@ -58,15 +61,43 @@ export function ClubProposalPage() {
         className="space-y-5 rounded-xl border border-border bg-surface p-5 shadow-card sm:p-7"
         onSubmit={(event) => {
           event.preventDefault()
+          setError('')
+          if (name.trim().length < 3) {
+            setError('Tên câu lạc bộ phải có ít nhất 3 ký tự.')
+            return
+          }
+          if (purpose.trim().length < 10) {
+            setError('Mục tiêu và giá trị mang lại phải có ít nhất 10 ký tự.')
+            return
+          }
+          if (activities.trim().length < 10) {
+            setError('Hoạt động dự kiến phải có ít nhất 10 ký tự.')
+            return
+          }
+          const members = Number(expectedMembers)
+          if (!Number.isInteger(members) || members < 5 || members > 500) {
+            setError('Số thành viên quan tâm phải từ 5 đến 500.')
+            return
+          }
           proposal.mutate(
             {
               name: name.trim(),
               purpose: purpose.trim(),
               activities: activities.trim(),
-              expectedMembers: Number(expectedMembers),
+              expectedMembers: members,
               proposerName: user.fullName,
             },
-            { onSuccess: () => setSubmitted(true) },
+            {
+              onSuccess: () => setSubmitted(true),
+              onError: (caught) => {
+                const message =
+                  caught instanceof Error
+                    ? caught.message
+                    : 'Không thể gửi đề xuất. Vui lòng thử lại.'
+                setError(message)
+                toast(message, { variant: 'error' })
+              },
+            },
           )
         }}
       >
@@ -126,11 +157,18 @@ export function ClubProposalPage() {
         <div className="rounded-lg bg-background p-4 text-sm text-text-muted">
           <strong className="text-navy">Người đề xuất:</strong> {user.fullName} · {user.department}
         </div>
+        {error && (
+          <p role="alert" className="rounded-lg bg-error/5 p-3 text-sm font-semibold text-error">
+            {error}
+          </p>
+        )}
         <Button
           type="submit"
           fullWidth
           loading={proposal.isPending}
-          disabled={!name.trim() || !purpose.trim() || !activities.trim()}
+          disabled={
+            !name.trim() || !purpose.trim() || !activities.trim() || Number(expectedMembers) < 5
+          }
         >
           Gửi đề xuất đến Ban Văn hóa Doanh nghiệp
         </Button>

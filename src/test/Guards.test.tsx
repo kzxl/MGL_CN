@@ -1,13 +1,43 @@
-import { act, fireEvent, screen } from '@testing-library/react'
+import { fireEvent, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { AppRoutes } from '@/app/router'
 import { clearSession } from '@/features/auth/auth-storage'
+import type { AuthUser } from '@/features/auth/auth-types'
 import { renderWithProviders } from '@/test/utils'
+
+const LOGIN_USER: AuthUser = {
+  id: 'mlg-mlg00001',
+  employeeId: 'MLG00001',
+  fullName: 'Nguyễn Văn Test',
+  email: 'mlg00001@mylan.local',
+  department: 'IT',
+  jobTitle: 'Nhân viên',
+  site: 'MLG',
+  roles: ['EMPLOYEE'],
+  completedOnboarding: false,
+}
+
+function jsonResponse(status: number, body: unknown): Response {
+  return {
+    status,
+    ok: status >= 200 && status < 300,
+    json: () => Promise.resolve(body),
+    text: () => Promise.resolve(JSON.stringify(body)),
+  } as Response
+}
+
+function requestUrl(input: RequestInfo | URL): string {
+  if (typeof input === 'string') return input
+  return input instanceof URL ? input.href : input.url
+}
 
 afterEach(() => {
   vi.useRealTimers()
   clearSession()
+  localStorage.clear()
+  vi.unstubAllGlobals()
+  vi.stubEnv('VITE_DATA_SOURCE', 'mock')
 })
 
 describe('Route guards', () => {
@@ -62,27 +92,44 @@ describe('Route guards', () => {
     ).not.toBeInTheDocument()
   })
 
-  it('unauthenticated → login → giữ route dự định sau khi onboarding xong', async () => {
-    vi.useFakeTimers()
+  it('unauthenticated → login nội bộ → giữ route dự định sau khi onboarding xong', async () => {
+    vi.stubEnv('VITE_DATA_SOURCE', 'api')
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((input: RequestInfo | URL) => {
+        expect(requestUrl(input)).toContain('/api/auth/internal-login')
+        return Promise.resolve(
+          jsonResponse(200, { token: 'app-token', expiresIn: 900, user: LOGIN_USER }),
+        )
+      }),
+    )
+
     // Bắt đầu tại /events chưa đăng nhập
     renderWithProviders(<AppRoutes />, { route: '/events' })
 
-    // Đăng nhập SSO
-    fireEvent.click(screen.getByRole('button', { name: /Tài khoản Tập đoàn Mỹ Lan/ }))
-    await act(async () => {
-      vi.advanceTimersByTime(1000)
-      await Promise.resolve()
+    fireEvent.change(screen.getByLabelText('Mã nhân viên'), {
+      target: { value: 'MLG00001' },
     })
+    fireEvent.change(screen.getByLabelText('Mật khẩu'), {
+      target: { value: 'test-password' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Đăng nhập' }))
 
     // Chưa onboarding → onboarding, hoàn tất nhanh bằng nút bỏ qua
     expect(
-      screen.getByRole('heading', { level: 1, name: /Chào mừng bạn đến với Mỹ Lan Connect/ }),
+      await screen.findByRole('heading', {
+        level: 1,
+        name: /Chào mừng bạn đến với Mỹ Lan Connect/,
+      }),
     ).toBeInTheDocument()
+
+    // Sau bước xác thực thật, chuyển về mock để onboarding không gọi API.
+    vi.stubEnv('VITE_DATA_SOURCE', 'mock')
     fireEvent.click(screen.getByRole('button', { name: /Bỏ qua thiết lập/ }))
 
-    // Quay lại route dự định là /events — trang thật (h1 render đồng bộ, không phụ thuộc query)
+    // Quay lại route dự định là /events — trang thật (h1 render đồng bộ)
     expect(
-      screen.getByRole('heading', { level: 1, name: 'Khám phá sự kiện & hoạt động' }),
+      await screen.findByRole('heading', { level: 1, name: 'Khám phá sự kiện & hoạt động' }),
     ).toBeInTheDocument()
   })
 })

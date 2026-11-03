@@ -8,7 +8,7 @@
     "dev:api": "tsx watch server/index.ts",
     "start:api": "tsx server/index.ts",
     "build:api": "tsc -p tsconfig.server.build.json",
-    "start:api:prod": "node dist-server/index.js",
+    "start:api:prod": "node dist-server/start-production.js",
     "db:integrity": "node dist-server/database-maintenance.js integrity",
     "db:backup": "bash deploy/backup-postgres.sh",
     "db:restore": "bash deploy/restore-postgres.sh",
@@ -26,6 +26,11 @@
     "format:check": "prettier --check .",
     "test": "vitest",
     "test:run": "vitest run",
+    "test:e2e": "playwright test",
+    "test:e2e:headed": "playwright test --headed",
+    "test:e2e:ui": "playwright test --ui",
+    "test:e2e:report": "playwright show-report",
+    "e2e:install": "playwright install chromium",
     "verify": "npm run typecheck && npm run lint && npm run format:check && npm run test:run && npm run build"
   },
   "dependencies": {
@@ -50,6 +55,7 @@
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.64.1",
     "@tailwindcss/vite": "^4.3.3",
     "@testing-library/jest-dom": "^7.0.1",
     "@testing-library/react": "^16.3.3",

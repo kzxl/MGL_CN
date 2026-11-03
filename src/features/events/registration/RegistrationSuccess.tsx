@@ -88,7 +88,7 @@ export function RegistrationSuccess({
               Mã số tham dự
             </span>
             <span className="font-mono text-sm font-bold tracking-wider text-primary">
-              {registration.ticketId.slice(0, 12).toUpperCase()}
+              {registration.shortCode ?? registration.ticketId.slice(0, 12).toUpperCase()}
             </span>
           </div>
           <div className="flex flex-col">

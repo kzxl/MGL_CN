@@ -5,6 +5,8 @@ import { MemoryRouter } from 'react-router-dom'
 
 import { AuthProvider } from '@/features/auth/AuthProvider'
 import { clearSession, saveSession } from '@/features/auth/auth-storage'
+import type { UserRole } from '@/features/auth/auth-types'
+import { SessionCacheReset } from '@/features/auth/SessionCacheReset'
 import { createMockSession } from '@/features/auth/mock-auth-service'
 import { EventBookmarksProvider } from '@/features/events/EventBookmarksProvider'
 import { ToastProvider } from '@/components/ui/Toast'
@@ -18,7 +20,9 @@ export interface RenderWithProvidersOptions extends RenderOptions {
    * - true: đã đăng nhập, đã hoàn tất onboarding
    * - 'incomplete': đã đăng nhập, chưa hoàn tất onboarding
    */
-  authed?: boolean | 'incomplete' | 'admin'
+  authed?: boolean | 'incomplete' | 'admin' | 'mhc' | 'mhc-only' | 'superadmin' | 'club-leader'
+  /** Tổ hợp role tùy biến; được ưu tiên hơn `authed` khi seed phiên mock. */
+  roles?: UserRole[]
 }
 
 /**
@@ -29,11 +33,29 @@ export function renderWithProviders(
   ui: ReactElement,
   options?: RenderWithProvidersOptions,
 ): ReturnType<typeof render> {
-  const { route = '/', authed, ...renderOptions } = options ?? {}
+  const { route = '/', authed, roles, ...renderOptions } = options ?? {}
 
-  if (authed === 'admin') {
+  if (roles) {
+    const session = createMockSession(true)
+    saveSession({ ...session, user: { ...session.user, roles } })
+  } else if (authed === 'admin') {
     const session = createMockSession(true)
     saveSession({ ...session, user: { ...session.user, roles: ['EMPLOYEE', 'HR'] } })
+  } else if (authed === 'superadmin') {
+    const session = createMockSession(true)
+    saveSession({ ...session, user: { ...session.user, roles: ['EMPLOYEE', 'ADMIN'] } })
+  } else if (authed === 'mhc-only') {
+    const session = createMockSession(true)
+    saveSession({ ...session, user: { ...session.user, roles: ['EMPLOYEE', 'MHC_MANAGER'] } })
+  } else if (authed === 'club-leader') {
+    const session = createMockSession(true)
+    saveSession({ ...session, user: { ...session.user, roles: ['EMPLOYEE', 'CLUB_LEADER'] } })
+  } else if (authed === 'mhc') {
+    const session = createMockSession(true)
+    saveSession({
+      ...session,
+      user: { ...session.user, roles: ['EMPLOYEE', 'HR', 'MHC_MANAGER'] },
+    })
   } else if (authed === true) {
     saveSession(createMockSession(true))
   } else if (authed === 'incomplete') {
@@ -54,6 +76,7 @@ export function renderWithProviders(
       <QueryClientProvider client={queryClient}>
         <MemoryRouter initialEntries={[route]}>
           <AuthProvider>
+            <SessionCacheReset />
             <ToastProvider>
               <EventBookmarksProvider>{children}</EventBookmarksProvider>
             </ToastProvider>

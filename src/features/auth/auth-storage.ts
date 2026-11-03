@@ -1,9 +1,9 @@
-import type { AuthSession, OnboardingData, UserRole } from '@/features/auth/auth-types'
+import type { AuthSession, AuthUser, OnboardingData, UserRole } from '@/features/auth/auth-types'
 
 /** Key có version rõ ràng — đổi version nếu schema thay đổi. */
 export const AUTH_STORAGE_KEY = 'mylan-connect:auth:v1'
 
-const VALID_ROLES: readonly UserRole[] = ['EMPLOYEE', 'CLUB_LEADER', 'HR', 'ADMIN']
+const VALID_ROLES: readonly UserRole[] = ['EMPLOYEE', 'CLUB_LEADER', 'HR', 'ADMIN', 'MHC_MANAGER']
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null
@@ -13,12 +13,9 @@ function isUserRole(value: unknown): value is UserRole {
   return typeof value === 'string' && (VALID_ROLES as readonly string[]).includes(value)
 }
 
-/** Schema guard thủ công — không dùng any. Trả về false nếu thiếu/sai trường. */
-export function isAuthSession(value: unknown): value is AuthSession {
+/** Schema guard cho user — dùng chung cho session storage và đồng bộ /auth/me. */
+export function isAuthUser(value: unknown): value is AuthUser {
   if (!isRecord(value)) return false
-  const { user, authenticatedAt } = value
-  if (!isRecord(user)) return false
-  if (typeof authenticatedAt !== 'string') return false
 
   const requiredStrings = [
     'id',
@@ -30,14 +27,25 @@ export function isAuthSession(value: unknown): value is AuthSession {
     'site',
   ] as const
   for (const key of requiredStrings) {
-    if (typeof user[key] !== 'string') return false
+    if (typeof value[key] !== 'string') return false
   }
-  if (user.avatarUrl !== undefined && typeof user.avatarUrl !== 'string') return false
-  if (typeof user.completedOnboarding !== 'boolean') return false
-  if (!Array.isArray(user.roles) || !user.roles.every(isUserRole)) return false
+  if (value.avatarUrl !== undefined && typeof value.avatarUrl !== 'string') return false
+  if (value.coverUrl !== undefined && typeof value.coverUrl !== 'string') return false
+  if (typeof value.completedOnboarding !== 'boolean') return false
+  if (!Array.isArray(value.roles) || !value.roles.every(isUserRole)) return false
   // onboardingData optional (session cũ không có vẫn đọc được),
   // nhưng nếu tồn tại thì phải đúng schema.
-  if (user.onboardingData !== undefined && !isOnboardingData(user.onboardingData)) return false
+  if (value.onboardingData !== undefined && !isOnboardingData(value.onboardingData)) return false
+
+  return true
+}
+
+/** Schema guard thủ công — không dùng any. Trả về false nếu thiếu/sai trường. */
+export function isAuthSession(value: unknown): value is AuthSession {
+  if (!isRecord(value)) return false
+  const { user, authenticatedAt } = value
+  if (!isAuthUser(user)) return false
+  if (typeof authenticatedAt !== 'string') return false
 
   return true
 }

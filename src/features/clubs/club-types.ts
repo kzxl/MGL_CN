@@ -10,7 +10,10 @@ export interface ClubItem {
   meetingSchedule: string
   location: string
   leaderName: string
+  leaderUserId?: string | null
   isJoined: boolean
   tags: string[]
   imageUrl: string
+  /** CLB đủ điều kiện để hội viên MHC chọn làm CLB rèn luyện chính thức. */
+  mhcEligible: boolean
 }

@@ -8,7 +8,8 @@ export interface Appreciation {
   createdAt: string
 }
 
-export type NotificationCategory = 'APPRECIATION' | 'EVENT' | 'CLUB' | 'COMMUNITY' | 'SYSTEM'
+export type NotificationCategory =
+  'APPRECIATION' | 'EVENT' | 'CLUB' | 'COMMUNITY' | 'MHC' | 'SYSTEM'
 
 export interface EmployeeNotification {
   id: string

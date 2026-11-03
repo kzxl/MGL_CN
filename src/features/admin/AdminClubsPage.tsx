@@ -1,15 +1,55 @@
 import { Search, Users } from 'lucide-react'
 import { useState } from 'react'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import { Badge } from '@/components/ui/Badge'
 import { Card } from '@/components/ui/Card'
+import { Select } from '@/components/ui/Select'
+import { useToast } from '@/components/ui/toast-context'
+import { useAuth } from '@/features/auth/AuthContext'
 import { CLUB_CATEGORY_LABELS } from '@/features/clubs/mock-clubs-data'
-import { useClubs } from '@/features/clubs/club-query'
+import { clubKeys, useClubs } from '@/features/clubs/club-query'
+import { isApiMode } from '@/lib/api-client'
+import { getApiUsers, saveApiClubLeader } from './admin-api-service'
 
 export function AdminClubsPage() {
+  const { user } = useAuth()
+  const { toast } = useToast()
+  const queryClient = useQueryClient()
+  const isAdmin = user?.roles.includes('ADMIN') ?? false
   const [query, setQuery] = useState('')
+  const [savingClubId, setSavingClubId] = useState('')
   const clubsQuery = useClubs({ q: query, category: '', joinedOnly: false })
+  const usersQuery = useQuery({
+    queryKey: ['admin', 'users', 'club-leaders'],
+    queryFn: getApiUsers,
+    enabled: isApiMode() && isAdmin,
+  })
   const clubs = clubsQuery.data ?? []
+  const userOptions = [
+    { value: '', label: 'Chưa gắn tài khoản' },
+    ...(usersQuery.data ?? []).map((item) => ({
+      value: item.id,
+      label: `${item.full_name} · ${item.employee_id}`,
+    })),
+  ]
+
+  async function assignLeader(clubId: string, userId: string) {
+    setSavingClubId(clubId)
+    try {
+      await saveApiClubLeader(clubId, userId || null)
+      await queryClient.invalidateQueries({ queryKey: clubKeys.all })
+      toast('Đã cập nhật trưởng CLB. Người được gán cần đăng nhập lại.', {
+        variant: 'success',
+      })
+    } catch (caught) {
+      toast(caught instanceof Error ? caught.message : 'Không thể gán trưởng CLB.', {
+        variant: 'error',
+      })
+    } finally {
+      setSavingClubId('')
+    }
+  }
   return (
     <div className="space-y-5">
       <header className="flex flex-col justify-between gap-4 md:flex-row">
@@ -59,6 +99,16 @@ export function AdminClubsPage() {
                 <strong>Trưởng CLB:</strong> {club.leaderName}
               </span>
             </div>
+            {isAdmin && isApiMode() && (
+              <Select
+                label="Tài khoản trưởng CLB"
+                value={club.leaderUserId ?? ''}
+                options={userOptions}
+                disabled={savingClubId === club.id || usersQuery.isPending}
+                onChange={(event) => void assignLeader(club.id, event.target.value)}
+                className="mt-3"
+              />
+            )}
             <p className="mt-3 text-xs text-text-muted">
               {club.meetingSchedule} · {club.location}
             </p>

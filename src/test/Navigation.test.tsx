@@ -37,6 +37,13 @@ describe('Bottom navigation active state', () => {
     expect(within(nav).getByRole('link', { name: 'Khám phá' })).not.toHaveAttribute('aria-current')
   })
 
+  it('nhân viên thường thấy lối vào Thống kê CLB ở giao diện chính', async () => {
+    renderWithProviders(<AppRoutes />, { route: '/', authed: true })
+
+    const statsLink = await screen.findByRole('link', { name: 'Thống kê CLB' })
+    expect(statsLink).toHaveAttribute('href', '/club-stats')
+  })
+
   it('bottom nav có đúng 5 mục thiết kế mobile', () => {
     renderWithProviders(<AppRoutes />, { route: '/', authed: true })
 

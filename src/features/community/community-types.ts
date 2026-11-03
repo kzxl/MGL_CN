@@ -16,6 +16,7 @@ export interface CommunityPost {
   title: string
   content: string
   imageUrl?: string
+  mediaType?: 'IMAGE' | 'VIDEO'
   clubId?: string
   clubName?: string
   likeCount: number
@@ -28,4 +29,6 @@ export interface CreateCommunityPostInput {
   authorName: string
   authorDepartment: string
   content: string
+  mediaUrl?: string
+  mediaType?: 'IMAGE' | 'VIDEO'
 }

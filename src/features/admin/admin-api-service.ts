@@ -43,7 +43,21 @@ export async function getApiSettings(): Promise<AdminSettings> {
 export async function saveApiSettings(settings: AdminSettings): Promise<void> {
   await apiRequest('/admin/settings', { method: 'PUT', body: JSON.stringify(settings) })
 }
-export async function createApiEvent(input: {
+export interface ApiAdminEvent {
+  id: string
+  title: string
+  category: string
+  start_at: string
+  end_at: string
+  location: string
+  capacity: number
+  registered_count: number
+  description: string
+  status: 'DRAFT' | 'PUBLISHED'
+  created_by: string
+  created_at: string
+}
+export interface ApiEventInput {
   title: string
   category: string
   startAt: string
@@ -52,14 +66,38 @@ export async function createApiEvent(input: {
   capacity: number
   description: string
   status: 'DRAFT' | 'PUBLISHED'
-}): Promise<void> {
-  await apiRequest('/events', { method: 'POST', body: JSON.stringify(input) })
+}
+export async function getApiAdminEvents(): Promise<ApiAdminEvent[]> {
+  const response = await apiRequest<{ data: ApiAdminEvent[] }>('/admin/events')
+  return response.data
+}
+export async function getApiAdminEvent(id: string): Promise<ApiAdminEvent | undefined> {
+  const response = await apiRequest<{ data: ApiAdminEvent }>(`/admin/events/${id}`)
+  return response.data
+}
+export async function createApiEvent(input: ApiEventInput): Promise<ApiAdminEvent> {
+  const response = await apiRequest<{ data: ApiAdminEvent }>('/events', {
+    method: 'POST',
+    body: JSON.stringify(input),
+  })
+  return response.data
+}
+export async function updateApiEvent(
+  id: string,
+  input: Partial<ApiEventInput>,
+): Promise<ApiAdminEvent> {
+  const response = await apiRequest<{ data: ApiAdminEvent }>(`/events/${id}`, {
+    method: 'PATCH',
+    body: JSON.stringify(input),
+  })
+  return response.data
 }
 
 export interface ApiAdminUser {
   id: string
   employee_id: string
   full_name: string
+  email: string
   department: string
   roles: string
 }
@@ -69,4 +107,17 @@ export async function getApiUsers(): Promise<ApiAdminUser[]> {
 }
 export async function saveApiUserRoles(id: string, roles: string[]): Promise<void> {
   await apiRequest(`/admin/users/${id}/roles`, { method: 'PATCH', body: JSON.stringify({ roles }) })
+}
+
+export async function saveApiClubLeader(
+  clubId: string,
+  userId: string | null,
+): Promise<{ leaderName: string; leaderUserId: string | null }> {
+  const response = await apiRequest<{
+    data: { leaderName: string; leaderUserId: string | null }
+  }>(`/admin/clubs/${clubId}/leader`, {
+    method: 'PATCH',
+    body: JSON.stringify({ userId }),
+  })
+  return response.data
 }

@@ -21,9 +21,16 @@ describe('Clubs — khám phá và chi tiết', () => {
     expect(
       await screen.findByRole('heading', { level: 1, name: 'Câu lạc bộ & Hội nhóm đam mê' }),
     ).toBeInTheDocument()
-    const link = await screen.findByRole('link', { name: 'CLB Sách & Trà Mỹ Lan' })
+    const link = await screen.findByRole('link', {
+      name: 'Xem chi tiết CLB Sách & Trà Mỹ Lan',
+    })
     expect(link).toHaveAttribute('href', '/clubs/sach-tra')
     expect(screen.getByText('6 câu lạc bộ phù hợp')).toBeInTheDocument()
+
+    await userEvent.click(link)
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'CLB Sách & Trà Mỹ Lan' }),
+    ).toBeInTheDocument()
   })
 
   it('tìm kiếm và lọc danh mục hoạt động', async () => {
@@ -32,14 +39,20 @@ describe('Clubs — khám phá và chi tiết', () => {
 
     await userEvent.type(screen.getByRole('searchbox', { name: 'Tìm kiếm câu lạc bộ' }), 'cầu lông')
     expect(await screen.findByText('1 câu lạc bộ phù hợp')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'CLB Cầu lông Chiến Binh' })).toBeInTheDocument()
+    expect(
+      screen.getByRole('link', { name: 'Xem chi tiết CLB Cầu lông Chiến Binh' }),
+    ).toBeInTheDocument()
 
     await userEvent.clear(screen.getByRole('searchbox', { name: 'Tìm kiếm câu lạc bộ' }))
     await userEvent.click(screen.getByRole('button', { name: 'Thiện nguyện' }))
     expect(
-      await screen.findByRole('link', { name: 'Mỹ Lan Green Life & Thiện Nguyện' }),
+      await screen.findByRole('link', {
+        name: 'Xem chi tiết Mỹ Lan Green Life & Thiện Nguyện',
+      }),
     ).toBeInTheDocument()
-    expect(screen.queryByRole('link', { name: 'CLB Sách & Trà Mỹ Lan' })).not.toBeInTheDocument()
+    expect(
+      screen.queryByRole('link', { name: 'Xem chi tiết CLB Sách & Trà Mỹ Lan' }),
+    ).not.toBeInTheDocument()
   })
 
   it('direct route chi tiết render thông tin CLB và feed liên quan', async () => {

@@ -1,5 +1,9 @@
+import './env.js'
 import { createApp } from './app.js'
 import { PostgresDatabase } from './data-store.js'
+import { assertValidServerEnv } from './env.js'
+
+assertValidServerEnv()
 
 const port = Number(process.env.API_PORT ?? 8787)
 const database =

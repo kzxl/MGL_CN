@@ -1,6 +1,6 @@
 // @vitest-environment node
 import request from 'supertest'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { createApp } from './app.js'
 import { createDatabase } from './db.js'
 import { mkdtempSync, rmSync } from 'node:fs'
@@ -27,7 +27,7 @@ describe('Mỹ Lan Connect API', () => {
     const { app } = setup()
     const response = await request(app).get('/api/health/ready')
     expect(response.status).toBe(200)
-    expect(response.body).toMatchObject({ status: 'ready', database: 'ok', schemaVersion: 4 })
+    expect(response.body).toMatchObject({ status: 'ready', database: 'ok', schemaVersion: 13 })
   })
   it('yêu cầu token cho dữ liệu nội bộ', async () => {
     const { app } = setup()
@@ -114,6 +114,89 @@ describe('Mỹ Lan Connect API', () => {
     expect(approved.status).toBe(200)
     expect((approved.body as { data: { status: string } }).data.status).toBe('APPROVED')
   })
+  it('HR quản lý bản nháp và sửa sự kiện qua API quản trị', async () => {
+    const { app } = setup()
+    const hrToken = await login(app, 'ML-HR-001')
+    const employeeToken = await login(app, 'ML-2022-084')
+    const hrAuth = { Authorization: `Bearer ${hrToken}` }
+    const employeeAuth = { Authorization: `Bearer ${employeeToken}` }
+
+    const created = await request(app).post('/api/events').set(hrAuth).send({
+      title: 'Bản nháp sự kiện nội bộ 2026',
+      category: 'LEARNING',
+      startAt: '2026-12-10T08:00:00+07:00',
+      endAt: '2026-12-10T10:00:00+07:00',
+      location: 'Hội trường Sen Trắng',
+      capacity: 80,
+      description: 'Nội dung đang soạn cho sự kiện nội bộ.',
+      status: 'DRAFT',
+    })
+    expect(created.status).toBe(201)
+    const eventId = (created.body as { data: { id: string } }).data.id
+
+    const adminList = await request(app).get('/api/admin/events').set(hrAuth)
+    expect(adminList.status).toBe(200)
+    expect(
+      (adminList.body as { data: Array<{ id: string; status: string }> }).data.some(
+        (event) => event.id === eventId && event.status === 'DRAFT',
+      ),
+    ).toBe(true)
+
+    const publicList = await request(app).get('/api/events').set(employeeAuth)
+    expect(
+      (publicList.body as { data: Array<{ id: string }> }).data.some(
+        (event) => event.id === eventId,
+      ),
+    ).toBe(false)
+
+    expect((await request(app).get(`/api/events/${eventId}`).set(employeeAuth)).status).toBe(404)
+
+    const adminDetail = await request(app).get(`/api/admin/events/${eventId}`).set(hrAuth)
+    expect(adminDetail.status).toBe(200)
+    expect(adminDetail.body).toMatchObject({ data: { id: eventId, status: 'DRAFT' } })
+
+    expect((await request(app).get(`/api/admin/events/${eventId}`).set(employeeAuth)).status).toBe(
+      403,
+    )
+
+    const updated = await request(app)
+      .patch(`/api/events/${eventId}`)
+      .set(hrAuth)
+      .send({ title: 'Sự kiện nội bộ đã cập nhật', status: 'PUBLISHED' })
+    expect(updated.status).toBe(200)
+    expect(updated.body).toMatchObject({
+      data: { id: eventId, title: 'Sự kiện nội bộ đã cập nhật', status: 'PUBLISHED' },
+    })
+
+    const publishedDetail = await request(app).get(`/api/events/${eventId}`).set(employeeAuth)
+    expect(publishedDetail.status).toBe(200)
+    expect(publishedDetail.body).toMatchObject({ data: { id: eventId, status: 'PUBLISHED' } })
+
+    const publishedList = await request(app).get('/api/events').set(employeeAuth)
+    expect(
+      (publishedList.body as { data: Array<{ id: string }> }).data.some(
+        (event) => event.id === eventId,
+      ),
+    ).toBe(true)
+
+    const invalidDates = await request(app)
+      .patch(`/api/events/${eventId}`)
+      .set(hrAuth)
+      .send({ startAt: '2026-11-20T10:00:00+07:00', endAt: '2026-11-20T09:00:00+07:00' })
+    expect(invalidDates.status).toBe(400)
+    expect((invalidDates.body as { error: string }).error).toBe('INVALID_DATE_RANGE')
+
+    expect((await request(app).get('/api/admin/events').set(employeeAuth)).status).toBe(403)
+    expect(
+      (
+        await request(app)
+          .patch(`/api/events/${eventId}`)
+          .set(employeeAuth)
+          .send({ status: 'DRAFT' })
+      ).status,
+    ).toBe(403)
+  })
+
   it('không cho đăng ký sự kiện hai lần', async () => {
     const { app } = setup()
     const token = await login(app, 'ML-2022-084')
@@ -125,6 +208,73 @@ describe('Mỹ Lan Connect API', () => {
       .set('Authorization', `Bearer ${token}`)
     expect(first.status).toBe(201)
     expect(second.status).toBe(409)
+  })
+
+  it('chặn đăng ký sự kiện đã bắt đầu hoặc đã kết thúc', async () => {
+    const { app, database } = setup()
+    const hrToken = await login(app, 'ML-HR-001')
+    const employeeToken = await login(app, 'ML-2022-084')
+    const createEvent = async (payload: Record<string, unknown>) => {
+      const response = await request(app)
+        .post('/api/events')
+        .set('Authorization', `Bearer ${hrToken}`)
+        .send({
+          category: 'CULTURE',
+          location: 'Hội trường Sen Trắng',
+          capacity: 50,
+          description: 'Sự kiện dùng để kiểm thử cửa sổ đăng ký.',
+          status: 'PUBLISHED',
+          ...payload,
+        })
+      expect(response.status).toBe(201)
+      return (response.body as { data: { id: string } }).data.id
+    }
+
+    const endedId = await createEvent({
+      title: 'Sự kiện đã kết thúc',
+      startAt: '2020-01-01T08:00:00+07:00',
+      endAt: '2020-01-02T08:00:00+07:00',
+    })
+    const ended = await request(app)
+      .post(`/api/events/${endedId}/register`)
+      .set('Authorization', `Bearer ${employeeToken}`)
+    expect(ended.status).toBe(409)
+    expect((ended.body as { error: string }).error).toBe('EVENT_ENDED')
+
+    const startedId = await createEvent({
+      title: 'Sự kiện đang diễn ra',
+      startAt: '2020-01-01T08:00:00+07:00',
+      endAt: '2099-01-02T08:00:00+07:00',
+    })
+    const started = await request(app)
+      .post(`/api/events/${startedId}/register`)
+      .set('Authorization', `Bearer ${employeeToken}`)
+    expect(started.status).toBe(409)
+    expect((started.body as { error: string }).error).toBe('REGISTRATION_CLOSED')
+
+    await database.run(
+      'INSERT INTO registrations (id,event_id,user_id,status,registered_at,short_code) VALUES (?,?,?,?,?,?)',
+      [
+        'registration-started',
+        startedId,
+        'user-employee',
+        'REGISTERED',
+        '2026-10-01T08:00:00+07:00',
+        'ABCDEF123457',
+      ],
+    )
+    const cancelStarted = await request(app)
+      .delete('/api/registrations/registration-started')
+      .set('Authorization', `Bearer ${employeeToken}`)
+    expect(cancelStarted.status).toBe(409)
+    expect((cancelStarted.body as { error: string }).error).toBe('EVENT_STARTED')
+    expect(
+      (
+        await database.get<{ status: string }>('SELECT status FROM registrations WHERE id=?', [
+          'registration-started',
+        ])
+      )?.status,
+    ).toBe('REGISTERED')
   })
 
   it('cho đăng ký lại sau khi đã hủy', async () => {
@@ -168,26 +318,28 @@ describe('Mỹ Lan Connect API', () => {
   })
 
   it('đồng bộ CLB, cộng đồng, thông báo và lời cảm ơn', async () => {
-    const { app } = setup()
+    const { app, database } = setup()
     const token = await login(app, 'ML-2022-084')
     const auth = { Authorization: `Bearer ${token}` }
     const clubs = await request(app).get('/api/clubs').set(auth)
     expect(clubs.status).toBe(200)
-    expect((clubs.body as { data: unknown[] }).data).toHaveLength(2)
+    expect((clubs.body as { data: unknown[] }).data).toHaveLength(4)
     expect((await request(app).post('/api/clubs/sach-tra/membership').set(auth)).status).toBe(200)
 
     const created = await request(app).post('/api/community/posts').set(auth).send({
-      authorName: 'Nguyễn Minh Anh',
-      authorDepartment: 'Chuyển đổi số',
+      authorName: 'Kẻ Mạo Danh',
+      authorDepartment: 'Phòng Giả Mạo',
       content: 'Một ngày làm việc nhiều năng lượng.',
     })
     expect(created.status).toBe(201)
     const postId = (created.body as { data: { id: string } }).data.id
     await request(app).post(`/api/community/posts/${postId}/like`).set(auth)
-    await request(app)
+    const comment = await request(app)
       .post(`/api/community/posts/${postId}/comments`)
       .set(auth)
-      .send({ authorName: 'Minh Anh', content: 'Cảm ơn mọi người!' })
+      .send({ authorName: 'Minh Anh Giả', content: 'Cảm ơn mọi người!' })
+    expect(comment.status).toBe(201)
+    const commentId = (comment.body as { data: { id: string } }).data.id
     const posts = await request(app).get('/api/community/posts').set(auth)
     expect(
       (
@@ -195,20 +347,56 @@ describe('Mỹ Lan Connect API', () => {
       ).data.find((item) => item.id === postId),
     ).toMatchObject({ like_count: 1, comment_count: 1 })
 
+    const storedPost = await database.get<{ author_name: string; author_department: string }>(
+      'SELECT author_name,author_department FROM community_posts WHERE id=?',
+      [postId],
+    )
+    expect(storedPost).toMatchObject({
+      author_name: 'Nguyễn Minh Anh',
+      author_department: 'Ban Chuyển đổi số & Truyền thông nội bộ',
+    })
+    const storedComment = await database.get<{ author_name: string }>(
+      'SELECT author_name FROM community_comments WHERE id=?',
+      [commentId],
+    )
+    expect(storedComment?.author_name).toBe('Nguyễn Minh Anh')
+
+    const appreciation = await request(app).post('/api/appreciations').set(auth).send({
+      fromName: 'Minh Anh Giả',
+      toEmployeeId: 'ML-HR-001',
+      toName: 'Người Nhận Giả',
+      message: 'Cảm ơn vì đã hỗ trợ.',
+      value: 'Tận tâm',
+    })
+    expect(appreciation.status).toBe(201)
+    const appreciationId = (appreciation.body as { data: { id: string } }).data.id
+    const storedAppreciation = await database.get<{ from_name: string; to_name: string }>(
+      'SELECT from_name,to_name FROM appreciations WHERE id=?',
+      [appreciationId],
+    )
+    expect(storedAppreciation).toMatchObject({
+      from_name: 'Nguyễn Minh Anh',
+      to_name: 'Trần Thu Hà',
+    })
+
+    const proposal = await request(app).post('/api/clubs/proposals').set(auth).send({
+      name: 'CLB Kiểm Thử Mạo Danh',
+      purpose: 'Kiểm tra dữ liệu người đề xuất lấy từ tài khoản đăng nhập.',
+      activities: 'Sinh hoạt thử nghiệm hằng tuần cùng đồng nghiệp.',
+      expectedMembers: 10,
+      proposerName: 'Kẻ Mạo Danh',
+    })
+    expect(proposal.status).toBe(201)
+    const proposalId = (proposal.body as { data: { id: string } }).data.id
+    const storedProposal = await database.get<{ requester: string }>(
+      'SELECT requester FROM approvals WHERE id=?',
+      [proposalId],
+    )
+    expect(storedProposal?.requester).toBe('Nguyễn Minh Anh')
+
     const notifications = await request(app).get('/api/notifications').set(auth)
     expect((notifications.body as { data: unknown[] }).data.length).toBeGreaterThan(0)
     expect((await request(app).patch('/api/notifications/read-all').set(auth)).status).toBe(204)
-    expect(
-      (
-        await request(app).post('/api/appreciations').set(auth).send({
-          fromName: 'Minh Anh',
-          toEmployeeId: 'ML-2022-084',
-          toName: 'Nguyễn Minh Anh',
-          message: 'Cảm ơn vì đã hỗ trợ.',
-          value: 'Tận tâm',
-        })
-      ).status,
-    ).toBe(201)
   })
 
   it('HR đọc và lưu cài đặt quản trị qua API', async () => {
@@ -352,7 +540,7 @@ describe('Mỹ Lan Connect API', () => {
   })
 
   it('HR check-in vé qua mã QR và chặn quét trùng', async () => {
-    const { app } = setup()
+    const { app, database } = setup()
     const employeeToken = await login(app, 'ML-2022-084')
     const hrToken = await login(app, 'ML-HR-001')
     const registered = await request(app)
@@ -397,6 +585,52 @@ describe('Mỹ Lan Connect API', () => {
       )?.status,
     ).toBe('CHECKED_IN')
 
+    const cancelAfterCheckin = await request(app)
+      .delete(`/api/registrations/${registrationId}`)
+      .set('Authorization', `Bearer ${employeeToken}`)
+    expect(cancelAfterCheckin.status).toBe(409)
+    expect((cancelAfterCheckin.body as { error: string }).error).toBe('ALREADY_CHECKED_IN')
+    const afterCancelAttempt = await database.get<{ checked_in_at: string | null; status: string }>(
+      'SELECT checked_in_at,status FROM registrations WHERE id=?',
+      [registrationId],
+    )
+    expect(afterCancelAttempt?.status).toBe('CHECKED_IN')
+    expect(afterCancelAttempt?.checked_in_at).toBeTruthy()
+
+    const beforeRetry = await database.get<{ checked_in_at: string | null }>(
+      'SELECT checked_in_at FROM registrations WHERE id=?',
+      [registrationId],
+    )
+    const beforeCount = await database.get<{ registered_count: number }>(
+      'SELECT registered_count FROM events WHERE id=?',
+      ['api-cau-long-2026'],
+    )
+    const reregister = await request(app)
+      .post('/api/events/api-cau-long-2026/register')
+      .set('Authorization', `Bearer ${employeeToken}`)
+    expect(reregister.status).toBe(409)
+    expect((reregister.body as { error: string }).error).toBe('ALREADY_CHECKED_IN')
+
+    const afterRetryMine = await request(app)
+      .get('/api/registrations/me')
+      .set('Authorization', `Bearer ${employeeToken}`)
+    expect(
+      (afterRetryMine.body as { data: Array<{ id: string; status: string }> }).data.find(
+        (item) => item.id === registrationId,
+      )?.status,
+    ).toBe('CHECKED_IN')
+    const afterRetry = await database.get<{ checked_in_at: string | null; status: string }>(
+      'SELECT checked_in_at,status FROM registrations WHERE id=?',
+      [registrationId],
+    )
+    expect(afterRetry?.status).toBe('CHECKED_IN')
+    expect(afterRetry?.checked_in_at).toBe(beforeRetry?.checked_in_at)
+    const afterCount = await database.get<{ registered_count: number }>(
+      'SELECT registered_count FROM events WHERE id=?',
+      ['api-cau-long-2026'],
+    )
+    expect(afterCount?.registered_count).toBe(beforeCount?.registered_count)
+
     expect(
       (
         await request(app)
@@ -405,6 +639,59 @@ describe('Mỹ Lan Connect API', () => {
           .send({ code: 'khong-ton-tai' })
       ).status,
     ).toBe(404)
+  })
+
+  it('check-in bằng short_code 12 ký tự và không còn khớp prefix id', async () => {
+    const { app } = setup()
+    const employeeToken = await login(app, 'ML-2022-084')
+    const hrToken = await login(app, 'ML-HR-001')
+    const registered = await request(app)
+      .post('/api/events/api-ai-workshop-2026/register')
+      .set('Authorization', `Bearer ${employeeToken}`)
+    expect(registered.status).toBe(201)
+    const { id, shortCode } = (registered.body as { data: { id: string; shortCode: string } }).data
+    expect(shortCode).toMatch(/^[A-F0-9]{12}$/)
+
+    const prefix = await request(app)
+      .post('/api/admin/checkin')
+      .set('Authorization', `Bearer ${hrToken}`)
+      .send({ code: 'REGISTRATION' })
+    expect(prefix.status).toBe(404)
+
+    const checkedIn = await request(app)
+      .post('/api/admin/checkin')
+      .set('Authorization', `Bearer ${hrToken}`)
+      .send({ code: shortCode })
+    expect(checkedIn.status).toBe(200)
+    expect(checkedIn.body).toMatchObject({
+      data: { id, shortCode, status: 'CHECKED_IN' },
+    })
+  })
+
+  it('giữ nguyên short_code khi hủy rồi đăng ký lại, vé cũ theo id vẫn check-in được', async () => {
+    const { app, database } = setup()
+    const employeeToken = await login(app, 'ML-2022-084')
+    const hrToken = await login(app, 'ML-HR-001')
+    const auth = { Authorization: `Bearer ${employeeToken}` }
+    const first = await request(app).post('/api/events/api-cau-long-2026/register').set(auth)
+    const { id, shortCode } = (first.body as { data: { id: string; shortCode: string } }).data
+    expect((await request(app).delete(`/api/registrations/${id}`).set(auth)).status).toBe(200)
+
+    const again = await request(app).post('/api/events/api-cau-long-2026/register').set(auth)
+    expect(again.status).toBe(201)
+    expect(again.body).toMatchObject({ data: { id, shortCode } })
+    const reRegistered = await database.get<{ checked_in_at: string | null }>(
+      'SELECT checked_in_at FROM registrations WHERE id=?',
+      [id],
+    )
+    expect(reRegistered?.checked_in_at).toBeNull()
+
+    const checkedInById = await request(app)
+      .post('/api/admin/checkin')
+      .set('Authorization', `Bearer ${hrToken}`)
+      .send({ code: id })
+    expect(checkedInById.status).toBe(200)
+    expect(checkedInById.body).toMatchObject({ data: { id, shortCode } })
   })
 
   it('HR đọc metrics và xuất báo cáo CSV, nhân viên bị chặn', async () => {
@@ -418,7 +705,7 @@ describe('Mỹ Lan Connect API', () => {
     expect(metrics.body).toMatchObject({
       data: {
         events: { total: 2 },
-        clubs: { active: 2 },
+        clubs: { active: 4 },
       },
     })
     expect((metrics.body as { data: { weeklyTrend: unknown[] } }).data.weeklyTrend).toHaveLength(8)
@@ -440,23 +727,36 @@ describe('Mỹ Lan Connect API', () => {
     ).toBe(403)
   })
 
-  it('chặn đăng nhập mock trong production trừ khi được bật rõ ràng', async () => {
+  it('chỉ cho đăng nhập mock trong development/test khi bật ALLOW_MOCK_LOGIN', async () => {
     const previousNodeEnv = process.env.NODE_ENV
     const previousAllow = process.env.ALLOW_MOCK_LOGIN
     try {
       process.env.NODE_ENV = 'production'
-      delete process.env.ALLOW_MOCK_LOGIN
-      const blocked = await request(setup().app)
+      process.env.ALLOW_MOCK_LOGIN = 'true'
+      const blockedInProduction = await request(setup().app)
         .post('/api/auth/mock-login')
         .send({ employeeId: 'ML-2022-084' })
-      expect(blocked.status).toBe(404)
-      expect((blocked.body as { error: string }).error).toBe('AUTH_METHOD_DISABLED')
+      expect(blockedInProduction.status).toBe(404)
+      expect((blockedInProduction.body as { error: string }).error).toBe('AUTH_METHOD_DISABLED')
 
+      delete process.env.ALLOW_MOCK_LOGIN
+      const blockedWithoutFlag = await request(setup().app)
+        .post('/api/auth/mock-login')
+        .send({ employeeId: 'ML-2022-084' })
+      expect(blockedWithoutFlag.status).toBe(404)
+
+      process.env.NODE_ENV = 'test'
       process.env.ALLOW_MOCK_LOGIN = 'true'
       const allowed = await request(setup().app)
         .post('/api/auth/mock-login')
         .send({ employeeId: 'ML-2022-084' })
       expect(allowed.status).toBe(200)
+
+      delete process.env.ALLOW_MOCK_LOGIN
+      const blockedInTest = await request(setup().app)
+        .post('/api/auth/mock-login')
+        .send({ employeeId: 'ML-2022-084' })
+      expect(blockedInTest.status).toBe(404)
     } finally {
       if (previousNodeEnv === undefined) delete process.env.NODE_ENV
       else process.env.NODE_ENV = previousNodeEnv
@@ -472,5 +772,684 @@ describe('Mỹ Lan Connect API', () => {
     const started = await request(app).get('/api/auth/microsoft/start')
     expect(started.status).toBe(302)
     expect(started.headers.location).toContain('/login?sso=not_configured')
+  })
+
+  it('MHC: hội viên bắt buộc chọn CLB, báo vắng và nhận lịch rèn luyện', async () => {
+    const { app } = setup()
+    const employeeToken = await login(app, 'ML-2022-084')
+    const auth = { Authorization: `Bearer ${employeeToken}` }
+
+    const me = await request(app).get('/api/mhc/me').set(auth)
+    expect(me.status).toBe(200)
+    expect(me.body).toMatchObject({
+      data: {
+        isMember: true,
+        requiredSelection: true,
+        member: { employeeId: 'ML-2022-084', reasonIn: 'Mỡ máu nhẹ' },
+      },
+    })
+    const meData = (
+      me.body as {
+        data: { eligibleClubs: Array<{ id: string }> }
+      }
+    ).data
+    expect(meData.eligibleClubs.map((club) => club.id)).toEqual(
+      expect.arrayContaining(['cau-long-chien-binh', 'eco-run', 'bong-da']),
+    )
+
+    const ineligible = await request(app)
+      .post('/api/mhc/assign-club')
+      .set(auth)
+      .send({ clubId: 'sach-tra' })
+    expect(ineligible.status).toBe(400)
+    expect((ineligible.body as { error: string }).error).toBe('CLUB_NOT_ELIGIBLE')
+
+    const assigned = await request(app)
+      .post('/api/mhc/assign-club')
+      .set(auth)
+      .send({ clubId: 'cau-long-chien-binh' })
+    expect(assigned.status).toBe(200)
+    expect(assigned.body).toMatchObject({
+      data: { clubId: 'cau-long-chien-binh', clubName: 'CLB Cầu lông Chiến Binh' },
+    })
+
+    const afterAssign = await request(app).get('/api/mhc/me').set(auth)
+    expect(afterAssign.body).toMatchObject({
+      data: {
+        requiredSelection: false,
+        assignment: { clubId: 'cau-long-chien-binh' },
+      },
+    })
+    const afterData = (
+      afterAssign.body as {
+        data: { upcomingSessions: Array<{ id: string; mhcRequired: boolean }> }
+      }
+    ).data
+    const targetSession = afterData.upcomingSessions.find(
+      (session) => session.mhcRequired && session.id.startsWith('session-cau-long'),
+    )
+    expect(targetSession).toBeTruthy()
+
+    const absence = await request(app)
+      .post(`/api/mhc/sessions/${targetSession?.id}/absence`)
+      .set(auth)
+      .send({ reason: 'Bận việc gia đình' })
+    expect(absence.status).toBe(200)
+    expect((absence.body as { data: { status: string } }).data.status).toBe('EXCUSED')
+
+    const sessions = await request(app).get('/api/clubs/sessions').set(auth)
+    const sessionData = (
+      sessions.body as {
+        data: Array<{ id: string; attendanceStatus: string | null }>
+      }
+    ).data
+    expect(sessionData.find((session) => session.id === targetSession?.id)?.attendanceStatus).toBe(
+      'EXCUSED',
+    )
+
+    const changed = await request(app)
+      .post('/api/mhc/assign-club')
+      .set(auth)
+      .send({ clubId: 'eco-run' })
+    expect(changed.status).toBe(200)
+    expect((changed.body as { data: { clubName: string } }).data.clubName).toContain('Eco Run')
+    const afterChange = await request(app).get('/api/mhc/me').set(auth)
+    expect(afterChange.body).toMatchObject({
+      data: { assignment: { clubId: 'eco-run' } },
+    })
+  })
+
+  it('MHC: HR quản lý hội viên và che dữ liệu sức khỏe khi thiếu quyền MHC_MANAGER', async () => {
+    const { app, database } = setup()
+    const hrToken = await login(app, 'ML-HR-001')
+    const hrAuth = { Authorization: `Bearer ${hrToken}` }
+
+    const list = await request(app).get('/api/admin/mhc/members').set(hrAuth)
+    expect(list.status).toBe(200)
+    expect((list.body as { meta: { canViewSensitive: boolean } }).meta.canViewSensitive).toBe(true)
+    const listData = (
+      list.body as {
+        data: Array<{
+          id: string
+          employeeId: string
+          reasonIn: string | null
+          sensitiveMasked: boolean
+          screening: { riskLevel: string | null } | null
+          assignment: { clubName: string } | null
+        }>
+      }
+    ).data
+    expect(listData).toHaveLength(5)
+    const han = listData.find((member) => member.employeeId === 'MLG00033')
+    expect(han?.reasonIn).toBe('Viêm gan')
+    expect(han?.screening?.riskLevel).toBe('HIGH')
+    expect(han?.assignment?.clubName).toContain('Cầu lông')
+
+    const created = await request(app).post('/api/admin/mhc/members').set(hrAuth).send({
+      employeeId: 'ML-HR-001',
+      sport: 'Yoga',
+      reasonIn: 'Căng thẳng kéo dài',
+      screeningYear: 2026,
+      riskLevel: 'LOW',
+      screeningReason: 'Căng thẳng kéo dài',
+      clubId: 'eco-run',
+    })
+    expect(created.status).toBe(201)
+    expect((created.body as { data: { reasonIn: string } }).data.reasonIn).toBe(
+      'Căng thẳng kéo dài',
+    )
+    const createdId = (created.body as { data: { id: string } }).data.id
+
+    const left = await request(app)
+      .patch(`/api/admin/mhc/members/${createdId}`)
+      .set(hrAuth)
+      .send({ status: 'LEFT', reasonOut: 'Đã ổn định sức khỏe' })
+    expect(left.status).toBe(200)
+    expect(left.body).toMatchObject({
+      data: { status: 'LEFT', assignment: null },
+    })
+    expect((left.body as { data: { leftAt: string } }).data.leftAt).toBeTruthy()
+
+    await database.run('UPDATE users SET roles=? WHERE employee_id=?', [
+      JSON.stringify(['EMPLOYEE', 'HR']),
+      'ML-HR-001',
+    ])
+    const maskedToken = await login(app, 'ML-HR-001')
+    const maskedAuth = { Authorization: `Bearer ${maskedToken}` }
+    const maskedList = await request(app).get('/api/admin/mhc/members').set(maskedAuth)
+    expect((maskedList.body as { meta: { canViewSensitive: boolean } }).meta.canViewSensitive).toBe(
+      false,
+    )
+    const maskedHan = (
+      maskedList.body as {
+        data: Array<{
+          employeeId: string
+          reasonIn: string | null
+          sensitiveMasked: boolean
+          screening: { riskLevel: string | null } | null
+        }>
+      }
+    ).data.find((member) => member.employeeId === 'MLG00033')
+    expect(maskedHan?.reasonIn).toBeNull()
+    expect(maskedHan?.sensitiveMasked).toBe(true)
+    expect(maskedHan?.screening?.riskLevel).toBeNull()
+
+    await database.run(
+      `INSERT INTO users
+       (id,employee_id,full_name,email,department,job_title,site,company,roles,password_hash,completed_onboarding)
+       VALUES (?,?,?,?,?,?,?,?,?,?,?)`,
+      [
+        'user-no-mhc-perm',
+        'ML-9999-001',
+        'Nguyễn Văn Kiểm Thử',
+        'kiemthu@mylan.vn',
+        'IT',
+        'Tester',
+        'KCN Long Đức, Trà Vinh',
+        'Mỹ Lan Group',
+        JSON.stringify(['EMPLOYEE']),
+        'mock',
+        1,
+      ],
+    )
+    const forbidden = await request(app).post('/api/admin/mhc/members').set(maskedAuth).send({
+      employeeId: 'ML-9999-001',
+      reasonIn: 'Dữ liệu sức khỏe',
+    })
+    expect(forbidden.status).toBe(403)
+    expect((forbidden.body as { error: string }).error).toBe('SENSITIVE_DATA_FORBIDDEN')
+
+    const maskedExport = await request(app).get('/api/admin/mhc/export?year=2026').set(maskedAuth)
+    expect(maskedExport.status).toBe(200)
+    expect(maskedExport.text).not.toContain('Lý do gia nhập')
+  })
+
+  it('MHC: đổi CLB hoặc ra hội chỉ dọn membership do MHC gán', async () => {
+    const { app, database } = setup()
+    const hrToken = await login(app, 'ML-HR-001')
+    const hrAuth = { Authorization: `Bearer ${hrToken}` }
+
+    const moved = await request(app)
+      .patch('/api/admin/mhc/members/mhc-1')
+      .set(hrAuth)
+      .send({ clubId: 'eco-run' })
+    expect(moved.status).toBe(200)
+    expect(moved.body).toMatchObject({ data: { assignment: { clubId: 'eco-run' } } })
+
+    expect(
+      await database.get('SELECT * FROM club_memberships WHERE club_id=? AND user_id=?', [
+        'cau-long-chien-binh',
+        'user-mhc-1',
+      ]),
+    ).toBeUndefined()
+    expect(
+      await database.get<{ source: string }>(
+        'SELECT source FROM club_memberships WHERE club_id=? AND user_id=?',
+        ['eco-run', 'user-mhc-1'],
+      ),
+    ).toMatchObject({ source: 'MHC' })
+    expect(
+      (
+        await database.get<{ member_count: number }>('SELECT member_count FROM clubs WHERE id=?', [
+          'cau-long-chien-binh',
+        ])
+      )?.member_count,
+    ).toBe(77)
+    expect(
+      (
+        await database.get<{ member_count: number }>('SELECT member_count FROM clubs WHERE id=?', [
+          'eco-run',
+        ])
+      )?.member_count,
+    ).toBe(146)
+
+    const left = await request(app)
+      .patch('/api/admin/mhc/members/mhc-1')
+      .set(hrAuth)
+      .send({ status: 'LEFT' })
+    expect(left.status).toBe(200)
+    expect(
+      await database.get('SELECT * FROM club_memberships WHERE club_id=? AND user_id=?', [
+        'eco-run',
+        'user-mhc-1',
+      ]),
+    ).toBeUndefined()
+    expect(
+      (
+        await database.get<{ member_count: number }>('SELECT member_count FROM clubs WHERE id=?', [
+          'eco-run',
+        ])
+      )?.member_count,
+    ).toBe(145)
+
+    // user-employee tự tham gia cầu lông (source SELF) nên membership đó phải được giữ lại.
+    const employeeMoved = await request(app)
+      .patch('/api/admin/mhc/members/mhc-employee')
+      .set(hrAuth)
+      .send({ clubId: 'eco-run' })
+    expect(employeeMoved.status).toBe(200)
+    expect(
+      await database.get<{ source: string }>(
+        'SELECT source FROM club_memberships WHERE club_id=? AND user_id=?',
+        ['cau-long-chien-binh', 'user-employee'],
+      ),
+    ).toMatchObject({ source: 'SELF' })
+    expect(
+      await database.get<{ source: string }>(
+        'SELECT source FROM club_memberships WHERE club_id=? AND user_id=?',
+        ['eco-run', 'user-employee'],
+      ),
+    ).toMatchObject({ source: 'MHC' })
+  })
+
+  it('MHC: cập nhật hồ sơ với CLB hiện tại không reset assignment', async () => {
+    const { app, database } = setup()
+    const hrToken = await login(app, 'ML-HR-001')
+    const hrAuth = { Authorization: `Bearer ${hrToken}` }
+
+    const before = await database.get<{ id: string; started_at: string }>(
+      `SELECT id,started_at FROM mhc_club_assignments
+        WHERE member_id=? AND ended_at IS NULL`,
+      ['mhc-2'],
+    )
+    const response = await request(app)
+      .patch('/api/admin/mhc/members/mhc-2')
+      .set(hrAuth)
+      .send({ clubId: 'cau-long-chien-binh', sport: 'Bóng bàn' })
+    expect(response.status).toBe(200)
+    expect(response.body).toMatchObject({ data: { sport: 'Bóng bàn' } })
+
+    const after = await database.get<{ id: string; started_at: string }>(
+      `SELECT id,started_at FROM mhc_club_assignments
+        WHERE member_id=? AND ended_at IS NULL`,
+      ['mhc-2'],
+    )
+    expect(after?.id).toBe(before?.id)
+    expect(after?.started_at).toBe(before?.started_at)
+    expect(
+      (
+        await database.get<{ count: number }>(
+          'SELECT COUNT(*) AS count FROM mhc_club_assignments WHERE member_id=?',
+          ['mhc-2'],
+        )
+      )?.count,
+    ).toBe(1)
+    expect(
+      (
+        await database.get<{ member_count: number }>('SELECT member_count FROM clubs WHERE id=?', [
+          'cau-long-chien-binh',
+        ])
+      )?.member_count,
+    ).toBe(78)
+  })
+
+  it('MHC: HR không có MHC_MANAGER không xem/ghi được lý do sức khỏe', async () => {
+    const { app, database } = setup()
+    await database.run('UPDATE users SET roles=? WHERE id=?', [
+      JSON.stringify(['EMPLOYEE', 'HR']),
+      'user-hr',
+    ])
+    const token = await login(app, 'ML-HR-001')
+    const auth = { Authorization: `Bearer ${token}` }
+
+    const sessionDetail = await request(app)
+      .get('/api/admin/mhc/sessions/session-cau-long-1006/attendance')
+      .set(auth)
+    expect(sessionDetail.status).toBe(200)
+    const sessionRows = (
+      sessionDetail.body as { data: { data: Array<{ employeeId: string; reason: string | null }> } }
+    ).data.data
+    expect(sessionRows.find((row) => row.employeeId === 'MLG00060')?.reason).toBeNull()
+
+    const meetingDetail = await request(app)
+      .get('/api/admin/mhc/meetings/meeting-mhc-2026-09-25/attendance')
+      .set(auth)
+    expect(meetingDetail.status).toBe(200)
+    const meetingRows = (
+      meetingDetail.body as { data: { data: Array<{ employeeId: string; reason: string | null }> } }
+    ).data.data
+    expect(meetingRows.find((row) => row.employeeId === 'MLG00179')?.reason).toBeNull()
+
+    const memberReasonOut = await request(app)
+      .patch('/api/admin/mhc/members/mhc-1')
+      .set(auth)
+      .send({ status: 'LEFT', reasonOut: 'Chuyển công tác' })
+    expect(memberReasonOut.status).toBe(403)
+    expect((memberReasonOut.body as { error: string }).error).toBe('SENSITIVE_DATA_FORBIDDEN')
+
+    const attendanceWithReason = await request(app)
+      .patch('/api/admin/mhc/attendance/attendance-2')
+      .set(auth)
+      .send({ status: 'ABSENT', reason: 'Lý do mới' })
+    expect(attendanceWithReason.status).toBe(403)
+
+    const attendanceWithoutReason = await request(app)
+      .patch('/api/admin/mhc/attendance/attendance-2')
+      .set(auth)
+      .send({ status: 'EXCUSED' })
+    expect(attendanceWithoutReason.status).toBe(200)
+    expect((attendanceWithoutReason.body as { data: { status: string } }).data.status).toBe(
+      'EXCUSED',
+    )
+    const stored = await database.get<{ reason: string | null }>(
+      'SELECT reason FROM session_attendance WHERE id=?',
+      ['attendance-2'],
+    )
+    expect(stored?.reason).toBe('Bận công tác')
+  })
+
+  it('MHC: tạo buổi tập, điểm danh, báo cáo, CSV, import và audit', async () => {
+    const { app, database } = setup()
+    const hrToken = await login(app, 'ML-HR-001')
+    const hrAuth = { Authorization: `Bearer ${hrToken}` }
+
+    const createdSession = await request(app).post('/api/admin/mhc/sessions').set(hrAuth).send({
+      clubId: 'eco-run',
+      title: 'Chạy bộ cuối tuần',
+      startsAt: '2026-11-08T06:00:00+07:00',
+      endsAt: '2026-11-08T07:30:00+07:00',
+      location: 'Cổng KCN Long Đức',
+      topic: 'Chạy 10 km',
+      coach: 'Phạm Quốc An',
+      mhcRequired: true,
+    })
+    expect(createdSession.status).toBe(201)
+
+    const detail = await request(app)
+      .get('/api/admin/mhc/sessions/session-cau-long-1029/attendance')
+      .set(hrAuth)
+    expect(detail.status).toBe(200)
+    const detailData = (
+      detail.body as {
+        data: {
+          session: { id: string }
+          data: Array<{ employeeId: string; status: string | null }>
+        }
+      }
+    ).data
+    expect(detailData.session.id).toBe('session-cau-long-1029')
+    expect(detailData.data.map((member) => member.employeeId)).toEqual(
+      expect.arrayContaining(['MLG00033', 'MLG00060', 'MLG00179']),
+    )
+    expect(detailData.data.some((member) => member.employeeId === 'MLG00532')).toBe(false)
+
+    const marked = await request(app)
+      .post('/api/admin/mhc/sessions/session-cau-long-1029/attendance')
+      .set(hrAuth)
+      .send({ employeeId: 'MLG00033', status: 'PRESENT', source: 'QR' })
+    expect(marked.status).toBe(200)
+
+    const absences = await request(app).get('/api/admin/mhc/absences').set(hrAuth)
+    expect(absences.status).toBe(200)
+    const absenceData = (
+      absences.body as {
+        data: Array<{
+          employeeId: string
+          status: string
+          reason: string | null
+          kind: string
+          sessionTitle: string
+          clubName: string
+        }>
+      }
+    ).data
+    expect(absenceData.some((row) => row.status === 'ABSENT')).toBe(true)
+    expect(absenceData.some((row) => row.status === 'EXCUSED')).toBe(true)
+    expect(absenceData.find((row) => row.employeeId === 'MLG00060')?.reason).toBe('Bận công tác')
+    expect(
+      absenceData.find(
+        (row) => row.kind === 'MEETING' && row.employeeId === 'MLG00179' && row.status === 'ABSENT',
+      ),
+    ).toMatchObject({
+      sessionTitle: 'Họp Hội MHC tháng 9/2026',
+      clubName: 'Hội MHC',
+    })
+
+    const report = await request(app).get('/api/admin/mhc/reports?year=2026').set(hrAuth)
+    expect(report.status).toBe(200)
+    expect(report.body).toMatchObject({
+      data: {
+        summary: { activeMembers: 4, leftThisYear: 1, participatingCompanies: 1 },
+      },
+    })
+    const reportData = (
+      report.body as {
+        data: {
+          summary: { absences: number; attendanceRate: number }
+          companies: unknown[]
+          attendance: Array<{ kind: string; sessionTitle: string; employeeId: string }>
+        }
+      }
+    ).data
+    expect(reportData.summary.absences).toBe(3)
+    expect(reportData.summary.attendanceRate).toBeGreaterThan(0)
+    expect(reportData.companies).toHaveLength(1)
+    expect(
+      reportData.attendance.some(
+        (row) =>
+          row.kind === 'MEETING' &&
+          row.sessionTitle === 'Họp Hội MHC tháng 9/2026' &&
+          row.employeeId === 'MLG00179',
+      ),
+    ).toBe(true)
+
+    const excusedMeeting = await request(app)
+      .post('/api/admin/mhc/meetings/meeting-mhc-2026-09-25/attendance')
+      .set(hrAuth)
+      .send({ employeeId: 'MLG00060', status: 'EXCUSED' })
+    expect(excusedMeeting.status).toBe(200)
+    const excusedAbsences = await request(app)
+      .get('/api/admin/mhc/absences?status=EXCUSED')
+      .set(hrAuth)
+    expect(
+      (
+        excusedAbsences.body as {
+          data: Array<{ kind: string; employeeId: string; status: string }>
+        }
+      ).data.some(
+        (row) =>
+          row.kind === 'MEETING' && row.employeeId === 'MLG00060' && row.status === 'EXCUSED',
+      ),
+    ).toBe(true)
+
+    const exported = await request(app).get('/api/admin/mhc/export?year=2026').set(hrAuth)
+    expect(exported.status).toBe(200)
+    expect(exported.headers['content-type']).toContain('text/csv')
+    expect(exported.text).toContain('Mã nhân viên')
+    expect(exported.text).toContain('Lý do gia nhập')
+    expect(exported.text).toContain('Hàn Thanh Nhân')
+
+    await database.run(
+      `INSERT INTO users
+       (id,employee_id,full_name,email,department,job_title,site,company,roles,password_hash,completed_onboarding)
+       VALUES (?,?,?,?,?,?,?,?,?,?,?)`,
+      [
+        'user-import-mhc',
+        'ML-9999-002',
+        'Trần Văn Import',
+        'import@mylan.vn',
+        'IT',
+        'Chuyên viên',
+        'KCN Long Đức, Trà Vinh',
+        'Mỹ Lan Group',
+        JSON.stringify(['EMPLOYEE']),
+        'mock',
+        1,
+      ],
+    )
+    const imported = await request(app)
+      .post('/api/admin/mhc/import')
+      .set(hrAuth)
+      .send({
+        rows: [
+          {
+            employeeId: 'ML-9999-002',
+            reasonIn: 'Mỡ máu',
+            sport: 'Chạy bộ',
+            screeningYear: 2026,
+            riskLevel: 'MEDIUM',
+            screeningReason: 'Mỡ máu',
+            clubId: 'eco-run',
+          },
+          { employeeId: 'ML-9999-002', sport: 'Chạy bộ' },
+          { employeeId: 'ML-9999-404' },
+        ],
+      })
+    expect(imported.status).toBe(200)
+    expect(imported.body).toMatchObject({
+      data: { imported: 1, skipped: 1 },
+    })
+    expect((imported.body as { data: { errors: unknown[] } }).data.errors).toHaveLength(1)
+
+    const audit = await request(app).get('/api/admin/mhc/audit').set(hrAuth)
+    expect(audit.status).toBe(200)
+    const actions = (audit.body as { data: Array<{ action: string }> }).data.map(
+      (row) => row.action,
+    )
+    expect(actions).toContain('MHC_CREATE_SESSION')
+    expect(actions).toContain('MHC_ATTENDANCE')
+    expect(actions).toContain('MHC_IMPORT_MEMBER')
+    expect(actions).toContain('MHC_EXPORT')
+  })
+
+  it('proxy MLG API thật chỉ dành cho ADMIN và chặn path ngoài /api/auth', async () => {
+    const { app, database } = setup()
+    expect((await request(app).get('/api/real-mlg/status')).status).toBe(401)
+
+    const employeeToken = await login(app, 'ML-2022-084')
+    const hrToken = await login(app, 'ML-HR-001')
+    expect(
+      (
+        await request(app)
+          .get('/api/real-mlg/status')
+          .set('Authorization', `Bearer ${employeeToken}`)
+      ).status,
+    ).toBe(403)
+    expect(
+      (
+        await request(app)
+          .post('/api/real-mlg/request')
+          .set('Authorization', `Bearer ${hrToken}`)
+          .send({ method: 'GET', path: '/api/auth/me' })
+      ).status,
+    ).toBe(403)
+
+    await database.run('UPDATE users SET roles=? WHERE id=?', [
+      JSON.stringify(['EMPLOYEE', 'HR', 'ADMIN']),
+      'user-hr',
+    ])
+    const adminToken = await login(app, 'ML-HR-001')
+    const adminAuth = { Authorization: `Bearer ${adminToken}` }
+    const status = await request(app).get('/api/real-mlg/status').set(adminAuth)
+    expect(status.status).toBe(200)
+    expect(status.body).toMatchObject({
+      data: { enabled: true, baseUrl: 'https://mlgauth.mylanhosting.com' },
+    })
+
+    const blocked = await request(app)
+      .post('/api/real-mlg/request')
+      .set(adminAuth)
+      .send({ method: 'GET', path: 'https://evil.example/steal' })
+    expect(blocked.status).toBe(400)
+    expect((blocked.body as { error: string }).error).toBe('PATH_NOT_ALLOWED')
+  })
+
+  it('không đăng ký proxy MLG API thật ở production', async () => {
+    const previousNodeEnv = process.env.NODE_ENV
+    try {
+      process.env.NODE_ENV = 'production'
+      const { app } = setup()
+      expect((await request(app).get('/api/real-mlg/status')).status).toBe(404)
+      expect(
+        (
+          await request(app)
+            .post('/api/real-mlg/request')
+            .send({ method: 'GET', path: '/api/auth/me' })
+        ).status,
+      ).toBe(404)
+    } finally {
+      if (previousNodeEnv === undefined) delete process.env.NODE_ENV
+      else process.env.NODE_ENV = previousNodeEnv
+    }
+  })
+
+  it('proxy chuyển Bearer token và giữ nguyên status/body thật', async () => {
+    const { app, database } = setup()
+    await database.run('UPDATE users SET roles=? WHERE id=?', [
+      JSON.stringify(['EMPLOYEE', 'HR', 'ADMIN']),
+      'user-hr',
+    ])
+    const adminToken = await login(app, 'ML-HR-001')
+    const adminAuth = { Authorization: `Bearer ${adminToken}` }
+    const fetchMock = vi.fn((url: string | URL, init?: RequestInit) => {
+      const target = url instanceof URL ? url.toString() : url
+      const headers = (init?.headers ?? {}) as Record<string, string>
+      expect(target).toBe('https://mlgauth.mylanhosting.com/api/auth/me')
+      expect(headers.Authorization).toBe('Bearer real-mlg-token')
+      return Promise.resolve(
+        new Response(JSON.stringify({ success: true, data: { employeeCode: 'ML-2022-084' } }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        }),
+      )
+    })
+    vi.stubGlobal('fetch', fetchMock)
+    try {
+      const response = await request(app).post('/api/real-mlg/request').set(adminAuth).send({
+        method: 'GET',
+        path: '/api/auth/me',
+        token: 'real-mlg-token',
+      })
+      expect(response.status).toBe(200)
+      expect(response.body).toMatchObject({
+        data: {
+          status: 200,
+          ok: true,
+          body: { success: true, data: { employeeCode: 'ML-2022-084' } },
+        },
+      })
+      expect(fetchMock).toHaveBeenCalledTimes(1)
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+
+  it('MHC: cập nhật CLB đủ điều kiện và chặn nhân viên vào quản trị', async () => {
+    const { app } = setup()
+    const employeeToken = await login(app, 'ML-2022-084')
+    const employeeAuth = { Authorization: `Bearer ${employeeToken}` }
+    expect((await request(app).get('/api/admin/mhc/members').set(employeeAuth)).status).toBe(403)
+
+    const hrToken = await login(app, 'ML-HR-001')
+    const updated = await request(app)
+      .patch('/api/admin/mhc/clubs/sach-tra')
+      .set('Authorization', `Bearer ${hrToken}`)
+      .send({ mhcEligible: true })
+    expect(updated.status).toBe(200)
+
+    const me = await request(app).get('/api/mhc/me').set(employeeAuth)
+    expect(
+      (
+        me.body as {
+          data: { eligibleClubs: Array<{ id: string }> }
+        }
+      ).data.eligibleClubs.some((club) => club.id === 'sach-tra'),
+    ).toBe(true)
+  })
+
+  it('chỉ được đọc lời cảm ơn của chính mình', async () => {
+    const { app } = setup()
+    const token = await login(app, 'ML-2022-084')
+    const auth = { Authorization: `Bearer ${token}` }
+
+    const own = await request(app).get('/api/appreciations/ML-2022-084').set(auth)
+    expect(own.status).toBe(200)
+    expect(
+      (own.body as { data: Array<{ id: string }> }).data.some((item) => item.id === 'thanks-1'),
+    ).toBe(true)
+
+    const other = await request(app).get('/api/appreciations/MLG00033').set(auth)
+    expect(other.status).toBe(403)
+    expect((other.body as { error: string }).error).toBe('FORBIDDEN')
   })
 })

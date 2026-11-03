@@ -7,6 +7,7 @@ import { renderWithProviders } from '@/test/utils'
 
 afterEach(() => {
   clearSession()
+  window.localStorage.removeItem('mylan-connect:sidebar:desktop:v1')
 })
 
 function getDesktopHeader(container: HTMLElement): HTMLElement {
@@ -48,6 +49,29 @@ describe('Employee shell — desktop header', () => {
     expect(header).toHaveTextContent('Product Designer')
   })
 
+  it('ẩn/hiện danh mục và ghi nhớ trạng thái trên desktop', () => {
+    renderWithProviders(<AppRoutes />, { route: '/', authed: true })
+    const hideButton = screen.getByRole('button', { name: 'Ẩn danh mục' })
+    expect(hideButton).toHaveAttribute('aria-expanded', 'true')
+    const sidebar = document.getElementById('employee-sidebar')
+    if (!sidebar) throw new Error('Không tìm thấy sidebar nhân viên')
+    expect(sidebar.className).toContain('lg:flex')
+
+    fireEvent.click(hideButton)
+    const showButton = screen.getByRole('button', { name: 'Mở danh mục' })
+    expect(showButton).toHaveAttribute('aria-expanded', 'false')
+    expect(sidebar.className).toContain('lg:hidden')
+    expect(window.localStorage.getItem('mylan-connect:sidebar:desktop:v1')).toBe('closed')
+
+    fireEvent.click(showButton)
+    expect(screen.getByRole('button', { name: 'Ẩn danh mục' })).toHaveAttribute(
+      'aria-expanded',
+      'true',
+    )
+    expect(sidebar.className).toContain('lg:flex')
+    expect(window.localStorage.getItem('mylan-connect:sidebar:desktop:v1')).toBe('open')
+  })
+
   it('không có interactive element lồng nhau trong shell', () => {
     const { container } = renderWithProviders(<AppRoutes />, { route: '/', authed: true })
 
@@ -55,6 +79,57 @@ describe('Employee shell — desktop header', () => {
     expect(container.querySelector('a a')).toBeNull()
     expect(container.querySelector('button button')).toBeNull()
     expect(container.querySelector('button a')).toBeNull()
+  })
+})
+
+describe('Employee shell — thứ tự danh mục', () => {
+  it('sắp xếp sidebar theo nhóm và ẩn mục quản lý CLB với nhân viên thường', () => {
+    renderWithProviders(<AppRoutes />, { route: '/', authed: true })
+    const nav = screen.getByRole('navigation', { name: 'Các mục chính' })
+    const labels = within(nav)
+      .getAllByRole('link')
+      .map((link) => link.textContent?.trim())
+    expect(labels).toEqual([
+      'Trang chủ',
+      'Tìm kiếm',
+      'Sự kiện',
+      'Giải đấu',
+      'Câu lạc bộ',
+      'Thống kê CLB',
+      'Cộng đồng',
+      'Lịch của tôi',
+      'Vé của tôi',
+      'Hội MHC',
+      'Thông báo',
+      'Hồ sơ',
+    ])
+    expect(within(nav).getAllByRole('separator')).toHaveLength(2)
+  })
+
+  it('trưởng CLB thấy mục Quản lý CLB đúng vị trí trong nhóm hoạt động', () => {
+    renderWithProviders(<AppRoutes />, { route: '/', authed: 'club-leader' })
+    const nav = screen.getByRole('navigation', { name: 'Các mục chính' })
+    const labels = within(nav)
+      .getAllByRole('link')
+      .map((link) => link.textContent?.trim())
+    expect(labels.indexOf('Quản lý CLB của tôi')).toBeGreaterThan(labels.indexOf('Vé của tôi'))
+    expect(labels.indexOf('Quản lý CLB của tôi')).toBeLessThan(labels.indexOf('Hội MHC'))
+  })
+})
+
+describe('Employee shell — mobile drawer', () => {
+  it('mở drawer danh mục và đóng khi chọn một mục', () => {
+    renderWithProviders(<AppRoutes />, { route: '/', authed: true })
+    const sidebar = document.getElementById('employee-sidebar')
+    if (!sidebar) throw new Error('Không tìm thấy sidebar nhân viên')
+    expect(sidebar.className).toContain('max-lg:hidden')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Mở menu danh mục' }))
+    expect(sidebar.className).toContain('max-lg:flex')
+    expect(sidebar.className).not.toContain('max-lg:hidden')
+
+    fireEvent.click(within(sidebar).getByRole('link', { name: 'Sự kiện' }))
+    expect(sidebar.className).toContain('max-lg:hidden')
   })
 })
 

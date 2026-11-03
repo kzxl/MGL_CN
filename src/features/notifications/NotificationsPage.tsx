@@ -1,4 +1,13 @@
-import { Bell, CalendarDays, CheckCheck, Heart, Megaphone, Settings2, Users } from 'lucide-react'
+import {
+  Bell,
+  CalendarDays,
+  CheckCheck,
+  Heart,
+  HeartPulse,
+  Megaphone,
+  Settings2,
+  Users,
+} from 'lucide-react'
 import { Link } from 'react-router-dom'
 
 import { Button } from '@/components/ui/Button'
@@ -17,6 +26,7 @@ const FILTERS: Array<{ value: NotificationCategory | 'UNREAD' | undefined; label
   { value: 'UNREAD', label: 'Chưa đọc' },
   { value: 'EVENT', label: 'Sự kiện' },
   { value: 'CLUB', label: 'Câu lạc bộ' },
+  { value: 'MHC', label: 'Hội MHC' },
   { value: 'APPRECIATION', label: 'Lời cảm ơn' },
 ]
 
@@ -127,9 +137,11 @@ function NotificationCard({ item, onOpen }: { item: EmployeeNotification; onOpen
         ? CalendarDays
         : item.category === 'CLUB'
           ? Users
-          : item.category === 'COMMUNITY'
-            ? Megaphone
-            : Bell
+          : item.category === 'MHC'
+            ? HeartPulse
+            : item.category === 'COMMUNITY'
+              ? Megaphone
+              : Bell
   return (
     <article
       className={cn(

@@ -60,7 +60,7 @@ export function TicketCard({ ticket, className }: TicketCardProps) {
               </Link>
             </h3>
             <span className="font-mono text-[11px] font-semibold tracking-wide text-text-muted">
-              {registration.ticketId.slice(0, 12).toUpperCase()}
+              {(registration.shortCode ?? registration.ticketId.slice(0, 12)).toUpperCase()}
             </span>
           </div>
         </div>

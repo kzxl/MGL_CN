@@ -1,5 +1,5 @@
 #!/usr/bin/env sh
 set -eu
 
-node dist-server/postgres-maintenance.js migrate
-exec node dist-server/index.js
+NODE_ENV=production node dist-server/postgres-maintenance.js migrate
+exec env NODE_ENV=production node dist-server/index.js

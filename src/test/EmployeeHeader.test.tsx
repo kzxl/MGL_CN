@@ -11,10 +11,13 @@ describe('EmployeeHeader', () => {
     expect(searchLink).toHaveAttribute('href', '/search')
   })
 
-  it('link thông báo trỏ tới /notifications', () => {
-    renderWithProviders(<EmployeeHeader />)
-    const notificationsLink = screen.getByRole('link', { name: 'Thông báo' })
-    expect(notificationsLink).toHaveAttribute('href', '/notifications')
+  it('nút thông báo mở panel thay vì điều hướng', () => {
+    const onOpenNotifications = vi.fn()
+    renderWithProviders(
+      <EmployeeHeader onOpenNotifications={onOpenNotifications} unreadCount={3} />,
+    )
+    fireEvent.click(screen.getByRole('button', { name: /Thông báo/ }))
+    expect(onOpenNotifications).toHaveBeenCalledTimes(1)
   })
 
   it('link hồ sơ trỏ tới /profile', () => {

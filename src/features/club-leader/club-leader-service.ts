@@ -1,5 +1,6 @@
 import { apiRequest, isApiMode } from '@/lib/api-client'
 import type {
+  ClubJoinRequestItem,
   LeaderAttendanceInput,
   LeaderAttendanceResponse,
   LeaderClub,
@@ -91,5 +92,37 @@ export async function markMyClubAttendance(
   await apiRequest(`/my-clubs/${clubId}/sessions/${sessionId}/attendance`, {
     method: 'POST',
     body: JSON.stringify(input),
+  })
+}
+
+export async function getMyClubJoinRequests(clubId: string): Promise<ClubJoinRequestItem[]> {
+  requireApiMode()
+  const response = await apiRequest<{ data: ClubJoinRequestItem[] }>(
+    `/my-clubs/${clubId}/join-requests`,
+  )
+  return response.data
+}
+
+export async function reviewClubJoinRequest(
+  clubId: string,
+  requestId: string,
+  input: { decision: 'APPROVE' | 'REJECT'; reviewNote?: string },
+): Promise<void> {
+  requireApiMode()
+  await apiRequest(`/my-clubs/${clubId}/join-requests/${requestId}/review`, {
+    method: 'POST',
+    body: JSON.stringify(input),
+  })
+}
+
+export async function updateClubMemberRole(
+  clubId: string,
+  userId: string,
+  clubRole: 'DEPUTY' | 'MEMBER',
+): Promise<void> {
+  requireApiMode()
+  await apiRequest(`/my-clubs/${clubId}/members/${userId}/role`, {
+    method: 'PATCH',
+    body: JSON.stringify({ clubRole }),
   })
 }

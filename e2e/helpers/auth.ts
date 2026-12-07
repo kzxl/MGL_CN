@@ -62,15 +62,20 @@ export async function signInAs(
     await page.getByRole('button', { name: 'Bỏ qua thiết lập' }).click()
   }
 
-  // Hội viên MHC phải chọn CLB rèn luyện trước khi vào giao diện chính.
-  const mhcHeading = page.getByRole('heading', { name: 'Chọn CLB rèn luyện của bạn' })
-  const homeHeading = page.getByRole('heading', { level: 1, name: /Chào/ })
-  await expect(mhcHeading.or(homeHeading)).toBeVisible()
-  if (await mhcHeading.isVisible()) {
+  // Kiểm tra trực tiếp qua API để tránh race với redirect guard MHC trên UI.
+  const mhcResponse = await page.request.get('/api/mhc/me', {
+    headers: { Authorization: `Bearer ${token}` },
+  })
+  const mhcBody = mhcResponse.ok()
+    ? ((await mhcResponse.json()) as { data?: { requiredSelection?: boolean } })
+    : undefined
+  if (mhcBody?.data?.requiredSelection) {
+    await page.goto('/mhc/select-club')
     await completeMhcClubSelection(page)
     await page.goto('/')
   }
-  await expect(homeHeading).toBeVisible()
+
+  await expect(page.getByRole('heading', { level: 1, name: /Chào/ })).toBeVisible()
 }
 
 export async function completeMhcClubSelection(page: Page) {

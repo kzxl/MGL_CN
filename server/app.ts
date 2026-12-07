@@ -18,11 +18,13 @@ import {
 } from './auth.js'
 import type { AppDatabase } from './db.js'
 import { buildReportCsv, computeAdminMetrics, computeAdminReport } from './insights.js'
+import { provisionClubFromApproval, type ClubApprovalRow } from './club-provisioning.js'
 import { registerClubLeaderRoutes } from './club-leader.js'
 import { registerClubActivityStatsRoutes } from './club-activity-stats.js'
 import { registerTournamentRoutes } from './tournaments.js'
 import { registerInternalAuthRoutes } from './internal-auth.js'
 import { registerMhcRoutes } from './mhc.js'
+import { registerNavigationRoutes } from './navigation.js'
 import { registerRealApiRoutes } from './real-api.js'
 import {
   buildMicrosoftAuthorizationUrl,
@@ -34,6 +36,10 @@ import {
   microsoftSsoConfig,
 } from './sso.js'
 
+const imageUrlInput = z
+  .string()
+  .max(500)
+  .regex(/^\/(?:uploads|assets)\/[A-Za-z0-9][A-Za-z0-9._/-]*$/, 'Đường dẫn ảnh không hợp lệ.')
 const eventInput = z.object({
   title: z.string().trim().min(5).max(160),
   category: z.enum(['SPORTS', 'LEARNING', 'CULTURE', 'CHARITY', 'ENTERTAINMENT']),
@@ -43,6 +49,7 @@ const eventInput = z.object({
   capacity: z.number().int().positive().max(10000),
   description: z.string().trim().min(10).max(5000),
   status: z.enum(['DRAFT', 'PUBLISHED']).default('DRAFT'),
+  imageUrl: imageUrlInput.nullable().optional(),
 })
 const eventUpdateInput = z.object({
   title: z.string().trim().min(5).max(160).optional(),
@@ -53,8 +60,12 @@ const eventUpdateInput = z.object({
   capacity: z.number().int().positive().max(10000).optional(),
   description: z.string().trim().min(10).max(5000).optional(),
   status: z.enum(['DRAFT', 'PUBLISHED']).optional(),
+  imageUrl: imageUrlInput.nullable().optional(),
 })
-const approvalInput = z.object({ status: z.enum(['APPROVED', 'REJECTED']) })
+const approvalInput = z.object({
+  status: z.enum(['APPROVED', 'REJECTED']),
+  note: z.string().trim().max(1000).optional(),
+})
 const employeeIdInput = z
   .string()
   .trim()
@@ -113,6 +124,7 @@ type SearchUserRow = {
   full_name: string
   department: string
   job_title: string
+  avatar_url?: string | null
 }
 
 type CheckinRow = {
@@ -508,7 +520,7 @@ export function createApp(database: AppDatabase) {
   )
   app.get('/api/health/ready', async (_request, response) => {
     const state = await database.readiness()
-    const ready = state.database === 'ok' && state.schemaVersion >= 13
+    const ready = state.database === 'ok' && state.schemaVersion >= 19
     return response.status(ready ? 200 : 503).json({
       status: ready ? 'ready' : 'not_ready',
       database: state.database,
@@ -518,7 +530,7 @@ export function createApp(database: AppDatabase) {
   app.post(
     '/api/admin/uploads/images',
     requireAuth,
-    requireRole('HR', 'ADMIN'),
+    requireRole('HR', 'ADMIN', 'CLUB_LEADER'),
     upload.single('image'),
     (request, response) => {
       if (!request.file)
@@ -832,23 +844,73 @@ export function createApp(database: AppDatabase) {
     return item ? response.json({ data: item }) : response.status(404).json({ error: 'NOT_FOUND' })
   })
   app.post('/api/events', requireAuth, requireRole('HR', 'ADMIN'), async (request, response) => {
-    const parsed = eventInput.safeParse(request.body)
-    if (!parsed.success)
-      return response.status(400).json({
-        error: 'VALIDATION_ERROR',
-        message: 'Thông tin sự kiện không hợp lệ: tên tối thiểu 5 ký tự, mô tả tối thiểu 10 ký tự.',
-        issues: parsed.error.flatten(),
-      })
-    if (new Date(parsed.data.endAt) <= new Date(parsed.data.startAt))
-      return response.status(400).json({
-        error: 'INVALID_DATE_RANGE',
-        message: 'Thời gian kết thúc phải sau thời gian bắt đầu.',
-      })
+    const isDraft = request.body?.status === 'DRAFT'
+    let eventData: {
+      title: string
+      category: 'SPORTS' | 'LEARNING' | 'CULTURE' | 'CHARITY' | 'ENTERTAINMENT'
+      startAt: string
+      endAt: string
+      location: string
+      capacity: number
+      description: string
+      status: 'DRAFT' | 'PUBLISHED'
+      imageUrl?: string | null
+    }
+
+    if (isDraft) {
+      const rawTitle = typeof request.body?.title === 'string' ? request.body.title.trim() : ''
+      const draftTitle = rawTitle.length >= 3 ? rawTitle : 'Bản nháp sự kiện mới'
+      const now = Date.now()
+      const defaultStart = new Date(now + 7 * 86400000).toISOString()
+      const defaultEnd = new Date(now + 7 * 86400000 + 7200000).toISOString()
+      const startAtVal = request.body?.startAt ? String(request.body.startAt) : defaultStart
+      const endAtVal = request.body?.endAt ? String(request.body.endAt) : defaultEnd
+      eventData = {
+        title: draftTitle,
+        category: (['SPORTS', 'LEARNING', 'CULTURE', 'CHARITY', 'ENTERTAINMENT'].includes(
+          request.body?.category,
+        )
+          ? request.body.category
+          : 'CULTURE') as 'SPORTS' | 'LEARNING' | 'CULTURE' | 'CHARITY' | 'ENTERTAINMENT',
+        startAt: startAtVal,
+        endAt: endAtVal,
+        location:
+          typeof request.body?.location === 'string' && request.body.location.trim()
+            ? request.body.location.trim()
+            : 'Chưa cập nhật địa điểm',
+        capacity:
+          typeof request.body?.capacity === 'number' && request.body.capacity > 0
+            ? Math.floor(request.body.capacity)
+            : 100,
+        description:
+          typeof request.body?.description === 'string' && request.body.description.trim()
+            ? request.body.description.trim()
+            : 'Bản nháp đang soạn thảo.',
+        status: 'DRAFT',
+        imageUrl: typeof request.body?.imageUrl === 'string' ? request.body.imageUrl : null,
+      }
+    } else {
+      const parsed = eventInput.safeParse(request.body)
+      if (!parsed.success)
+        return response.status(400).json({
+          error: 'VALIDATION_ERROR',
+          message:
+            'Thông tin sự kiện không hợp lệ: tên tối thiểu 5 ký tự, mô tả tối thiểu 10 ký tự, thời gian bắt đầu và kết thúc hợp lệ.',
+          issues: parsed.error.flatten(),
+        })
+      if (new Date(parsed.data.endAt) <= new Date(parsed.data.startAt))
+        return response.status(400).json({
+          error: 'INVALID_DATE_RANGE',
+          message: 'Thời gian kết thúc phải sau thời gian bắt đầu.',
+        })
+      eventData = parsed.data
+    }
+
     const id = `event-${randomUUID()}`
     const now = new Date().toISOString()
-    const d = parsed.data
+    const d = eventData
     await database.run(
-      `INSERT INTO events (id,title,category,start_at,end_at,location,capacity,registered_count,description,status,created_by,created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)`,
+      `INSERT INTO events (id,title,category,start_at,end_at,location,capacity,registered_count,description,status,image_url,created_by,created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)`,
       [
         id,
         d.title,
@@ -860,6 +922,7 @@ export function createApp(database: AppDatabase) {
         0,
         d.description,
         d.status,
+        d.imageUrl ?? null,
         getAuth(request).id,
         now,
       ],
@@ -901,6 +964,7 @@ export function createApp(database: AppDatabase) {
       if (d.capacity !== undefined) columns.push(['capacity', d.capacity])
       if (d.description !== undefined) columns.push(['description', d.description])
       if (d.status !== undefined) columns.push(['status', d.status])
+      if (d.imageUrl !== undefined) columns.push(['image_url', d.imageUrl])
       if (columns.length > 0) {
         await database.run(
           `UPDATE events SET ${columns.map(([column]) => `${column}=?`).join(',')} WHERE id=?`,
@@ -910,6 +974,21 @@ export function createApp(database: AppDatabase) {
       return response.json({
         data: await database.get('SELECT * FROM events WHERE id=?', [eventId]),
       })
+    },
+  )
+  app.delete(
+    '/api/events/:id',
+    requireAuth,
+    requireRole('HR', 'ADMIN'),
+    async (request, response) => {
+      const eventId = String(request.params.id)
+      const event = await database.get('SELECT id,title FROM events WHERE id=?', [eventId])
+      if (!event) return response.status(404).json({ error: 'NOT_FOUND' })
+      await database.transaction(async (transaction) => {
+        await transaction.run('DELETE FROM registrations WHERE event_id=?', [eventId])
+        await transaction.run('DELETE FROM events WHERE id=?', [eventId])
+      })
+      return response.status(204).send()
     },
   )
   app.post('/api/events/:id/register', requireAuth, async (request, response) => {
@@ -1059,7 +1138,7 @@ export function createApp(database: AppDatabase) {
         'SELECT id,title,content,author_name,created_at FROM community_posts ORDER BY created_at DESC',
       ),
       database.all<SearchUserRow>(
-        'SELECT id,employee_id,full_name,department,job_title FROM users ORDER BY full_name',
+        'SELECT id,employee_id,full_name,department,job_title,avatar_url FROM users ORDER BY full_name',
       ),
     ])
     const currentUserId = getAuth(request).id
@@ -1088,7 +1167,7 @@ export function createApp(database: AppDatabase) {
     const normalized = query.toLocaleLowerCase('vi')
     const currentUserId = getAuth(request).id
     const users = await database.all<SearchUserRow>(
-      'SELECT id,employee_id,full_name,department,job_title FROM users ORDER BY full_name',
+      'SELECT id,employee_id,full_name,department,job_title,avatar_url FROM users ORDER BY full_name',
     )
     const data = users
       .filter(
@@ -1102,14 +1181,474 @@ export function createApp(database: AppDatabase) {
       .slice(0, 50)
     return response.json({ data })
   })
+  app.get('/api/users/profile/:identifier', requireAuth, async (request, response) => {
+    const raw = typeof request.params.identifier === 'string' ? request.params.identifier.trim() : ''
+    if (!raw) {
+      return response.status(400).json({ error: 'BAD_REQUEST', message: 'Mã định danh không hợp lệ.' })
+    }
+    const user = await database.get<{
+      id: string
+      employee_id: string
+      full_name: string
+      email: string
+      department: string
+      job_title: string
+      site: string
+      company: string
+      avatar_url: string | null
+      cover_url: string | null
+      roles: string
+    }>(
+      `SELECT id, employee_id, full_name, email, department, job_title, site, company, avatar_url, cover_url, roles
+       FROM users
+       WHERE id = ? OR UPPER(employee_id) = UPPER(?)
+       LIMIT 1`,
+      [raw, raw],
+    )
+    if (!user) {
+      return response.status(404).json({ error: 'NOT_FOUND', message: 'Không tìm thấy hồ sơ nhân viên.' })
+    }
+
+    const clubs = await database.all<{
+      id: string
+      name: string
+      category: string
+      image_url: string | null
+      member_count: number
+    }>(
+      `SELECT c.id, c.name, c.category, c.image_url, c.member_count
+       FROM clubs c
+       JOIN club_memberships m ON m.club_id = c.id
+       WHERE m.user_id = ?
+       ORDER BY c.name ASC`,
+      [user.id],
+    )
+
+    const regCountRow = await database.get<{ count: number }>(
+      `SELECT COUNT(*) AS count FROM registrations WHERE user_id = ? AND status <> 'CANCELLED'`,
+      [user.id],
+    )
+
+    const appreciations = await database.all<{
+      id: string
+      from_name: string
+      to_employee_id: string
+      to_name: string
+      message: string
+      value: string
+      created_at: string
+    }>(
+      `SELECT id, from_name, to_employee_id, to_name, message, value, created_at
+       FROM appreciations
+       WHERE UPPER(to_employee_id) = UPPER(?)
+       ORDER BY created_at DESC`,
+      [user.employee_id],
+    )
+
+    const activeEvents = Number(regCountRow?.count ?? 0)
+    const joinedClubs = clubs.length
+    const appreciationCount = appreciations.length
+    const points = activeEvents * 10 + joinedClubs * 5 + appreciationCount * 15
+
+    return response.json({
+      data: {
+        user: {
+          id: user.id,
+          employeeId: user.employee_id,
+          fullName: user.full_name,
+          email: user.email,
+          department: user.department,
+          jobTitle: user.job_title,
+          site: user.site,
+          company: user.company || 'Mỹ Lan Group',
+          avatarUrl: user.avatar_url ?? undefined,
+          coverUrl: user.cover_url ?? undefined,
+          roles: JSON.parse(String(user.roles || '[]')),
+        },
+        clubs: clubs.map((c) => ({
+          id: c.id,
+          name: c.name,
+          category: c.category,
+          imageUrl: c.image_url ?? undefined,
+          memberCount: c.member_count,
+        })),
+        appreciations: appreciations.map((a) => ({
+          id: a.id,
+          fromName: a.from_name,
+          toEmployeeId: a.to_employee_id,
+          toName: a.to_name,
+          message: a.message,
+          value: a.value,
+          createdAt: a.created_at,
+        })),
+        stats: {
+          activeEvents,
+          joinedClubs,
+          appreciations: appreciationCount,
+          points,
+        },
+      },
+    })
+  })
+  const fetchClubForUser = async (clubId: string, userId: string) =>
+    database.get(
+      `SELECT c.*,
+              CASE WHEN m.user_id IS NULL THEN 0 ELSE 1 END AS is_joined,
+              CASE
+                WHEN c.leader_user_id = ? THEN 'LEADER'
+                WHEN m.club_role IS NOT NULL THEN m.club_role
+                ELSE NULL
+              END AS my_club_role,
+              jr.status AS join_request_status,
+              jr.id AS join_request_id,
+              (SELECT COUNT(*) FROM club_join_requests r WHERE r.club_id = c.id AND r.status = 'PENDING') AS pending_request_count
+       FROM clubs c
+       LEFT JOIN club_memberships m ON m.club_id = c.id AND m.user_id = ?
+       LEFT JOIN club_join_requests jr ON jr.club_id = c.id AND jr.user_id = ? AND jr.status = 'PENDING'
+       WHERE c.id = ?`,
+      [userId, userId, userId, clubId],
+    )
+
   app.get('/api/clubs', requireAuth, async (request, response) => {
+    const userId = getAuth(request).id
     const data = await database.all(
-      `SELECT c.*, CASE WHEN m.user_id IS NULL THEN 0 ELSE 1 END AS is_joined
-      FROM clubs c LEFT JOIN club_memberships m ON m.club_id=c.id AND m.user_id=? ORDER BY c.member_count DESC`,
-      [getAuth(request).id],
+      `SELECT c.*,
+              CASE WHEN m.user_id IS NULL THEN 0 ELSE 1 END AS is_joined,
+              CASE
+                WHEN c.leader_user_id = ? THEN 'LEADER'
+                WHEN m.club_role IS NOT NULL THEN m.club_role
+                ELSE NULL
+              END AS my_club_role,
+              jr.status AS join_request_status,
+              jr.id AS join_request_id,
+              (SELECT COUNT(*) FROM club_join_requests r WHERE r.club_id = c.id AND r.status = 'PENDING') AS pending_request_count
+       FROM clubs c
+       LEFT JOIN club_memberships m ON m.club_id = c.id AND m.user_id = ?
+       LEFT JOIN club_join_requests jr ON jr.club_id = c.id AND jr.user_id = ? AND jr.status = 'PENDING'
+       ORDER BY c.member_count DESC`,
+      [userId, userId, userId],
     )
     return response.json({ data })
   })
+
+  app.get('/api/clubs/:id/details', requireAuth, async (request, response) => {
+    const clubId = String(request.params.id)
+    const auth = getAuth(request)
+    const club = await database.get<{
+      id: string
+      name: string
+      leader_user_id: string | null
+      leader_name: string
+    }>('SELECT id,name,leader_user_id,leader_name FROM clubs WHERE id=?', [clubId])
+    if (!club) return response.status(404).json({ error: 'CLUB_NOT_FOUND' })
+
+    const membership = await database.get<{ club_role: string }>(
+      'SELECT club_role FROM club_memberships WHERE club_id=? AND user_id=?',
+      [clubId, auth.id],
+    )
+    const isAdminOrHr = auth.roles.includes('ADMIN') || auth.roles.includes('HR')
+    const isLeader = club.leader_user_id === auth.id
+    const isDeputy = membership?.club_role === 'DEPUTY'
+    const isJoined = Boolean(membership) || isLeader
+    const canViewInternal = isJoined || isAdminOrHr
+    const canManage = isLeader || isDeputy || isAdminOrHr
+    const canAppointDeputy = isLeader || isAdminOrHr
+
+    const leaderInfo = club.leader_user_id
+      ? await database.get<{ id: string; employee_id: string; full_name: string; department: string }>(
+          'SELECT id,employee_id,full_name,department FROM users WHERE id=?',
+          [club.leader_user_id],
+        )
+      : null
+
+    const deputies = await database.all<{
+      user_id: string
+      employee_id: string
+      full_name: string
+      department: string
+    }>(
+      `SELECT u.id AS user_id, u.employee_id, u.full_name, u.department
+       FROM club_memberships m
+       JOIN users u ON u.id = m.user_id
+       WHERE m.club_id = ? AND m.club_role = 'DEPUTY'
+       ORDER BY u.full_name ASC`,
+      [clubId],
+    )
+
+    let sessions: Array<{
+      id: string
+      title: string
+      startsAt: string
+      endsAt: string
+      location: string
+      topic: string | null
+      coach: string | null
+      mhcRequired: boolean
+      status: string
+      myAttendanceStatus: string | null
+    }> = []
+    let members: Array<{
+      userId: string
+      employeeId: string
+      name: string
+      department: string
+      company: string
+      clubRole: 'LEADER' | 'DEPUTY' | 'MEMBER'
+      source: 'CLUB' | 'MHC'
+    }> = []
+    let pendingRequests: Array<{
+      id: string
+      userId: string
+      employeeId: string
+      name: string
+      department: string
+      company: string
+      note: string | null
+      status: string
+      createdAt: string
+    }> = []
+
+    if (canViewInternal) {
+      const sessionRows = await database.all<{
+        id: string
+        title: string
+        starts_at: string
+        ends_at: string
+        location: string
+        topic: string | null
+        coach: string | null
+        mhc_required: number | boolean
+        status: string
+        my_status: string | null
+      }>(
+        `SELECT s.id, s.title, s.starts_at, s.ends_at, s.location, s.topic, s.coach, s.mhc_required, s.status,
+                a.status AS my_status
+         FROM club_sessions s
+         LEFT JOIN session_attendance a ON a.session_id = s.id AND a.user_id = ?
+         WHERE s.club_id = ?
+         ORDER BY s.starts_at DESC
+         LIMIT 20`,
+        [auth.id, clubId],
+      )
+      sessions = sessionRows.map((row) => ({
+        id: row.id,
+        title: row.title,
+        startsAt: row.starts_at,
+        endsAt: row.ends_at,
+        location: row.location,
+        topic: row.topic,
+        coach: row.coach,
+        mhcRequired: row.mhc_required === true || row.mhc_required === 1,
+        status: row.status,
+        myAttendanceStatus: row.my_status ?? null,
+      }))
+
+      const rawMembers = await database.all<{
+        id: string
+        employee_id: string
+        full_name: string
+        department: string
+        company: string
+        club_role: string
+        source: string
+      }>(
+        `SELECT u.id, u.employee_id, u.full_name, u.department, u.company, m.club_role, 'CLUB' AS source
+         FROM club_memberships m
+         JOIN users u ON u.id = m.user_id
+         WHERE m.club_id = ?
+         UNION
+         SELECT u.id, u.employee_id, u.full_name, u.department, u.company, 'MEMBER' AS club_role, 'MHC' AS source
+         FROM mhc_club_assignments a
+         JOIN mhc_members mm ON mm.id = a.member_id AND mm.status = 'ACTIVE'
+         JOIN users u ON u.id = mm.user_id
+         WHERE a.club_id = ? AND a.ended_at IS NULL`,
+        [clubId, clubId],
+      )
+      const byUser = new Map<string, (typeof rawMembers)[number]>()
+      for (const row of rawMembers) {
+        const existing = byUser.get(row.id)
+        if (!existing || (existing.source === 'MHC' && row.source === 'CLUB')) byUser.set(row.id, row)
+      }
+      members = [...byUser.values()]
+        .map((row) => ({
+          userId: row.id,
+          employeeId: row.employee_id,
+          name: row.full_name,
+          department: row.department,
+          company: row.company,
+          clubRole:
+            club.leader_user_id === row.id
+              ? ('LEADER' as const)
+              : row.club_role === 'DEPUTY'
+                ? ('DEPUTY' as const)
+                : ('MEMBER' as const),
+          source: row.source === 'MHC' ? ('MHC' as const) : ('CLUB' as const),
+        }))
+        .sort((a, b) => {
+          const order = { LEADER: 0, DEPUTY: 1, MEMBER: 2 }
+          return order[a.clubRole] - order[b.clubRole] || a.name.localeCompare(b.name)
+        })
+    }
+
+    if (canManage) {
+      const reqRows = await database.all<{
+        id: string
+        user_id: string
+        employee_id: string
+        full_name: string
+        department: string
+        company: string
+        note: string | null
+        status: string
+        created_at: string
+      }>(
+        `SELECT r.id, r.user_id, u.employee_id, u.full_name, u.department, u.company, r.note, r.status, r.created_at
+         FROM club_join_requests r
+         JOIN users u ON u.id = r.user_id
+         WHERE r.club_id = ? AND r.status = 'PENDING'
+         ORDER BY r.created_at ASC`,
+        [clubId],
+      )
+      pendingRequests = reqRows.map((r) => ({
+        id: r.id,
+        userId: r.user_id,
+        employeeId: r.employee_id,
+        name: r.full_name,
+        department: r.department,
+        company: r.company,
+        note: r.note,
+        status: r.status,
+        createdAt: r.created_at,
+      }))
+    }
+
+    return response.json({
+      data: {
+        canViewInternal,
+        canManage,
+        canAppointDeputy,
+        committee: {
+          leader: leaderInfo
+            ? {
+                userId: leaderInfo.id,
+                employeeId: leaderInfo.employee_id,
+                name: leaderInfo.full_name,
+                department: leaderInfo.department,
+              }
+            : { userId: null, employeeId: null, name: club.leader_name, department: null },
+          deputies: deputies.map((d) => ({
+            userId: d.user_id,
+            employeeId: d.employee_id,
+            name: d.full_name,
+            department: d.department,
+          })),
+        },
+        sessions,
+        members,
+        pendingRequests,
+      },
+    })
+  })
+  app.patch(
+    '/api/admin/clubs/:id',
+    requireAuth,
+    requireRole('HR', 'ADMIN'),
+    async (request, response) => {
+      const parsed = z
+        .object({
+          name: z.string().trim().min(3).max(120).optional(),
+          category: z.enum(['SPORT', 'LEARNING', 'ART', 'LIFESTYLE', 'VOLUNTEER']).optional(),
+          description: z.string().trim().min(10).max(1000).optional(),
+          imageUrl: imageUrlInput.nullable().optional(),
+          logoUrl: imageUrlInput.nullable().optional(),
+        })
+        .safeParse(request.body)
+      if (!parsed.success)
+        return response.status(400).json({
+          error: 'VALIDATION_ERROR',
+          message: 'Thông tin câu lạc bộ không hợp lệ.',
+        })
+      const clubId = String(request.params.id)
+      const existing = await database.get('SELECT id FROM clubs WHERE id=?', [clubId])
+      if (!existing) return response.status(404).json({ error: 'CLUB_NOT_FOUND' })
+      const input = parsed.data
+      const columns: Array<[string, unknown]> = []
+      if (input.name !== undefined) columns.push(['name', input.name])
+      if (input.category !== undefined) columns.push(['category', input.category])
+      if (input.description !== undefined) columns.push(['description', input.description])
+      if (input.imageUrl !== undefined) columns.push(['image_url', input.imageUrl])
+      if (input.logoUrl !== undefined) columns.push(['logo_url', input.logoUrl])
+      if (columns.length > 0)
+        await database.run(
+          `UPDATE clubs SET ${columns.map(([column]) => `${column}=?`).join(',')} WHERE id=?`,
+          [...columns.map(([, value]) => value), clubId],
+        )
+      return response.json({ data: await database.get('SELECT * FROM clubs WHERE id=?', [clubId]) })
+    },
+  )
+  app.delete(
+    '/api/admin/clubs/:id',
+    requireAuth,
+    requireRole('HR', 'ADMIN'),
+    async (request, response) => {
+      const clubId = String(request.params.id)
+      const club = await database.get<{ id: string; leader_user_id: string | null }>(
+        'SELECT id,leader_user_id FROM clubs WHERE id=?',
+        [clubId],
+      )
+      if (!club) return response.status(404).json({ error: 'CLUB_NOT_FOUND' })
+      const dependencies = await database.get<{
+        tournaments: number
+        sessions: number
+        mhc_assignments: number
+      }>(
+        `SELECT
+           (SELECT COUNT(*) FROM tournaments WHERE club_id=?) AS tournaments,
+           (SELECT COUNT(*) FROM club_sessions WHERE club_id=?) AS sessions,
+           (SELECT COUNT(*) FROM mhc_club_assignments WHERE club_id=?) AS mhc_assignments`,
+        [clubId, clubId, clubId],
+      )
+      if (
+        Number(dependencies?.tournaments ?? 0) > 0 ||
+        Number(dependencies?.sessions ?? 0) > 0 ||
+        Number(dependencies?.mhc_assignments ?? 0) > 0
+      )
+        return response.status(409).json({
+          error: 'CLUB_HAS_DEPENDENCIES',
+          message:
+            'CLB còn giải đấu, lịch sinh hoạt hoặc dữ liệu Hội MHC. Hãy xử lý các dữ liệu liên quan trước khi xóa.',
+        })
+      await database.transaction(async (transaction) => {
+        await transaction.run('UPDATE approvals SET created_club_id=NULL WHERE created_club_id=?', [
+          clubId,
+        ])
+        await transaction.run('DELETE FROM club_join_requests WHERE club_id=?', [clubId])
+        await transaction.run('DELETE FROM club_memberships WHERE club_id=?', [clubId])
+        await transaction.run('DELETE FROM clubs WHERE id=?', [clubId])
+      })
+      if (club.leader_user_id) {
+        const stillLeads = await database.get(
+          'SELECT 1 AS found FROM clubs WHERE leader_user_id=? LIMIT 1',
+          [club.leader_user_id],
+        )
+        if (!stillLeads) {
+          const leader = await database.get<{ roles: string }>(
+            'SELECT roles FROM users WHERE id=?',
+            [club.leader_user_id],
+          )
+          if (leader) {
+            const roles = JSON.parse(leader.roles) as string[]
+            if (roles.includes('CLUB_LEADER'))
+              await database.run('UPDATE users SET roles=? WHERE id=?', [
+                JSON.stringify(roles.filter((role) => role !== 'CLUB_LEADER')),
+                club.leader_user_id,
+              ])
+          }
+        }
+      }
+      return response.status(204).send()
+    },
+  )
   app.patch(
     '/api/admin/clubs/:id/leader',
     requireAuth,
@@ -1187,13 +1726,34 @@ export function createApp(database: AppDatabase) {
   )
   app.post('/api/clubs/:id/membership', requireAuth, async (request, response) => {
     const clubId = String(request.params.id)
-    const userId = getAuth(request).id
-    const existing = await database.get(
-      'SELECT club_id FROM club_memberships WHERE club_id=? AND user_id=?',
+    const auth = getAuth(request)
+    const userId = auth.id
+    const body = z
+      .object({
+        note: z.string().trim().max(300).optional(),
+      })
+      .safeParse(request.body ?? {})
+    const note = body.success ? body.data.note?.trim() || null : null
+
+    const club = await database.get<{ id: string; name: string; leader_user_id: string | null }>(
+      'SELECT id,name,leader_user_id FROM clubs WHERE id=?',
+      [clubId],
+    )
+    if (!club) return response.status(404).json({ error: 'CLUB_NOT_FOUND' })
+
+    const existing = await database.get<{ club_id: string; club_role: string }>(
+      'SELECT club_id, club_role FROM club_memberships WHERE club_id=? AND user_id=?',
       [clubId, userId],
     )
-    await database.transaction(async (transaction) => {
-      if (existing) {
+
+    if (existing) {
+      if (club.leader_user_id === userId) {
+        return response.status(400).json({
+          error: 'LEADER_CANNOT_LEAVE',
+          message: 'Trưởng CLB không thể tự rời câu lạc bộ. Vui lòng bàn giao vai trò trưởng CLB trước.',
+        })
+      }
+      await database.transaction(async (transaction) => {
         await transaction.run('DELETE FROM club_memberships WHERE club_id=? AND user_id=?', [
           clubId,
           userId,
@@ -1201,20 +1761,101 @@ export function createApp(database: AppDatabase) {
         await transaction.run('UPDATE clubs SET member_count=MAX(member_count-1,0) WHERE id=?', [
           clubId,
         ])
-      } else {
-        await transaction.run(
-          'INSERT INTO club_memberships (club_id,user_id,joined_at) VALUES (?,?,?)',
-          [clubId, userId, new Date().toISOString()],
+      })
+      if (existing.club_role === 'DEPUTY') {
+        const stillLeadsOrDeputy = await database.get(
+          `SELECT 1 AS found FROM clubs WHERE leader_user_id=?
+           UNION
+           SELECT 1 AS found FROM club_memberships WHERE user_id=? AND club_role='DEPUTY'
+           LIMIT 1`,
+          [userId, userId],
         )
-        await transaction.run('UPDATE clubs SET member_count=member_count+1 WHERE id=?', [clubId])
+        if (!stillLeadsOrDeputy) {
+          const userRow = await database.get<{ roles: string }>('SELECT roles FROM users WHERE id=?', [
+            userId,
+          ])
+          if (userRow) {
+            const roles = JSON.parse(userRow.roles) as string[]
+            if (roles.includes('CLUB_LEADER')) {
+              await database.run('UPDATE users SET roles=? WHERE id=?', [
+                JSON.stringify(roles.filter((role) => role !== 'CLUB_LEADER')),
+                userId,
+              ])
+            }
+          }
+        }
       }
+      return response.json({ data: await fetchClubForUser(clubId, userId) })
+    }
+
+    const pendingRequest = await database.get<{ id: string }>(
+      "SELECT id FROM club_join_requests WHERE club_id=? AND user_id=? AND status='PENDING'",
+      [clubId, userId],
+    )
+
+    if (pendingRequest) {
+      await database.run(
+        "UPDATE club_join_requests SET status='CANCELLED', reviewed_at=? WHERE id=?",
+        [new Date().toISOString(), pendingRequest.id],
+      )
+      return response.json({ data: await fetchClubForUser(clubId, userId) })
+    }
+
+    const requestId = `club-req-${randomUUID()}`
+    const now = new Date().toISOString()
+    const applicant = await database.get<{ full_name: string; department: string }>(
+      'SELECT full_name, department FROM users WHERE id=?',
+      [userId],
+    )
+
+    await database.transaction(async (transaction) => {
+      await transaction.run(
+        `INSERT INTO club_join_requests (id, club_id, user_id, note, status, created_at)
+         VALUES (?, ?, ?, ?, 'PENDING', ?)`,
+        [requestId, clubId, userId, note, now],
+      )
+      await transaction.run(
+        'INSERT INTO audit_logs (id,actor_id,action,entity_type,entity_id,detail,created_at) VALUES (?,?,?,?,?,?,?)',
+        [
+          `audit-${randomUUID()}`,
+          userId,
+          'CLUB_JOIN_REQUEST',
+          'club',
+          clubId,
+          JSON.stringify({ requestId, clubName: club.name, note }),
+          now,
+        ],
+      )
     })
-    return response.json({
-      data: await database.get(
-        `SELECT c.*, CASE WHEN m.user_id IS NULL THEN 0 ELSE 1 END AS is_joined FROM clubs c LEFT JOIN club_memberships m ON m.club_id=c.id AND m.user_id=? WHERE c.id=?`,
-        [userId, clubId],
-      ),
-    })
+
+    // Gửi thông báo cho Trưởng CLB và tất cả Phó CLB
+    const approverRows = await database.all<{ user_id: string }>(
+      `SELECT leader_user_id AS user_id FROM clubs WHERE id=? AND leader_user_id IS NOT NULL
+       UNION
+       SELECT user_id FROM club_memberships WHERE club_id=? AND club_role='DEPUTY'`,
+      [clubId, clubId],
+    )
+    const applicantName = applicant?.full_name ?? auth.employeeId
+    for (const approver of approverRows) {
+      if (approver.user_id && approver.user_id !== userId) {
+        await database.run(
+          `INSERT INTO notifications (id,user_id,category,title,description,href,action_label,is_read,created_at)
+           VALUES (?,?,?,?,?,?,?,0,?)`,
+          [
+            `notif-${randomUUID()}`,
+            approver.user_id,
+            'CLUB',
+            `Yêu cầu gia nhập ${club.name}`,
+            `${applicantName}${applicant?.department ? ` (${applicant.department})` : ''} đã gửi yêu cầu tham gia CLB ${club.name}.${note ? ` Lời nhắn: "${note}"` : ''}`,
+            `/my-club?club=${clubId}`,
+            'Xét duyệt ngay',
+            now,
+          ],
+        )
+      }
+    }
+
+    return response.json({ data: await fetchClubForUser(clubId, userId) })
   })
   app.post('/api/clubs/proposals', requireAuth, async (request, response) => {
     const parsed = z
@@ -1223,6 +1864,7 @@ export function createApp(database: AppDatabase) {
         purpose: z.string().min(10),
         activities: z.string().min(10),
         expectedMembers: z.number().int().min(5),
+        category: z.enum(['SPORT', 'LEARNING', 'ART', 'LIFESTYLE', 'VOLUNTEER']).optional(),
       })
       .safeParse(request.body)
     if (!parsed.success)
@@ -1234,14 +1876,23 @@ export function createApp(database: AppDatabase) {
     const actor = await currentUserProfile(request, response)
     if (!actor) return
     const id = `approval-${randomUUID()}`
+    const payload = {
+      name: parsed.data.name.trim(),
+      purpose: parsed.data.purpose.trim(),
+      activities: parsed.data.activities.trim(),
+      expectedMembers: parsed.data.expectedMembers,
+      category: parsed.data.category ?? 'LIFESTYLE',
+      proposerUserId: actor.id,
+    }
     await database.run(
-      'INSERT INTO approvals (id,type,title,requester,detail,status,created_at) VALUES (?,?,?,?,?,?,?)',
+      'INSERT INTO approvals (id,type,title,requester,detail,payload,status,created_at) VALUES (?,?,?,?,?,?,?,?)',
       [
         id,
         'CLUB',
-        parsed.data.name,
+        payload.name,
         actor.fullName,
-        `${parsed.data.expectedMembers} thành viên · ${parsed.data.purpose} · ${parsed.data.activities}`,
+        `${payload.expectedMembers} thành viên · ${payload.purpose} · ${payload.activities}`,
+        JSON.stringify(payload),
         'PENDING',
         new Date().toISOString(),
       ],
@@ -1251,8 +1902,10 @@ export function createApp(database: AppDatabase) {
 
   app.get('/api/community/posts', requireAuth, async (request, response) => {
     const data = await database.all(
-      `SELECT p.*, COUNT(DISTINCT l.user_id) AS like_count, COUNT(DISTINCT c.id) AS comment_count,
+      `SELECT p.*, MAX(u.avatar_url) AS author_avatar_url,
+    COUNT(DISTINCT l.user_id) AS like_count, COUNT(DISTINCT c.id) AS comment_count,
     MAX(CASE WHEN l.user_id=? THEN 1 ELSE 0 END) AS liked_by_current_user FROM community_posts p
+    LEFT JOIN users u ON u.id=p.author_user_id
     LEFT JOIN community_likes l ON l.post_id=p.id LEFT JOIN community_comments c ON c.post_id=p.id GROUP BY p.id ORDER BY p.created_at DESC`,
       [getAuth(request).id],
     )
@@ -1285,13 +1938,14 @@ export function createApp(database: AppDatabase) {
     const id = `post-${randomUUID()}`
     await database.run(
       `INSERT INTO community_posts
-       (id,kind,author_name,author_department,title,content,image_url,created_at)
-       VALUES (?,?,?,?,?,?,?,?)`,
+       (id,kind,author_name,author_department,author_user_id,title,content,image_url,created_at)
+       VALUES (?,?,?,?,?,?,?,?,?)`,
       [
         id,
         'STORY',
         actor.fullName,
         actor.department,
+        actor.id,
         'Chia sẻ từ đồng nghiệp',
         parsed.data.content,
         parsed.data.mediaUrl ?? null,
@@ -1299,6 +1953,44 @@ export function createApp(database: AppDatabase) {
       ],
     )
     return response.status(201).json({ data: { id } })
+  })
+  app.patch('/api/community/posts/:id', requireAuth, async (request, response) => {
+    const parsed = z
+      .object({
+        content: z.string().min(1).max(2000),
+        mediaUrl: z
+          .string()
+          .max(500)
+          .regex(/^\/uploads\/[A-Za-z0-9._-]+$/, 'Đường dẫn media không hợp lệ.')
+          .nullable()
+          .optional(),
+      })
+      .safeParse(request.body)
+    if (!parsed.success) return response.status(400).json({ error: 'VALIDATION_ERROR' })
+    const postId = String(request.params.id)
+    const auth = getAuth(request)
+    const post = await database.get<{ id: string; author_user_id: string | null }>(
+      'SELECT id,author_user_id FROM community_posts WHERE id=?',
+      [postId],
+    )
+    if (!post) return response.status(404).json({ error: 'POST_NOT_FOUND' })
+    if (post.author_user_id !== auth.id)
+      return response.status(403).json({
+        error: 'FORBIDDEN',
+        message: 'Chỉ tác giả được sửa bài viết.',
+      })
+    if (parsed.data.mediaUrl === undefined)
+      await database.run('UPDATE community_posts SET content=? WHERE id=?', [
+        parsed.data.content,
+        postId,
+      ])
+    else
+      await database.run('UPDATE community_posts SET content=?,image_url=? WHERE id=?', [
+        parsed.data.content,
+        parsed.data.mediaUrl,
+        postId,
+      ])
+    return response.json({ data: { id: postId } })
   })
   app.post('/api/community/posts/:id/like', requireAuth, async (request, response) => {
     const postId = String(request.params.id),
@@ -1337,6 +2029,29 @@ export function createApp(database: AppDatabase) {
     )
     return response.status(201).json({ data: { id } })
   })
+  app.delete('/api/community/posts/:id', requireAuth, async (request, response) => {
+    const postId = String(request.params.id)
+    const auth = getAuth(request)
+    const post = await database.get<{ id: string; author_user_id: string | null }>(
+      'SELECT id,author_user_id FROM community_posts WHERE id=?',
+      [postId],
+    )
+    if (!post) return response.status(404).json({ error: 'POST_NOT_FOUND' })
+    const canDelete =
+      post.author_user_id === auth.id ||
+      auth.roles.some((role) => role === 'ADMIN' || role === 'HR')
+    if (!canDelete)
+      return response.status(403).json({
+        error: 'FORBIDDEN',
+        message: 'Chỉ tác giả hoặc ADMIN/HR được xóa bài viết.',
+      })
+    await database.transaction(async (transaction) => {
+      await transaction.run('DELETE FROM community_comments WHERE post_id=?', [postId])
+      await transaction.run('DELETE FROM community_likes WHERE post_id=?', [postId])
+      await transaction.run('DELETE FROM community_posts WHERE id=?', [postId])
+    })
+    return response.status(204).send()
+  })
 
   app.get('/api/notifications', requireAuth, async (request, response) =>
     response.json({
@@ -1358,16 +2073,11 @@ export function createApp(database: AppDatabase) {
     return response.status(204).send()
   })
   app.get('/api/appreciations/:employeeId', requireAuth, async (request, response) => {
-    const auth = getAuth(request)
-    if (String(request.params.employeeId).toUpperCase() !== auth.employeeId.toUpperCase())
-      return response.status(403).json({
-        error: 'FORBIDDEN',
-        message: 'Bạn chỉ xem được lời cảm ơn của chính mình.',
-      })
+    const targetEmployeeId = String(request.params.employeeId).trim().toUpperCase()
     return response.json({
       data: await database.all(
-        'SELECT * FROM appreciations WHERE to_employee_id=? ORDER BY created_at DESC',
-        [auth.employeeId],
+        'SELECT * FROM appreciations WHERE UPPER(to_employee_id)=? ORDER BY created_at DESC',
+        [targetEmployeeId],
       ),
     })
   })
@@ -1430,11 +2140,43 @@ export function createApp(database: AppDatabase) {
       const approvalId = String(request.params.id)
       const parsed = approvalInput.safeParse(request.body)
       if (!parsed.success) return response.status(400).json({ error: 'VALIDATION_ERROR' })
-      const result = await database.run(
-        'UPDATE approvals SET status=?, reviewed_by=?, reviewed_at=? WHERE id=? AND status=?',
-        [parsed.data.status, getAuth(request).id, new Date().toISOString(), approvalId, 'PENDING'],
-      )
-      if (result.changes === 0) return response.status(409).json({ error: 'NOT_PENDING' })
+      const approval = await database.get<ClubApprovalRow>('SELECT * FROM approvals WHERE id=?', [
+        approvalId,
+      ])
+      if (!approval) return response.status(404).json({ error: 'APPROVAL_NOT_FOUND' })
+      const updated = await database.transaction(async (transaction) => {
+        const result = await transaction.run(
+          'UPDATE approvals SET status=?, reviewed_by=?, reviewed_at=?, review_note=? WHERE id=? AND status=?',
+          [
+            parsed.data.status,
+            getAuth(request).id,
+            new Date().toISOString(),
+            parsed.data.note ?? null,
+            approvalId,
+            'PENDING',
+          ],
+        )
+        if (result.changes === 0) return false
+        if (parsed.data.status === 'APPROVED' && approval.type === 'CLUB')
+          await provisionClubFromApproval(transaction, {
+            ...approval,
+            status: 'APPROVED',
+          })
+        await transaction.run(
+          'INSERT INTO audit_logs (id,actor_id,action,entity_type,entity_id,detail,created_at) VALUES (?,?,?,?,?,?,?)',
+          [
+            `audit-${randomUUID()}`,
+            getAuth(request).id,
+            'REVIEW_APPROVAL',
+            'approval',
+            approvalId,
+            `${parsed.data.status === 'APPROVED' ? 'Duyệt' : 'Từ chối'} yêu cầu "${approval.title}" (${approval.requester})`,
+            new Date().toISOString(),
+          ],
+        )
+        return true
+      })
+      if (!updated) return response.status(409).json({ error: 'NOT_PENDING' })
       return response.json({
         data: await database.get('SELECT * FROM approvals WHERE id=?', [approvalId]),
       })
@@ -1487,15 +2229,98 @@ export function createApp(database: AppDatabase) {
           approvalDigest: z.boolean(),
           automaticCheckin: z.boolean(),
           requireTwoApprovers: z.boolean(),
+          portalName: z.string().trim().min(1).max(100).optional(),
+          supportEmail: z.string().trim().email().optional(),
+          helpdeskPhone: z.string().trim().min(1).max(30).optional(),
+          timezone: z.string().trim().min(1).max(50).optional(),
         })
         .safeParse(request.body)
       if (!parsed.success) return response.status(400).json({ error: 'VALIDATION_ERROR' })
       const s = parsed.data
       await database.run(
-        'UPDATE admin_settings SET email_notifications=?,approval_digest=?,automatic_checkin=?,require_two_approvers=? WHERE id=1',
-        [s.emailNotifications, s.approvalDigest, s.automaticCheckin, s.requireTwoApprovers],
+        `UPDATE admin_settings SET
+           email_notifications = ?,
+           approval_digest = ?,
+           automatic_checkin = ?,
+           require_two_approvers = ?,
+           portal_name = COALESCE(?, portal_name),
+           support_email = COALESCE(?, support_email),
+           helpdesk_phone = COALESCE(?, helpdesk_phone),
+           timezone = COALESCE(?, timezone)
+         WHERE id=1`,
+        [
+          s.emailNotifications ? 1 : 0,
+          s.approvalDigest ? 1 : 0,
+          s.automaticCheckin ? 1 : 0,
+          s.requireTwoApprovers ? 1 : 0,
+          s.portalName ?? null,
+          s.supportEmail ?? null,
+          s.helpdeskPhone ?? null,
+          s.timezone ?? null,
+        ],
       )
-      return response.json({ data: s })
+      await database.run(
+        `INSERT INTO audit_logs (id, actor_id, action, entity_type, entity_id, detail, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)`,
+        [
+          `audit-${randomUUID()}`,
+          getAuth(request).id,
+          'UPDATE_SETTINGS',
+          'settings',
+          '1',
+          'Cập nhật thông tin tổ chức và cấu hình hệ thống',
+          new Date().toISOString(),
+        ],
+      )
+      return response.json({ data: await database.get('SELECT * FROM admin_settings WHERE id=1') })
+    },
+  )
+  app.get(
+    '/api/admin/audit-logs',
+    requireAuth,
+    requireRole('HR', 'ADMIN'),
+    async (_request, response) => {
+      const logs = await database.all(`
+        SELECT a.id, a.actor_id, a.action, a.entity_type, a.entity_id, a.detail, a.created_at,
+               u.full_name as actor_name, u.employee_id as actor_employee_id,
+               target.full_name as target_name, target.employee_id as target_employee_id
+          FROM audit_logs a
+          LEFT JOIN users u ON u.id = a.actor_id
+          LEFT JOIN users target ON target.id = a.entity_id
+         ORDER BY a.created_at DESC
+         LIMIT 100
+      `)
+      return response.json({ data: logs })
+    },
+  )
+  app.post(
+    '/api/admin/audit-logs/record',
+    requireAuth,
+    requireRole('HR', 'ADMIN'),
+    async (request, response) => {
+      const parsed = z
+        .object({
+          action: z.string().min(1).max(100),
+          entityType: z.string().default('system'),
+          entityId: z.string().default('1'),
+          detail: z.string().min(1).max(1000),
+        })
+        .safeParse(request.body)
+      if (!parsed.success) return response.status(400).json({ error: 'VALIDATION_ERROR' })
+      const actor = getAuth(request)
+      const id = `audit-${randomUUID()}`
+      await database.run(
+        'INSERT INTO audit_logs (id, actor_id, action, entity_type, entity_id, detail, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
+        [
+          id,
+          actor.id,
+          parsed.data.action,
+          parsed.data.entityType,
+          parsed.data.entityId,
+          parsed.data.detail,
+          new Date().toISOString(),
+        ],
+      )
+      return response.json({ data: { id, success: true } })
     },
   )
   app.get('/api/admin/users', requireAuth, requireRole('HR', 'ADMIN'), async (_request, response) =>
@@ -1606,6 +2431,7 @@ export function createApp(database: AppDatabase) {
     })
   })
   registerMhcRoutes(app, database)
+  registerNavigationRoutes(app, database)
   registerClubLeaderRoutes(app, database)
   registerClubActivityStatsRoutes(app, database)
   registerTournamentRoutes(app, database)

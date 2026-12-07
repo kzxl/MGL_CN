@@ -3,9 +3,15 @@ import { Bell, LogOut, Search, UserRound } from 'lucide-react'
 import { Link, useNavigate } from 'react-router-dom'
 
 import { Avatar } from '@/components/ui/Avatar'
-import { LinkIconButton } from '@/components/ui/LinkIconButton'
 import { useAuth } from '@/features/auth/AuthContext'
+import { ChatLauncher } from '@/features/chat/ChatLauncher'
 import { cn } from '@/lib/cn'
+
+export interface EmployeeDesktopHeaderProps {
+  onOpenNotifications?: () => void
+  unreadCount?: number
+  showNotifications?: boolean
+}
 
 /**
  * Top header cho shell nhân viên trên desktop (lg+).
@@ -14,7 +20,11 @@ import { cn } from '@/lib/cn'
  * - Profile summary mở menu đơn giản gồm Đăng xuất.
  * - Dữ liệu lấy từ AuthContext, không hard-code.
  */
-export function EmployeeDesktopHeader() {
+export function EmployeeDesktopHeader({
+  onOpenNotifications,
+  unreadCount = 0,
+  showNotifications = true,
+}: EmployeeDesktopHeaderProps) {
   const { user, logout } = useAuth()
   const navigate = useNavigate()
   const [menuOpen, setMenuOpen] = useState(false)
@@ -62,18 +72,27 @@ export function EmployeeDesktopHeader() {
       </Link>
 
       <div className="ml-auto flex items-center gap-2">
-        {/* Notification — có unread indicator */}
-        <span className="relative">
-          <LinkIconButton
-            to="/notifications"
-            label="Trung tâm thông báo, có thông báo chưa đọc"
-            icon={<Bell className="size-5" />}
-          />
-          <span
-            aria-hidden="true"
-            className="pointer-events-none absolute right-1.5 top-1.5 size-2.5 rounded-full border-2 border-surface bg-primary"
-          />
-        </span>
+        <ChatLauncher />
+
+        {/* Notification — mở panel bên phải (chỉ hiện khi mục Thông báo được bật) */}
+        {showNotifications && (
+          <button
+            type="button"
+            aria-label={unreadCount > 0 ? `Thông báo, ${unreadCount} chưa đọc` : 'Thông báo'}
+            title="Thông báo"
+            aria-haspopup="dialog"
+            onClick={onOpenNotifications}
+            className="relative inline-flex size-11 items-center justify-center rounded-full text-navy transition-colors hover:bg-navy/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+          >
+            <Bell aria-hidden="true" className="size-5" />
+            {unreadCount > 0 && (
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute right-1.5 top-1.5 size-2.5 rounded-full border-2 border-surface bg-primary"
+              />
+            )}
+          </button>
+        )}
 
         {/* Profile summary + menu đăng xuất */}
         <div ref={menuRef} className="relative">

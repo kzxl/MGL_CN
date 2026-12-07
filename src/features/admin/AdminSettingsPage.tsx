@@ -1,18 +1,23 @@
-import { CheckCircle2, Settings2 } from 'lucide-react'
+import { CheckCircle2, History, Settings2, User } from 'lucide-react'
 import { useEffect, useState } from 'react'
+import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
 import { Input } from '@/components/ui/Input'
 import { Switch } from '@/components/ui/Switch'
 import { loadAdminSettings, saveAdminSettings } from './admin-storage'
 import { getApiSettings, saveApiSettings } from './admin-api-service'
-import { isApiMode } from '@/lib/api-client'
+import { apiRequest, isApiMode } from '@/lib/api-client'
+import { formatShortDate } from '@/features/events/event-format'
+import { formatAuditEntry, type AuditLogItem } from './admin-audit-format'
 
 export function AdminSettingsPage() {
   const [settings, setSettings] = useState(loadAdminSettings)
   const [saved, setSaved] = useState(false)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
+  const [auditLogs, setAuditLogs] = useState<AuditLogItem[]>([])
+
   useEffect(() => {
     if (!isApiMode()) return
     getApiSettings()
@@ -20,6 +25,10 @@ export function AdminSettingsPage() {
       .catch((caught: unknown) => {
         setError(caught instanceof Error ? caught.message : 'Không tải được cấu hình từ máy chủ.')
       })
+
+    apiRequest<{ data: AuditLogItem[] }>('/admin/audit-logs')
+      .then((res) => setAuditLogs(res.data))
+      .catch(() => {})
   }, [])
   const toggle = (key: keyof typeof settings) => (value: boolean) => {
     setSaved(false)
@@ -87,24 +96,77 @@ export function AdminSettingsPage() {
             <div className="mt-5 grid gap-4 md:grid-cols-2">
               <Input
                 label="Tên cổng nội bộ"
-                defaultValue="Mỹ Lan Connect"
-                disabled
-                hint="Chưa hỗ trợ lưu trên máy chủ"
+                value={settings.portalName ?? 'Mỹ Lan Connect'}
+                onChange={(e) => {
+                  setSaved(false)
+                  setSettings((current) => ({ ...current, portalName: e.target.value }))
+                }}
               />
               <Input
                 label="Email hỗ trợ"
                 type="email"
-                defaultValue="vanhoa@mylan.vn"
-                disabled
-                hint="Chưa hỗ trợ lưu trên máy chủ"
+                value={settings.supportEmail ?? 'vanhoa@mylan.vn'}
+                onChange={(e) => {
+                  setSaved(false)
+                  setSettings((current) => ({ ...current, supportEmail: e.target.value }))
+                }}
               />
               <Input
-                label="Số máy lẻ hỗ trợ"
-                defaultValue="8888"
-                disabled
-                hint="Chưa hỗ trợ lưu trên máy chủ"
+                label="Số nội bộ Helpdesk (8888)"
+                value={settings.helpdeskPhone ?? '8888'}
+                onChange={(e) => {
+                  setSaved(false)
+                  setSettings((current) => ({ ...current, helpdeskPhone: e.target.value }))
+                }}
               />
-              <Input label="Múi giờ" defaultValue="GMT+7 · Asia/Ho_Chi_Minh" disabled />
+              <Input
+                label="Múi giờ"
+                value={settings.timezone ?? 'GMT+7 · Asia/Ho_Chi_Minh'}
+                onChange={(e) => {
+                  setSaved(false)
+                  setSettings((current) => ({ ...current, timezone: e.target.value }))
+                }}
+              />
+            </div>
+          </Card>
+
+          {/* Nhật ký hoạt động quản trị (Audit Logs) */}
+          <Card>
+            <div className="flex items-center justify-between border-b border-border pb-3">
+              <h2 className="flex items-center gap-2 text-xl font-bold text-navy">
+                <History className="size-5 text-primary" />
+                Nhật ký hoạt động quản trị gần đây
+              </h2>
+              <Badge variant="neutral">{auditLogs.length} bản ghi</Badge>
+            </div>
+            <div className="mt-4 space-y-3 max-h-72 overflow-y-auto pr-1">
+              {auditLogs.length === 0 ? (
+                <p className="py-6 text-center text-sm text-text-muted">
+                  Chưa có thao tác quản trị nào được ghi nhận.
+                </p>
+              ) : (
+                auditLogs.map((log) => {
+                  const { actionLabel, detailText } = formatAuditEntry(log)
+                  return (
+                    <div
+                      key={log.id}
+                      className="rounded-lg border border-border/60 bg-surface p-3 text-xs space-y-1.5 hover:bg-surface-elevated transition-colors"
+                    >
+                      <div className="flex items-center justify-between">
+                        <span className="font-semibold text-navy flex items-center gap-1.5">
+                          <User className="size-3.5 text-text-muted" />
+                          {log.actor_name ? `${log.actor_name} (${log.actor_employee_id || ''})` : log.actor_id}
+                        </span>
+                        <span className="text-text-muted">{formatShortDate(log.created_at)}</span>
+                      </div>
+                      <p className="text-text font-medium">{detailText}</p>
+                      <div className="flex items-center gap-2 pt-0.5">
+                        <Badge variant="info">{actionLabel}</Badge>
+                      </div>
+                    </div>
+                  )
+                })
+              )}
             </div>
           </Card>
         </div>
@@ -112,7 +174,7 @@ export function AdminSettingsPage() {
           <Card className="sticky top-24">
             <h2 className="font-bold text-navy">Lưu cấu hình</h2>
             <p className="mt-2 text-sm text-text-muted">
-              Các thay đổi chỉ áp dụng cho môi trường mô phỏng hiện tại.
+              Các thay đổi sẽ được lưu trực tiếp vào máy chủ và áp dụng cho toàn hệ thống.
             </p>
             <Button fullWidth className="mt-5" loading={saving} onClick={() => void save()}>
               Lưu thay đổi

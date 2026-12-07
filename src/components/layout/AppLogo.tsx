@@ -10,8 +10,8 @@ export interface AppLogoProps {
 }
 
 const sizeClasses = {
-  sm: 'h-7',
-  md: 'h-9',
+  sm: 'h-9',
+  md: 'h-10',
 } as const
 
 export function AppLogo({ size = 'md', showName = true, className }: AppLogoProps) {
@@ -21,12 +21,12 @@ export function AppLogo({ size = 'md', showName = true, className }: AppLogoProp
         src="/assets/brand/logo-mark.webp"
         alt=""
         aria-hidden="true"
-        className={cn('w-auto object-contain', sizeClasses[size])}
+        className={cn('w-auto shrink-0 object-contain', sizeClasses[size])}
       />
       {showName && (
-        <span className="flex flex-col leading-tight">
+        <span className="flex min-w-0 flex-col leading-tight">
           <span className="font-heading text-base font-bold text-navy">Mỹ Lan Connect</span>
-          <span className="text-xs text-text-muted">Mỹ Lan Group • Trà Vinh</span>
+          <span className="text-[11px] text-text-muted">Mỹ Lan Group • Trà Vinh</span>
         </span>
       )}
     </span>

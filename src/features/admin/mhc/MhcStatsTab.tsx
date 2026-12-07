@@ -97,9 +97,9 @@ export function MhcStatsTab({ canViewSensitive }: { canViewSensitive: boolean })
             label="Năm"
             value={String(year)}
             onChange={(event) => setYear(Number(event.target.value))}
-            options={[currentYear - 1, currentYear, currentYear + 1].map((value) => ({
+            options={[currentYear - 2, currentYear - 1, currentYear].map((value) => ({
               value: String(value),
-              label: String(value),
+              label: `Năm ${value}`,
             }))}
             className="w-28"
           />

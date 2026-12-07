@@ -96,7 +96,10 @@ describe('OnboardingPage', () => {
 
     // Về trang chủ
     expect(
-      await screen.findByRole('heading', { level: 1, name: /Chào buổi sáng, Minh Anh/ }),
+      await screen.findByRole('heading', {
+        level: 1,
+        name: /Chào buổi (sáng|chiều|tối), Minh Anh/,
+      }),
     ).toBeInTheDocument()
 
     // Session được cập nhật
@@ -126,7 +129,10 @@ describe('OnboardingPage', () => {
 
     // Về trang chủ
     expect(
-      await screen.findByRole('heading', { level: 1, name: /Chào buổi sáng, Minh Anh/ }),
+      await screen.findByRole('heading', {
+        level: 1,
+        name: /Chào buổi (sáng|chiều|tối), Minh Anh/,
+      }),
     ).toBeInTheDocument()
 
     // Session có onboardingData hợp lệ (default ở bước 1)
@@ -145,7 +151,10 @@ describe('OnboardingPage', () => {
     renderWithProviders(<AppRoutes />, { route: '/onboarding', authed: true })
 
     expect(
-      await screen.findByRole('heading', { level: 1, name: /Chào buổi sáng, Minh Anh/ }),
+      await screen.findByRole('heading', {
+        level: 1,
+        name: /Chào buổi (sáng|chiều|tối), Minh Anh/,
+      }),
     ).toBeInTheDocument()
   })
 })

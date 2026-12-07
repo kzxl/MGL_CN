@@ -21,6 +21,8 @@ type ClubRow = {
   member_count: number
   status: string
   mhc_eligible: number | boolean
+  my_role?: string
+  pending_request_count?: number
 }
 
 type SessionRow = {
@@ -54,6 +56,7 @@ type ClubMemberRow = {
   department: string
   company: string
   source: string
+  club_role: string
 }
 
 class ClubLeaderError extends Error {
@@ -128,6 +131,8 @@ function mapClub(row: ClubRow) {
     leaderUserId: row.leader_user_id,
     memberCount: Number(row.member_count),
     mhcEligible: truthy(row.mhc_eligible),
+    myRole: (row.my_role === 'DEPUTY' ? 'DEPUTY' : 'LEADER') as 'LEADER' | 'DEPUTY',
+    pendingRequestCount: Number(row.pending_request_count ?? 0),
   }
 }
 
@@ -158,8 +163,20 @@ async function accessibleClubs(
   auth: ReturnType<typeof getAuth>,
 ): Promise<ClubRow[]> {
   return database.all<ClubRow>(
-    "SELECT * FROM clubs WHERE leader_user_id=? AND status='ACTIVE' ORDER BY name",
-    [auth.id],
+    `SELECT c.*,
+            CASE WHEN c.leader_user_id=? THEN 'LEADER' ELSE 'DEPUTY' END AS my_role,
+            (SELECT COUNT(*) FROM club_join_requests r WHERE r.club_id=c.id AND r.status='PENDING') AS pending_request_count
+       FROM clubs c
+      WHERE c.status='ACTIVE'
+        AND (
+          c.leader_user_id=?
+          OR EXISTS (
+            SELECT 1 FROM club_memberships m
+            WHERE m.club_id=c.id AND m.user_id=? AND m.club_role='DEPUTY'
+          )
+        )
+      ORDER BY c.name`,
+    [auth.id, auth.id, auth.id],
   )
 }
 
@@ -167,14 +184,32 @@ async function assertClubAccess(
   database: AppDatabase,
   auth: ReturnType<typeof getAuth>,
   clubId: string,
+  options?: { allowAdminHr?: boolean; leaderOrAdminOnly?: boolean },
 ): Promise<ClubRow> {
-  if (!auth.roles.includes('CLUB_LEADER'))
-    throw new ClubLeaderError(403, 'Bạn không có quyền quản lý câu lạc bộ.', 'NOT_CLUB_LEADER')
   const club = await database.get<ClubRow>('SELECT * FROM clubs WHERE id=?', [clubId])
   if (!club) throw new ClubLeaderError(404, 'Không tìm thấy câu lạc bộ.', 'CLUB_NOT_FOUND')
-  if (club.leader_user_id !== auth.id)
-    throw new ClubLeaderError(403, 'Bạn không phải trưởng câu lạc bộ này.', 'NOT_CLUB_LEADER')
-  return club
+  const isAdminHr = auth.roles.includes('ADMIN') || auth.roles.includes('HR')
+  const isLeader = club.leader_user_id === auth.id
+  if (options?.leaderOrAdminOnly) {
+    if (!isLeader && !isAdminHr)
+      throw new ClubLeaderError(
+        403,
+        'Chỉ Trưởng CLB hoặc Quản trị viên mới có quyền phân công Phó CLB.',
+        'NOT_CLUB_LEADER',
+      )
+    return club
+  }
+  const deputyRow = await database.get<{ club_role: string }>(
+    "SELECT club_role FROM club_memberships WHERE club_id=? AND user_id=? AND club_role='DEPUTY'",
+    [clubId, auth.id],
+  )
+  const isDeputy = Boolean(deputyRow)
+  if (isLeader || isDeputy || (options?.allowAdminHr && isAdminHr)) return club
+  throw new ClubLeaderError(
+    403,
+    'Bạn không thuộc Ban chủ nhiệm câu lạc bộ này.',
+    'NOT_CLUB_LEADER',
+  )
 }
 
 async function assertSession(
@@ -190,13 +225,17 @@ async function assertSession(
   return session
 }
 
-async function clubMembers(database: AppDatabase, clubId: string): Promise<ClubMemberRow[]> {
+async function clubMembers(
+  database: AppDatabase,
+  clubId: string,
+  leaderUserId?: string | null,
+): Promise<ClubMemberRow[]> {
   const rows = await database.all<ClubMemberRow>(
-    `SELECT u.id,u.employee_id,u.full_name,u.department,u.company,'CLUB' AS source
+    `SELECT u.id,u.employee_id,u.full_name,u.department,u.company,'CLUB' AS source, m.club_role
        FROM club_memberships m JOIN users u ON u.id=m.user_id
       WHERE m.club_id=?
       UNION
-     SELECT u.id,u.employee_id,u.full_name,u.department,u.company,'MHC' AS source
+     SELECT u.id,u.employee_id,u.full_name,u.department,u.company,'MHC' AS source, 'MEMBER' AS club_role
        FROM mhc_club_assignments a
        JOIN mhc_members mm ON mm.id=a.member_id AND mm.status='ACTIVE'
        JOIN users u ON u.id=mm.user_id
@@ -208,7 +247,21 @@ async function clubMembers(database: AppDatabase, clubId: string): Promise<ClubM
     const existing = byUser.get(row.id)
     if (!existing || (existing.source === 'MHC' && row.source === 'CLUB')) byUser.set(row.id, row)
   }
-  return [...byUser.values()].sort((left, right) => left.full_name.localeCompare(right.full_name))
+  const normalized = [...byUser.values()].map((row) => ({
+    ...row,
+    club_role:
+      leaderUserId && row.id === leaderUserId
+        ? 'LEADER'
+        : row.club_role === 'DEPUTY'
+          ? 'DEPUTY'
+          : 'MEMBER',
+  }))
+  const order: Record<string, number> = { LEADER: 0, DEPUTY: 1, MEMBER: 2 }
+  return normalized.sort(
+    (left, right) =>
+      (order[left.club_role] ?? 2) - (order[right.club_role] ?? 2) ||
+      left.full_name.localeCompare(right.full_name),
+  )
 }
 
 const sessionInput = z.object({
@@ -397,8 +450,8 @@ export function registerClubLeaderRoutes(app: Express, database: AppDatabase) {
     route(async (request, response) => {
       const auth = getAuth(request)
       const clubId = String(request.params.clubId)
-      await assertClubAccess(database, auth, clubId)
-      const members = await clubMembers(database, clubId)
+      const club = await assertClubAccess(database, auth, clubId)
+      const members = await clubMembers(database, clubId, club.leader_user_id)
       response.json({
         data: members.map((member) => ({
           userId: member.id,
@@ -407,7 +460,261 @@ export function registerClubLeaderRoutes(app: Express, database: AppDatabase) {
           department: member.department,
           company: member.company,
           source: member.source,
+          clubRole: member.club_role,
         })),
+      })
+    }),
+  )
+
+  app.get(
+    '/api/my-clubs/:clubId/join-requests',
+    requireAuth,
+    route(async (request, response) => {
+      const auth = getAuth(request)
+      const clubId = String(request.params.clubId)
+      await assertClubAccess(database, auth, clubId, { allowAdminHr: true })
+      const rows = await database.all<{
+        id: string
+        club_id: string
+        user_id: string
+        employee_id: string
+        full_name: string
+        department: string
+        company: string
+        note: string | null
+        status: string
+        review_note: string | null
+        reviewed_at: string | null
+        reviewer_name: string | null
+        created_at: string
+      }>(
+        `SELECT r.id, r.club_id, r.user_id, u.employee_id, u.full_name, u.department, u.company,
+                r.note, r.status, r.review_note, r.reviewed_at, rv.full_name AS reviewer_name, r.created_at
+         FROM club_join_requests r
+         JOIN users u ON u.id = r.user_id
+         LEFT JOIN users rv ON rv.id = r.reviewed_by
+         WHERE r.club_id = ?
+         ORDER BY CASE WHEN r.status = 'PENDING' THEN 0 ELSE 1 END, r.created_at DESC
+         LIMIT 50`,
+        [clubId],
+      )
+      response.json({
+        data: rows.map((row) => ({
+          id: row.id,
+          clubId: row.club_id,
+          userId: row.user_id,
+          employeeId: row.employee_id,
+          name: row.full_name,
+          department: row.department,
+          company: row.company,
+          note: row.note,
+          status: row.status,
+          reviewNote: row.review_note,
+          reviewedAt: row.reviewed_at,
+          reviewerName: row.reviewer_name,
+          createdAt: row.created_at,
+        })),
+      })
+    }),
+  )
+
+  app.post(
+    '/api/my-clubs/:clubId/join-requests/:requestId/review',
+    requireAuth,
+    route(async (request, response) => {
+      const auth = getAuth(request)
+      const clubId = String(request.params.clubId)
+      const requestId = String(request.params.requestId)
+      const club = await assertClubAccess(database, auth, clubId, { allowAdminHr: true })
+      const parsed = z
+        .object({
+          decision: z.enum(['APPROVE', 'REJECT']),
+          reviewNote: z.string().trim().max(300).optional(),
+        })
+        .safeParse(request.body)
+      if (!parsed.success)
+        throw new ClubLeaderError(400, 'Dữ liệu xét duyệt không hợp lệ.', 'VALIDATION_ERROR')
+
+      const joinRequest = await database.get<{
+        id: string
+        user_id: string
+        status: string
+      }>('SELECT id, user_id, status FROM club_join_requests WHERE id=? AND club_id=?', [
+        requestId,
+        clubId,
+      ])
+      if (!joinRequest)
+        throw new ClubLeaderError(404, 'Không tìm thấy yêu cầu gia nhập.', 'REQUEST_NOT_FOUND')
+      if (joinRequest.status !== 'PENDING')
+        throw new ClubLeaderError(409, 'Yêu cầu này đã được xử lý trước đó.', 'ALREADY_REVIEWED')
+
+      const now = nowIso()
+      const reviewNote = parsed.data.reviewNote?.trim() || null
+      const nextStatus = parsed.data.decision === 'APPROVE' ? 'APPROVED' : 'REJECTED'
+
+      await database.transaction(async (transaction) => {
+        await transaction.run(
+          'UPDATE club_join_requests SET status=?, reviewed_by=?, reviewed_at=?, review_note=? WHERE id=?',
+          [nextStatus, auth.id, now, reviewNote, requestId],
+        )
+        if (parsed.data.decision === 'APPROVE') {
+          const alreadyMember = await transaction.get(
+            'SELECT club_id FROM club_memberships WHERE club_id=? AND user_id=?',
+            [clubId, joinRequest.user_id],
+          )
+          if (!alreadyMember) {
+            await transaction.run(
+              "INSERT INTO club_memberships (club_id, user_id, joined_at, source, club_role) VALUES (?, ?, ?, 'SELF', 'MEMBER')",
+              [clubId, joinRequest.user_id, now],
+            )
+            await transaction.run('UPDATE clubs SET member_count = member_count + 1 WHERE id=?', [
+              clubId,
+            ])
+          }
+        }
+      })
+
+      await database.run(
+        `INSERT INTO notifications (id,user_id,category,title,description,href,action_label,is_read,created_at)
+         VALUES (?,?,?,?,?,?,?,0,?)`,
+        [
+          `notif-${randomUUID()}`,
+          joinRequest.user_id,
+          'CLUB',
+          parsed.data.decision === 'APPROVE'
+            ? `Chào mừng bạn gia nhập ${club.name}`
+            : `Yêu cầu gia nhập ${club.name} chưa được duyệt`,
+          parsed.data.decision === 'APPROVE'
+            ? `Ban chủ nhiệm ${club.name} đã chấp nhận yêu cầu tham gia của bạn.${reviewNote ? ` Ghi chú: "${reviewNote}"` : ''}`
+            : `Ban chủ nhiệm ${club.name} chưa chấp nhận yêu cầu tham gia lần này.${reviewNote ? ` Lý do: "${reviewNote}"` : ''}`,
+          `/clubs/${clubId}`,
+          'Xem CLB',
+          now,
+        ],
+      )
+
+      await audit(
+        database,
+        auth.id,
+        parsed.data.decision === 'APPROVE' ? 'CLUB_JOIN_APPROVE' : 'CLUB_JOIN_REJECT',
+        'club',
+        clubId,
+        { requestId, userId: joinRequest.user_id, reviewNote },
+      )
+
+      response.json({
+        data: {
+          id: requestId,
+          status: nextStatus,
+          reviewedAt: now,
+          reviewNote,
+        },
+      })
+    }),
+  )
+
+  app.patch(
+    '/api/my-clubs/:clubId/members/:userId/role',
+    requireAuth,
+    route(async (request, response) => {
+      const auth = getAuth(request)
+      const clubId = String(request.params.clubId)
+      const targetUserId = String(request.params.userId)
+      const club = await assertClubAccess(database, auth, clubId, { leaderOrAdminOnly: true })
+      if (club.leader_user_id === targetUserId)
+        throw new ClubLeaderError(
+          400,
+          'Không thể thay đổi vai trò của Trưởng CLB tại đây.',
+          'CANNOT_CHANGE_LEADER',
+        )
+      const parsed = z
+        .object({
+          clubRole: z.enum(['DEPUTY', 'MEMBER']),
+        })
+        .safeParse(request.body)
+      if (!parsed.success)
+        throw new ClubLeaderError(400, 'Vai trò thành viên không hợp lệ.', 'VALIDATION_ERROR')
+
+      const targetUser = await database.get<{ id: string; full_name: string; roles: string }>(
+        'SELECT id, full_name, roles FROM users WHERE id=?',
+        [targetUserId],
+      )
+      if (!targetUser)
+        throw new ClubLeaderError(404, 'Không tìm thấy thành viên.', 'USER_NOT_FOUND')
+
+      const now = nowIso()
+      const existingMembership = await database.get<{ club_id: string }>(
+        'SELECT club_id FROM club_memberships WHERE club_id=? AND user_id=?',
+        [clubId, targetUserId],
+      )
+      if (existingMembership) {
+        await database.run(
+          'UPDATE club_memberships SET club_role=? WHERE club_id=? AND user_id=?',
+          [parsed.data.clubRole, clubId, targetUserId],
+        )
+      } else {
+        await database.run(
+          "INSERT INTO club_memberships (club_id, user_id, joined_at, source, club_role) VALUES (?, ?, ?, 'SELF', ?)",
+          [clubId, targetUserId, now, parsed.data.clubRole],
+        )
+        await database.run('UPDATE clubs SET member_count = member_count + 1 WHERE id=?', [clubId])
+      }
+
+      const roles = JSON.parse(targetUser.roles) as string[]
+      if (parsed.data.clubRole === 'DEPUTY') {
+        if (!roles.includes('CLUB_LEADER')) {
+          await database.run('UPDATE users SET roles=? WHERE id=?', [
+            JSON.stringify([...roles, 'CLUB_LEADER']),
+            targetUserId,
+          ])
+        }
+      } else {
+        const stillLeadsOrDeputy = await database.get(
+          `SELECT 1 AS found FROM clubs WHERE leader_user_id=?
+           UNION
+           SELECT 1 AS found FROM club_memberships WHERE user_id=? AND club_role='DEPUTY'
+           LIMIT 1`,
+          [targetUserId, targetUserId],
+        )
+        if (!stillLeadsOrDeputy && roles.includes('CLUB_LEADER')) {
+          await database.run('UPDATE users SET roles=? WHERE id=?', [
+            JSON.stringify(roles.filter((role) => role !== 'CLUB_LEADER')),
+            targetUserId,
+          ])
+        }
+      }
+
+      await database.run(
+        `INSERT INTO notifications (id,user_id,category,title,description,href,action_label,is_read,created_at)
+         VALUES (?,?,?,?,?,?,?,0,?)`,
+        [
+          `notif-${randomUUID()}`,
+          targetUserId,
+          'CLUB',
+          parsed.data.clubRole === 'DEPUTY'
+            ? `Bạn được phân công làm Phó CLB ${club.name}`
+            : `Cập nhật vai trò tại ${club.name}`,
+          parsed.data.clubRole === 'DEPUTY'
+            ? `Bạn hiện thuộc Ban chủ nhiệm ${club.name} và có quyền xét duyệt thành viên mới, tạo lịch sinh hoạt và điểm danh.`
+            : `Vai trò của bạn tại ${club.name} đã được chuyển về Thành viên.`,
+          parsed.data.clubRole === 'DEPUTY' ? `/my-club?club=${clubId}` : `/clubs/${clubId}`,
+          parsed.data.clubRole === 'DEPUTY' ? 'Mở quản lý CLB' : 'Xem CLB',
+          now,
+        ],
+      )
+
+      await audit(database, auth.id, 'CLUB_MEMBER_ROLE_UPDATE', 'club', clubId, {
+        targetUserId,
+        targetName: targetUser.full_name,
+        clubRole: parsed.data.clubRole,
+      })
+
+      response.json({
+        data: {
+          clubId,
+          userId: targetUserId,
+          clubRole: parsed.data.clubRole,
+        },
       })
     }),
   )

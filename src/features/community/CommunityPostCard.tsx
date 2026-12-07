@@ -1,9 +1,11 @@
 import { useState } from 'react'
-import { Heart, MessageCircle, Send, Users } from 'lucide-react'
+import { Heart, MessageCircle, Pencil, Send, Trash2, Users, ZoomIn } from 'lucide-react'
 import { Link } from 'react-router-dom'
 
 import { Avatar } from '@/components/ui/Avatar'
 import { Button } from '@/components/ui/Button'
+import { Dialog, DialogContent } from '@/components/ui/Dialog'
+import { ImageLightbox, type LightboxImage } from '@/components/ui/ImageLightbox'
 import type { CommunityPost } from '@/features/community/community-types'
 import { cn } from '@/lib/cn'
 
@@ -17,36 +19,94 @@ const KIND_LABELS = {
 export interface CommunityPostCardProps {
   post: CommunityPost
   currentUserName: string
+  canEdit?: boolean
+  canDelete?: boolean
+  onEdit?: (post: CommunityPost) => void
+  onDelete?: (postId: string) => void
   onToggleLike: (postId: string) => void
   onAddComment: (postId: string, content: string) => void
   likePending?: boolean
   commentPending?: boolean
+  deletePending?: boolean
 }
 
 export function CommunityPostCard({
   post,
   currentUserName,
+  canEdit = false,
+  canDelete = false,
+  onEdit,
+  onDelete,
   onToggleLike,
   onAddComment,
   likePending,
   commentPending,
+  deletePending,
 }: CommunityPostCardProps) {
   const [commentsOpen, setCommentsOpen] = useState(false)
   const [comment, setComment] = useState('')
+  const [deleteOpen, setDeleteOpen] = useState(false)
+  const [lightboxImage, setLightboxImage] = useState<LightboxImage | null>(null)
+
+  const authorProfileLink = post.authorUserId ? `/profile/${post.authorUserId}` : null
 
   return (
     <article className="overflow-hidden rounded-xl border border-border bg-surface shadow-card">
       <div className="flex items-center gap-3 p-4 sm:p-5">
-        <Avatar name={post.authorName} />
-        <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-bold text-navy">{post.authorName}</p>
-          <p className="truncate text-xs text-text-muted">
-            {post.authorDepartment} · {formatRelativeDate(post.createdAt)}
-          </p>
+        {authorProfileLink ? (
+          <Link
+            to={authorProfileLink}
+            className="group flex min-w-0 flex-1 items-center gap-3 transition-opacity hover:opacity-90"
+            title={`Xem hồ sơ của ${post.authorName}`}
+          >
+            <Avatar src={post.authorAvatarUrl} name={post.authorName} />
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-sm font-bold text-navy group-hover:text-primary transition-colors">
+                {post.authorName}
+              </p>
+              <p className="truncate text-xs text-text-muted">
+                {post.authorDepartment} · {formatRelativeDate(post.createdAt)}
+              </p>
+            </div>
+          </Link>
+        ) : (
+          <>
+            <Avatar src={post.authorAvatarUrl} name={post.authorName} />
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-sm font-bold text-navy">{post.authorName}</p>
+              <p className="truncate text-xs text-text-muted">
+                {post.authorDepartment} · {formatRelativeDate(post.createdAt)}
+              </p>
+            </div>
+          </>
+        )}
+        <div className="flex shrink-0 items-center gap-1">
+          <span className="rounded-full bg-primary/10 px-2.5 py-1 text-[11px] font-bold text-primary-strong">
+            {KIND_LABELS[post.kind]}
+          </span>
+          {canEdit && (
+            <button
+              type="button"
+              aria-label={`Sửa bài viết của ${post.authorName}`}
+              title="Sửa bài viết"
+              onClick={() => onEdit?.(post)}
+              className="inline-flex size-9 items-center justify-center rounded-full text-text-muted transition-colors hover:bg-primary/10 hover:text-primary-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+            >
+              <Pencil aria-hidden="true" className="size-4" />
+            </button>
+          )}
+          {canDelete && (
+            <button
+              type="button"
+              aria-label={`Xóa bài viết của ${post.authorName}`}
+              title="Xóa bài viết"
+              onClick={() => setDeleteOpen(true)}
+              className="inline-flex size-9 items-center justify-center rounded-full text-text-muted transition-colors hover:bg-error/10 hover:text-error focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-error"
+            >
+              <Trash2 aria-hidden="true" className="size-4" />
+            </button>
+          )}
         </div>
-        <span className="rounded-full bg-primary/10 px-2.5 py-1 text-[11px] font-bold text-primary-strong">
-          {KIND_LABELS[post.kind]}
-        </span>
       </div>
 
       {post.imageUrl &&
@@ -61,14 +121,31 @@ export function CommunityPostCard({
             Trình duyệt không hỗ trợ video.
           </video>
         ) : (
-          <img
-            src={post.imageUrl}
-            alt={`Hình ảnh cho bài viết ${post.title}`}
-            width={900}
-            height={500}
-            loading="lazy"
-            className="max-h-[420px] w-full bg-background object-cover"
-          />
+          <div
+            onClick={() =>
+              setLightboxImage({
+                src: post.imageUrl!,
+                title: post.title,
+                subtitle: `${post.authorName} · ${post.authorDepartment}`,
+              })
+            }
+            className="group relative cursor-pointer overflow-hidden bg-background"
+            title="Nhấn để xem ảnh phóng to"
+          >
+            <img
+              src={post.imageUrl}
+              alt={`Hình ảnh cho bài viết ${post.title}`}
+              width={900}
+              height={500}
+              loading="lazy"
+              className="max-h-[440px] w-full object-cover transition-transform duration-300 group-hover:scale-[1.01]"
+            />
+            <div className="absolute inset-0 flex items-center justify-center bg-navy/25 opacity-0 transition-opacity group-hover:opacity-100">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-navy/80 px-3.5 py-1.5 text-xs font-semibold text-white backdrop-blur-sm shadow-md">
+                <ZoomIn className="size-3.5" /> Bấm để xem ảnh phóng to
+              </span>
+            </div>
+          </div>
         ))}
 
       <div className="flex flex-col gap-3 p-4 sm:p-5">
@@ -166,6 +243,31 @@ export function CommunityPostCard({
           </div>
         )}
       </div>
+
+      <Dialog open={deleteOpen} onOpenChange={setDeleteOpen}>
+        <DialogContent
+          title="Xóa bài viết?"
+          description={`Bài viết của ${post.authorName} sẽ bị xóa khỏi cộng đồng. Thao tác này không thể hoàn tác.`}
+        >
+          <div className="flex justify-end gap-2">
+            <Button variant="secondary" onClick={() => setDeleteOpen(false)}>
+              Hủy
+            </Button>
+            <Button
+              variant="danger"
+              loading={deletePending}
+              onClick={() => {
+                setDeleteOpen(false)
+                onDelete?.(post.id)
+              }}
+            >
+              Xóa bài viết
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      <ImageLightbox image={lightboxImage} onClose={() => setLightboxImage(null)} />
     </article>
   )
 }

@@ -1,35 +1,34 @@
-import { Clock, Mail, Phone } from 'lucide-react'
+import { Mail, ShieldCheck } from 'lucide-react'
 
-/** Khu vực hỗ trợ truy cập — theo screen.png đăng nhập. */
+/** Footer bảo mật + hỗ trợ truy cập, đặt ngoài card đăng nhập để không chiếm chiều cao form. */
 export function HelpdeskInfo() {
   return (
-    <section aria-label="Trợ giúp truy cập" className="mt-6 border-t border-border pt-5">
-      <h2 className="flex items-center gap-2 text-sm font-semibold text-text">
-        <Phone aria-hidden="true" className="size-4 text-primary" />
-        Cần trợ giúp truy cập?
-      </h2>
-      <p className="mt-1.5 text-xs text-text-muted">
-        Liên hệ <strong className="text-text">Ban Chuyển đổi số &amp; IT Helpdesk</strong>:
+    <footer
+      aria-label="Thông tin bảo mật và hỗ trợ truy cập"
+      className="mt-3 space-y-1 text-center text-[11px] leading-relaxed text-text-muted"
+    >
+      <p className="flex flex-wrap items-center justify-center gap-x-1.5 gap-y-0.5">
+        <ShieldCheck aria-hidden="true" className="size-3.5 text-teal" />
+        Hệ thống bảo mật theo tiêu chuẩn{' '}
+        <strong className="font-semibold text-text">ISO/IEC 27001:2022</strong>
       </p>
-      <div className="mt-2 flex flex-wrap gap-2 text-xs">
-        <span className="inline-flex items-center gap-1.5 rounded-sm bg-background px-2.5 py-1.5 text-text-muted">
-          <Phone aria-hidden="true" className="size-3.5 text-primary" />
-          Hotline: <strong className="text-text">Ext: 8888</strong>
+      <p className="flex flex-wrap items-center justify-center gap-x-2 gap-y-0.5">
+        <span>Cần trợ giúp truy cập?</span>
+        <span aria-hidden="true" className="text-border">
+          ·
         </span>
-        <span className="inline-flex items-center gap-1.5 rounded-sm bg-background px-2.5 py-1.5 text-text-muted">
+        <a
+          href="mailto:mlg.it@mylangroup.com"
+          className="inline-flex items-center gap-1 font-semibold text-text transition-colors hover:text-primary"
+        >
           <Mail aria-hidden="true" className="size-3.5 text-navy" />
-          <a
-            href="mailto:helpdesk@mylan.vn"
-            className="font-semibold text-text transition-colors hover:text-primary"
-          >
-            helpdesk@mylan.vn
-          </a>
+          mlg.it@mylangroup.com
+        </a>
+        <span aria-hidden="true" className="text-border">
+          ·
         </span>
-      </div>
-      <p className="mt-2 flex items-center gap-1.5 text-xs text-text-muted">
-        <Clock aria-hidden="true" className="size-3.5 text-teal" />
-        Hỗ trợ trực tiếp 24/7 tại Văn phòng Công nghệ cao Long Đức.
+        <span>Hỗ trợ 24/7</span>
       </p>
-    </section>
+    </footer>
   )
 }

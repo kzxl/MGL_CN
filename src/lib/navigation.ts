@@ -15,16 +15,20 @@ import {
   BarChart3,
   Activity,
   Settings,
+  ListTree,
   HeartHandshake,
   CalendarPlus,
   Plus,
   Trophy,
+  MessageSquare,
   type LucideIcon,
 } from 'lucide-react'
 
 import type { UserRole } from '@/features/auth/auth-types'
 
 export interface NavItem {
+  /** Khóa ổn định để lưu cấu hình ẩn/hiện và thứ tự trong database. */
+  key?: string
   label: string
   to: string
   icon: LucideIcon
@@ -38,40 +42,49 @@ export interface NavItem {
 
 /** Bottom navigation mobile — khớp thiết kế mobile trong UI_UX */
 export const EMPLOYEE_BOTTOM_NAV: NavItem[] = [
-  { label: 'Trang chủ', to: '/', icon: Home, end: true },
-  { label: 'Khám phá', to: '/events', icon: Compass },
-  { label: 'Lịch', to: '/calendar', icon: Calendar },
-  { label: 'Cộng đồng', to: '/community', icon: Users },
-  { label: 'Cá nhân', to: '/profile', icon: User },
+  { key: 'home', label: 'Trang chủ', to: '/', icon: Home, end: true },
+  { key: 'events', label: 'Khám phá', to: '/events', icon: Compass },
+  { key: 'calendar', label: 'Lịch', to: '/calendar', icon: Calendar },
+  { key: 'community', label: 'Cộng đồng', to: '/community', icon: Users },
+  { key: 'profile', label: 'Cá nhân', to: '/profile', icon: User },
 ]
 
 /** Sidebar navigation employee trên desktop */
 export const EMPLOYEE_SIDEBAR_NAV: NavItem[] = [
-  { label: 'Trang chủ', to: '/', icon: Home, end: true },
-  { label: 'Tìm kiếm', to: '/search', icon: Search },
-  { label: 'Sự kiện', to: '/events', icon: Calendar },
-  { label: 'Giải đấu', to: '/tournaments', icon: Trophy },
-  { label: 'Câu lạc bộ', to: '/clubs', icon: Users },
-  { label: 'Thống kê CLB', to: '/club-stats', icon: Activity },
-  { label: 'Cộng đồng', to: '/community', icon: HeartHandshake, dividerAfter: true },
-  { label: 'Lịch của tôi', to: '/calendar', icon: Calendar },
-  { label: 'Vé của tôi', to: '/my-tickets', icon: Ticket },
+  { key: 'home', label: 'Trang chủ', to: '/', icon: Home, end: true },
+  { key: 'search', label: 'Tìm kiếm', to: '/search', icon: Search },
+  { key: 'events', label: 'Sự kiện', to: '/events', icon: Calendar },
+  { key: 'tournaments', label: 'Giải đấu', to: '/tournaments', icon: Trophy },
+  { key: 'clubs', label: 'Câu lạc bộ', to: '/clubs', icon: Users },
+  { key: 'club-stats', label: 'Thống kê CLB', to: '/club-stats', icon: Activity },
+  { key: 'community', label: 'Cộng đồng', to: '/community', icon: HeartHandshake },
+  { key: 'chat', label: 'MLG Chat', to: '/chat', icon: MessageSquare, dividerAfter: true },
+  { key: 'calendar', label: 'Lịch của tôi', to: '/calendar', icon: Calendar },
+  { key: 'tickets', label: 'Vé của tôi', to: '/my-tickets', icon: Ticket },
   {
+    key: 'my-club',
     label: 'Quản lý CLB của tôi',
     to: '/my-club',
     icon: ClipboardCheck,
     roles: ['CLUB_LEADER'],
   },
-  { label: 'Hội MHC', to: '/mhc', icon: HeartPulse, dividerAfter: true },
-  { label: 'Quản trị', to: '/admin', icon: LayoutDashboard, roles: ['HR', 'ADMIN'] },
+  { key: 'mhc', label: 'Hội MHC', to: '/mhc', icon: HeartPulse, dividerAfter: true },
   {
+    key: 'admin',
+    label: 'Quản trị',
+    to: '/admin',
+    icon: LayoutDashboard,
+    roles: ['HR', 'ADMIN'],
+  },
+  {
+    key: 'mhc-admin',
     label: 'Quản trị Hội MHC',
     to: '/admin/mhc',
     icon: HeartPulse,
     roles: ['MHC_MANAGER'],
   },
-  { label: 'Thông báo', to: '/notifications', icon: Bell },
-  { label: 'Hồ sơ', to: '/profile', icon: User, end: true },
+  { key: 'notifications', label: 'Thông báo', to: '/notifications', icon: Bell },
+  { key: 'profile', label: 'Hồ sơ', to: '/profile', icon: User, end: true },
 ]
 
 /** Sidebar navigation admin */
@@ -106,6 +119,7 @@ export const ADMIN_SIDEBAR_NAV: NavItem[] = [
   },
   { label: 'Báo cáo', to: '/admin/reports', icon: BarChart3, roles: ['HR', 'ADMIN'] },
   { label: 'Thành viên', to: '/admin/members', icon: Users, roles: ['HR', 'ADMIN'] },
+  { label: 'Danh mục', to: '/admin/navigation', icon: ListTree, roles: ['HR', 'ADMIN'] },
   { label: 'Cài đặt', to: '/admin/settings', icon: Settings, roles: ['HR', 'ADMIN'] },
   { label: 'API', to: '/admin/api', icon: Terminal, roles: ['ADMIN'] },
 ]

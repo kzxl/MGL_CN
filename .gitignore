@@ -50,3 +50,6 @@ blob-report/
 # Local tool state and archived data (không dùng runtime, không commit)
 .freebuff/
 data_old/
+*.tar.gz
+read_pdf_phase2.py
+scripts/*.py

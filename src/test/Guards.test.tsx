@@ -84,7 +84,10 @@ describe('Route guards', () => {
     renderWithProviders(<AppRoutes />, { route: '/login', authed: true })
 
     expect(
-      await screen.findByRole('heading', { level: 1, name: /Chào buổi sáng, Minh Anh/ }),
+      await screen.findByRole('heading', {
+        level: 1,
+        name: /Chào buổi (sáng|chiều|tối), Minh Anh/,
+      }),
     ).toBeInTheDocument()
     // Không quay lại /login
     expect(

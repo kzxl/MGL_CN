@@ -7,6 +7,8 @@ import { Button } from '@/components/ui/Button'
 import { useToast } from '@/components/ui/toast-context'
 import { useAuth } from '@/features/auth/AuthContext'
 import { useSubmitClubProposal } from '@/features/clubs/club-query'
+import { CLUB_CATEGORY_LABELS } from '@/features/clubs/mock-clubs-data'
+import type { ClubCategory } from '@/features/clubs/club-types'
 
 export function ClubProposalPage() {
   const { user } = useAuth()
@@ -17,6 +19,7 @@ export function ClubProposalPage() {
   const [purpose, setPurpose] = useState('')
   const [activities, setActivities] = useState('')
   const [expectedMembers, setExpectedMembers] = useState('5')
+  const [category, setCategory] = useState<ClubCategory>('LIFESTYLE')
   const [error, setError] = useState('')
 
   if (!user) return null
@@ -85,6 +88,7 @@ export function ClubProposalPage() {
               purpose: purpose.trim(),
               activities: activities.trim(),
               expectedMembers: members,
+              category,
               proposerName: user.fullName,
             },
             {
@@ -135,6 +139,20 @@ export function ClubProposalPage() {
             placeholder="Mô tả lịch sinh hoạt và các hoạt động chính…"
             className="field-control resize-none"
           />
+        </Field>
+        <Field label="Nhóm hoạt động" id="proposal-category">
+          <select
+            id="proposal-category"
+            value={category}
+            onChange={(event) => setCategory(event.target.value as ClubCategory)}
+            className="field-control"
+          >
+            {Object.entries(CLUB_CATEGORY_LABELS).map(([value, label]) => (
+              <option key={value} value={value}>
+                {label}
+              </option>
+            ))}
+          </select>
         </Field>
         <Field label="Số thành viên quan tâm ban đầu" id="proposal-members">
           <div className="relative">

@@ -341,4 +341,46 @@ describe('Giải đấu nội bộ', () => {
     expect(scheduled.status).toBe(409)
     expect((scheduled.body as { error: string }).error).toBe('REGISTRATION_CLOSED')
   })
+
+  it('BTC sửa ảnh bìa, trạng thái và xóa giải đấu', async () => {
+    const app = createApp(createDatabase())
+    const hr = await login(app, 'ML-HR-001')
+    const auth = { Authorization: `Bearer ${hr}` }
+    const created = await request(app)
+      .post('/api/tournaments')
+      .set(auth)
+      .send({
+        ...TOURNAMENT_INPUT,
+        name: 'Giải kiểm thử CRUD ảnh bìa',
+        kind: 'SPORTS_FESTIVAL',
+        imageUrl: '/uploads/tournament-cover-test.webp',
+        sports: [
+          { name: 'Cầu lông', participantType: 'INDIVIDUAL', format: 'KNOCKOUT', teamSize: 1 },
+        ],
+      })
+    expect(created.status).toBe(201)
+    const tournamentId = (created.body as TournamentBody).data.id
+    expect((created.body as { data: { imageUrl: string } }).data.imageUrl).toBe(
+      '/uploads/tournament-cover-test.webp',
+    )
+
+    const updated = await request(app).patch(`/api/tournaments/${tournamentId}`).set(auth).send({
+      name: 'Giải kiểm thử đã cập nhật',
+      status: 'ONGOING',
+      imageUrl: '/uploads/tournament-cover-updated.webp',
+    })
+    expect(updated.status).toBe(200)
+    expect(
+      (updated.body as { data: { name: string; status: string; imageUrl: string } }).data,
+    ).toMatchObject({
+      name: 'Giải kiểm thử đã cập nhật',
+      status: 'ONGOING',
+      imageUrl: '/uploads/tournament-cover-updated.webp',
+    })
+
+    expect((await request(app).delete(`/api/tournaments/${tournamentId}`).set(auth)).status).toBe(
+      204,
+    )
+    expect((await request(app).get(`/api/tournaments/${tournamentId}`).set(auth)).status).toBe(404)
+  })
 })

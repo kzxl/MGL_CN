@@ -12,6 +12,8 @@ export interface CommunityPost {
   kind: CommunityPostKind
   authorName: string
   authorDepartment: string
+  authorUserId?: string
+  authorAvatarUrl?: string
   createdAt: string
   title: string
   content: string
@@ -28,7 +30,15 @@ export interface CommunityPost {
 export interface CreateCommunityPostInput {
   authorName: string
   authorDepartment: string
+  authorUserId?: string
+  authorAvatarUrl?: string
   content: string
   mediaUrl?: string
   mediaType?: 'IMAGE' | 'VIDEO'
+}
+
+export interface UpdateCommunityPostInput {
+  content: string
+  /** undefined giữ nguyên media, null gỡ media, chuỗi thay media mới. */
+  mediaUrl?: string | null
 }

@@ -1,6 +1,7 @@
 import { randomBytes } from 'node:crypto'
 import { DatabaseSync } from 'node:sqlite'
 import { SqliteDatabase } from './data-store.js'
+import { defaultEmployeeNavVisibility, EMPLOYEE_NAV_KEYS } from './navigation-defaults.js'
 
 export interface DatabaseOptions {
   path?: string
@@ -46,6 +47,7 @@ export function createSqliteDatabase(options: DatabaseOptions = {}) {
       registered_count INTEGER NOT NULL DEFAULT 0,
       description TEXT NOT NULL,
       status TEXT NOT NULL DEFAULT 'DRAFT',
+      image_url TEXT,
       created_by TEXT NOT NULL REFERENCES users(id),
       created_at TEXT NOT NULL
     );
@@ -57,6 +59,8 @@ export function createSqliteDatabase(options: DatabaseOptions = {}) {
       leader_name TEXT NOT NULL,
       member_count INTEGER NOT NULL DEFAULT 0,
       status TEXT NOT NULL DEFAULT 'ACTIVE',
+      image_url TEXT,
+      logo_url TEXT,
       mhc_eligible INTEGER NOT NULL DEFAULT 0,
       leader_user_id TEXT REFERENCES users(id)
     );
@@ -88,16 +92,35 @@ export function createSqliteDatabase(options: DatabaseOptions = {}) {
       status TEXT NOT NULL DEFAULT 'PENDING',
       reviewed_by TEXT,
       reviewed_at TEXT,
-      created_at TEXT NOT NULL
+      review_note TEXT,
+      created_at TEXT NOT NULL,
+      payload TEXT,
+      created_club_id TEXT,
+      club_provisioned INTEGER NOT NULL DEFAULT 0
     );
     CREATE TABLE IF NOT EXISTS club_memberships (
       club_id TEXT NOT NULL REFERENCES clubs(id), user_id TEXT NOT NULL REFERENCES users(id),
       joined_at TEXT NOT NULL, source TEXT NOT NULL DEFAULT 'SELF',
+      club_role TEXT NOT NULL DEFAULT 'MEMBER',
       PRIMARY KEY (club_id, user_id)
     );
+    CREATE TABLE IF NOT EXISTS club_join_requests (
+      id TEXT PRIMARY KEY,
+      club_id TEXT NOT NULL REFERENCES clubs(id),
+      user_id TEXT NOT NULL REFERENCES users(id),
+      note TEXT,
+      status TEXT NOT NULL DEFAULT 'PENDING',
+      reviewed_by TEXT REFERENCES users(id),
+      reviewed_at TEXT,
+      review_note TEXT,
+      created_at TEXT NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS idx_club_join_requests_club_status ON club_join_requests(club_id, status);
+    CREATE INDEX IF NOT EXISTS idx_club_join_requests_user_club ON club_join_requests(user_id, club_id);
     CREATE TABLE IF NOT EXISTS community_posts (
       id TEXT PRIMARY KEY, kind TEXT NOT NULL, author_name TEXT NOT NULL,
-      author_department TEXT NOT NULL, title TEXT NOT NULL, content TEXT NOT NULL,
+      author_department TEXT NOT NULL, author_user_id TEXT REFERENCES users(id),
+      title TEXT NOT NULL, content TEXT NOT NULL,
       image_url TEXT, club_id TEXT, club_name TEXT, created_at TEXT NOT NULL
     );
     CREATE TABLE IF NOT EXISTS community_comments (
@@ -120,7 +143,17 @@ export function createSqliteDatabase(options: DatabaseOptions = {}) {
     CREATE TABLE IF NOT EXISTS admin_settings (
       id INTEGER PRIMARY KEY CHECK (id = 1), email_notifications INTEGER NOT NULL,
       approval_digest INTEGER NOT NULL, automatic_checkin INTEGER NOT NULL,
-      require_two_approvers INTEGER NOT NULL
+      require_two_approvers INTEGER NOT NULL,
+      portal_name TEXT NOT NULL DEFAULT 'Mỹ Lan Connect',
+      support_email TEXT NOT NULL DEFAULT 'vanhoa@mylan.vn',
+      helpdesk_phone TEXT NOT NULL DEFAULT '8888',
+      timezone TEXT NOT NULL DEFAULT 'GMT+7 · Asia/Ho_Chi_Minh'
+    );
+    CREATE TABLE IF NOT EXISTS navigation_items (
+      key TEXT PRIMARY KEY,
+      position INTEGER NOT NULL,
+      visible INTEGER NOT NULL DEFAULT 1,
+      updated_at TEXT NOT NULL
     );
     CREATE TABLE IF NOT EXISTS sso_login_codes (
       code_hash TEXT PRIMARY KEY,
@@ -260,6 +293,7 @@ export function createSqliteDatabase(options: DatabaseOptions = {}) {
       ends_at TEXT NOT NULL,
       status TEXT NOT NULL DEFAULT 'REGISTRATION'
         CHECK (status IN ('REGISTRATION','ONGOING','COMPLETED','CANCELLED')),
+      image_url TEXT,
       created_by TEXT NOT NULL REFERENCES users(id),
       created_at TEXT NOT NULL
     );
@@ -382,6 +416,8 @@ export function createSqliteDatabase(options: DatabaseOptions = {}) {
   }>
   if (!membershipColumns.some((column) => column.name === 'source'))
     database.exec("ALTER TABLE club_memberships ADD COLUMN source TEXT NOT NULL DEFAULT 'SELF'")
+  if (!membershipColumns.some((column) => column.name === 'club_role'))
+    database.exec("ALTER TABLE club_memberships ADD COLUMN club_role TEXT NOT NULL DEFAULT 'MEMBER'")
   const registrationColumns = database.prepare('PRAGMA table_info(registrations)').all() as Array<{
     name: string
   }>
@@ -442,6 +478,113 @@ export function createSqliteDatabase(options: DatabaseOptions = {}) {
   database
     .prepare('INSERT OR IGNORE INTO schema_migrations (version,name,applied_at) VALUES (13,?,?)')
     .run('club_activity_stats_and_tournament_kind', new Date().toISOString())
+  const communityPostColumns = database
+    .prepare('PRAGMA table_info(community_posts)')
+    .all() as Array<{ name: string }>
+  if (!communityPostColumns.some((column) => column.name === 'author_user_id'))
+    database.exec('ALTER TABLE community_posts ADD COLUMN author_user_id TEXT REFERENCES users(id)')
+  // Bài viết cũ chưa lưu author_user_id: chỉ backfill khi tên + phòng ban khớp duy nhất một user.
+  database
+    .prepare(
+      `UPDATE community_posts
+          SET author_user_id = (
+            SELECT u.id FROM users u
+             WHERE u.full_name=community_posts.author_name
+               AND u.department=community_posts.author_department
+             LIMIT 1
+          )
+        WHERE author_user_id IS NULL
+          AND (
+            SELECT COUNT(*) FROM users u
+             WHERE u.full_name=community_posts.author_name
+               AND u.department=community_posts.author_department
+          ) = 1`,
+    )
+    .run()
+  database
+    .prepare('INSERT OR IGNORE INTO schema_migrations (version,name,applied_at) VALUES (14,?,?)')
+    .run('community_post_author', new Date().toISOString())
+  const navUpdatedAt = new Date().toISOString()
+  const insertNavigationItem = database.prepare(
+    'INSERT OR IGNORE INTO navigation_items (key,position,visible,updated_at) VALUES (?,?,?,?)',
+  )
+  EMPLOYEE_NAV_KEYS.forEach((key, position) =>
+    insertNavigationItem.run(
+      key,
+      position,
+      defaultEmployeeNavVisibility(key) ? 1 : 0,
+      navUpdatedAt,
+    ),
+  )
+  database
+    .prepare('INSERT OR IGNORE INTO schema_migrations (version,name,applied_at) VALUES (15,?,?)')
+    .run('employee_navigation_config', new Date().toISOString())
+  const approvalColumns = database.prepare('PRAGMA table_info(approvals)').all() as Array<{
+    name: string
+  }>
+  if (!approvalColumns.some((column) => column.name === 'payload'))
+    database.exec('ALTER TABLE approvals ADD COLUMN payload TEXT')
+  if (!approvalColumns.some((column) => column.name === 'created_club_id'))
+    database.exec('ALTER TABLE approvals ADD COLUMN created_club_id TEXT REFERENCES clubs(id)')
+  database
+    .prepare('INSERT OR IGNORE INTO schema_migrations (version,name,applied_at) VALUES (16,?,?)')
+    .run('approval_club_provisioning', new Date().toISOString())
+  const addImageColumn = (table: 'events' | 'clubs' | 'tournaments') => {
+    const columns = database.prepare(`PRAGMA table_info(${table})`).all() as Array<{ name: string }>
+    if (!columns.some((column) => column.name === 'image_url'))
+      database.exec(`ALTER TABLE ${table} ADD COLUMN image_url TEXT`)
+  }
+  addImageColumn('events')
+  addImageColumn('clubs')
+  addImageColumn('tournaments')
+  database
+    .prepare('INSERT OR IGNORE INTO schema_migrations (version,name,applied_at) VALUES (17,?,?)')
+    .run('entity_cover_images', new Date().toISOString())
+  const approvalColumnsAfterImages = database
+    .prepare('PRAGMA table_info(approvals)')
+    .all() as Array<{
+    name: string
+  }>
+  if (!approvalColumnsAfterImages.some((column) => column.name === 'club_provisioned'))
+    database.exec('ALTER TABLE approvals ADD COLUMN club_provisioned INTEGER NOT NULL DEFAULT 0')
+  database
+    .prepare('UPDATE approvals SET club_provisioned=1 WHERE created_club_id IS NOT NULL')
+    .run()
+  database
+    .prepare('INSERT OR IGNORE INTO schema_migrations (version,name,applied_at) VALUES (18,?,?)')
+    .run('approval_club_provisioned', new Date().toISOString())
+  const clubLogoColumns = database.prepare('PRAGMA table_info(clubs)').all() as Array<{
+    name: string
+  }>
+  if (!clubLogoColumns.some((column) => column.name === 'logo_url'))
+    database.exec('ALTER TABLE clubs ADD COLUMN logo_url TEXT')
+  database
+    .prepare('INSERT OR IGNORE INTO schema_migrations (version,name,applied_at) VALUES (19,?,?)')
+    .run('club_logo_image', new Date().toISOString())
+
+  const settingsColumns = database.prepare('PRAGMA table_info(admin_settings)').all() as Array<{
+    name: string
+  }>
+  if (!settingsColumns.some((column) => column.name === 'portal_name'))
+    database.exec("ALTER TABLE admin_settings ADD COLUMN portal_name TEXT DEFAULT 'Mỹ Lan Connect'")
+  if (!settingsColumns.some((column) => column.name === 'support_email'))
+    database.exec("ALTER TABLE admin_settings ADD COLUMN support_email TEXT DEFAULT 'vanhoa@mylan.vn'")
+  if (!settingsColumns.some((column) => column.name === 'helpdesk_phone'))
+    database.exec("ALTER TABLE admin_settings ADD COLUMN helpdesk_phone TEXT DEFAULT '8888'")
+  if (!settingsColumns.some((column) => column.name === 'timezone'))
+    database.exec("ALTER TABLE admin_settings ADD COLUMN timezone TEXT DEFAULT 'GMT+7 · Asia/Ho_Chi_Minh'")
+  database
+    .prepare('INSERT OR IGNORE INTO schema_migrations (version,name,applied_at) VALUES (20,?,?)')
+    .run('admin_settings_org_info', new Date().toISOString())
+
+  const approvalNoteColumns = database.prepare('PRAGMA table_info(approvals)').all() as Array<{
+    name: string
+  }>
+  if (!approvalNoteColumns.some((column) => column.name === 'review_note'))
+    database.exec('ALTER TABLE approvals ADD COLUMN review_note TEXT')
+  database
+    .prepare('INSERT OR IGNORE INTO schema_migrations (version,name,applied_at) VALUES (21,?,?)')
+    .run('approval_review_note', new Date().toISOString())
 
   if (options.seed !== false) seedDatabase(database)
   database

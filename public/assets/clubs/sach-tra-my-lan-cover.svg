@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 1280 720" role="img" aria-label="CLB SÁCH &amp; TRÀ MỸ LAN">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#4d2f20" />
+      <stop offset="1" stop-color="#a8763e" />
+    </linearGradient>
+    <radialGradient id="glow" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#f2c14e" stop-opacity="0.32" />
+      <stop offset="1" stop-color="#f2c14e" stop-opacity="0" />
+    </radialGradient>
+  </defs>
+  <rect width="1280" height="720" fill="url(#bg)" />
+  <circle cx="1120" cy="110" r="320" fill="url(#glow)" />
+  <circle cx="1080" cy="120" r="250" fill="#ffffff" opacity="0.055" />
+  <circle cx="1030" cy="610" r="190" fill="#f2c14e" opacity="0.1" />
+  <path d="M0 560C230 455 370 660 650 560C850 490 1040 500 1280 610V720H0Z" fill="#ffffff" opacity="0.06" />
+  <g transform="translate(850 165) scale(9.6)" fill="none" stroke="#ffffff" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.16"><path d="M12 5v16" /><path d="M20.001 19A2 2 0 0022 17V5a2 2 0 00-1.999-2L16 3.002A5 5 0 0012 5a5 5 0 00-4-2H4a2 2 0 00-2 2v12a2 2 0 001.999 2H8a5 5 0 014 2 5 5 0 014-2z" /></g>
+  <g transform="translate(88 88)">
+    <rect width="94" height="94" rx="24" fill="#ffffff" opacity="0.14" />
+    <g transform="translate(22 22) scale(2.1)" fill="none" stroke="#ffffff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" opacity="1"><path d="M12 5v16" /><path d="M20.001 19A2 2 0 0022 17V5a2 2 0 00-1.999-2L16 3.002A5 5 0 0012 5a5 5 0 00-4-2H4a2 2 0 00-2 2v12a2 2 0 001.999 2H8a5 5 0 014 2 5 5 0 014-2z" /></g>
+  </g>
+  <text x="88" y="302" fill="#f2c14e" font-family="Arial, Helvetica, sans-serif" font-size="21" font-weight="700" letter-spacing="6">MỸ LAN CONNECT</text>
+  <text x="88" y="402" fill="#ffffff" font-family="Arial, Helvetica, sans-serif" font-size="78" font-weight="700">CLB SÁCH &amp; TRÀ</text>
+  <text x="88" y="492" fill="#ffffff" font-family="Arial, Helvetica, sans-serif" font-size="78" font-weight="700">MỸ LAN</text>
+  <text x="88" y="558" fill="#ffffff" fill-opacity="0.82" font-family="Arial, Helvetica, sans-serif" font-size="27">Đọc chậm, nghĩ sâu, kết nối dài lâu</text>
+  <g transform="translate(88 596)">
+    <rect width="220" height="42" rx="21" fill="#f2c14e" />
+    <text x="110" y="27" text-anchor="middle" fill="#17324d" font-family="Arial, Helvetica, sans-serif" font-size="17" font-weight="700" letter-spacing="1.5">HỌC TẬP</text>
+  </g>
+</svg>

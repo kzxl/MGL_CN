@@ -35,6 +35,7 @@ export interface SearchPerson {
   name: string
   role: string
   department: string
+  avatarUrl?: string
 }
 
 export interface SearchResults {
@@ -151,6 +152,7 @@ interface ApiSearchPayload {
     full_name: string
     department: string
     job_title: string
+    avatar_url?: string | null
   }>
 }
 
@@ -190,6 +192,7 @@ async function apiSearch(query: string): Promise<SearchResults> {
       name: person.full_name,
       role: person.job_title,
       department: person.department,
+      avatarUrl: person.avatar_url ?? undefined,
     })),
   }
 }

@@ -1,4 +1,4 @@
-import { Headset, ShieldCheck } from 'lucide-react'
+import { ShieldCheck } from 'lucide-react'
 import { Outlet } from 'react-router-dom'
 
 import { AppLogo } from '@/components/layout/AppLogo'
@@ -23,14 +23,14 @@ export function AuthLayout() {
               <ShieldCheck aria-hidden="true" className="size-3.5" />
               256-Bit SSL
             </span>
-            <span className="hidden items-center gap-1.5 text-xs text-text-muted md:inline-flex">
-              <Headset aria-hidden="true" className="size-3.5" />
-              Hỗ trợ: <strong className="text-text">Ext: 8888</strong>
-            </span>
           </div>
         </div>
       </header>
-      <main id="main-content" tabIndex={-1} className="flex flex-1 flex-col focus:outline-none">
+      <main
+        id="main-content"
+        tabIndex={-1}
+        className="flex min-h-0 flex-1 flex-col focus:outline-none"
+      >
         <Outlet />
       </main>
     </div>

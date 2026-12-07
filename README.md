@@ -20,7 +20,7 @@ Nền tảng cộng đồng nội bộ dành cho nhân viên Mỹ Lan Group — 
 | Server state  | TanStack Query                                                                   |
 | UI primitives | Radix Dialog (Dialog & ResponsiveSheet)                                          |
 | Icons         | lucide-react                                                                     |
-| Fonts         | @fontsource (Be Vietnam Pro, Manrope) — local, không Google Fonts CDN            |
+| Fonts         | @fontsource (Plus Jakarta Sans) — local, không Google Fonts CDN                  |
 | Test          | Vitest + React Testing Library                                                   |
 | Lint/Format   | ESLint (flat config) + Prettier                                                  |
 | Backend       | Express, Zod, JWT, Node SQLite                                                   |
@@ -50,23 +50,25 @@ API mặc định tại `http://localhost:8787`; Vite chuyển tiếp các reque
 
 ## Scripts
 
-| Script                    | Mô tả                                              |
-| ------------------------- | -------------------------------------------------- |
-| `npm run dev`             | Dev server                                         |
-| `npm run dev:api`         | API server với chế độ watch                        |
-| `npm run start:api`       | Chạy API server                                    |
-| `npm run build`           | Typecheck rồi build production                     |
-| `npm run typecheck`       | Kiểm tra type (`tsc --noEmit`)                     |
-| `npm run lint`            | ESLint                                             |
-| `npm run format`          | Prettier format toàn bộ                            |
-| `npm run format:check`    | Prettier check                                     |
-| `npm test`                | Vitest watch                                       |
-| `npm run test:run`        | Vitest run một lần                                 |
-| `npm run test:e2e`        | Playwright E2E (API + Vite + SQLite riêng)         |
-| `npm run test:e2e:ui`     | Playwright UI mode                                 |
-| `npm run test:e2e:headed` | Playwright chạy có giao diện                       |
-| `npm run e2e:install`     | Cài Chromium cho Playwright (chạy một lần)         |
-| `npm run verify`          | typecheck + lint + format:check + test:run + build |
+| Script                           | Mô tả                                              |
+| -------------------------------- | -------------------------------------------------- |
+| `npm run dev`                    | Dev server                                         |
+| `npm run dev:api`                | API server với chế độ watch                        |
+| `npm run start:api`              | Chạy API server                                    |
+| `npm run build`                  | Typecheck rồi build production                     |
+| `npm run typecheck`              | Kiểm tra type (`tsc --noEmit`)                     |
+| `npm run lint`                   | ESLint                                             |
+| `npm run format`                 | Prettier format toàn bộ                            |
+| `npm run format:check`           | Prettier check                                     |
+| `npm test`                       | Vitest watch                                       |
+| `npm run test:run`               | Vitest run một lần                                 |
+| `npm run test:e2e`               | Playwright E2E (API + Vite + SQLite riêng)         |
+| `npm run test:e2e:ui`            | Playwright UI mode                                 |
+| `npm run test:e2e:headed`        | Playwright chạy có giao diện                       |
+| `npm run e2e:install`            | Cài Chromium cho Playwright (chạy một lần)         |
+| `npm run db:clean-demo -- --yes` | Backup DB rồi xóa dữ liệu seed/demo                |
+| `npm run db:import-employees`    | Import danh bạ nhân viên đang làm việc từ MLG      |
+| `npm run verify`                 | typecheck + lint + format:check + test:run + build |
 
 Trang QA design system: `/dev/ui` (chỉ development, không đưa vào navigation production).
 
@@ -112,12 +114,19 @@ server/                   # REST API, SQLite schema, JWT/RBAC và API tests
 - `POST /api/auth/logout` — thu hồi refresh session hiện tại.
 - `GET /api/events` và `GET /api/events/:id` — dữ liệu sự kiện đã bảo vệ bằng JWT.
 - `POST /api/events` — HR/Admin tạo sự kiện, validate payload bằng Zod.
+- `PATCH /api/events/:id` — HR/Admin chỉnh sửa sự kiện, kể cả ảnh bìa.
+- `DELETE /api/events/:id` — HR/Admin xóa sự kiện và các đăng ký liên quan.
 - `POST /api/events/:id/register` — đăng ký idempotent, chống đăng ký trùng.
 - `GET /api/admin/approvals` — danh sách yêu cầu chờ duyệt.
-- `PATCH /api/admin/approvals/:id` — HR/Admin duyệt hoặc từ chối.
-- `POST /api/admin/uploads/images` — upload JPEG/PNG/WebP tối đa 5 MB, kiểm tra MIME và chữ ký file.
+- `PATCH /api/admin/approvals/:id` — HR/Admin duyệt hoặc từ chối; duyệt yêu cầu CLB sẽ tạo CLB thật, gán người đề xuất làm trưởng CLB và thêm CLB vào danh sách khám phá.
+- `POST /api/admin/uploads/images` — HR/Admin/trưởng CLB upload JPEG/PNG/WebP tối đa 5 MB, kiểm tra MIME và chữ ký file; dùng cho ảnh bìa sự kiện, CLB và giải đấu.
 - `POST /api/auth/onboarding` — lưu sở thích/khung giờ/thông báo, tự động ghi danh CLB đã chọn và đánh dấu hoàn tất onboarding.
 - `GET /api/search?q=...` — tìm kiếm toàn cục trên sự kiện, CLB, bài viết cộng đồng và đồng nghiệp.
+- `GET /api/community/posts` — feed cộng đồng kèm avatar người đăng; `POST /api/community/posts` tạo bài.
+- `PATCH /api/community/posts/:id` — tác giả sửa nội dung và ảnh/video của bài viết mình; HR/ADMIN không sửa nội dung của người khác.
+- `DELETE /api/community/posts/:id` — tác giả hoặc HR/ADMIN xóa bài viết và dữ liệu like/comment liên quan.
+- `GET /api/navigation` — cấu hình thứ tự/ẩn hiện sidebar nhân viên cho user đã đăng nhập.
+- `PUT /api/admin/navigation` — HR/ADMIN cập nhật thứ tự và trạng thái hiển thị các mục menu.
 - `GET /api/users/colleagues?q=...` — danh bạ đồng nghiệp (loại tài khoản hiện tại) cho luồng gửi Lời cảm ơn.
 - `POST|DELETE /api/me/avatar`, `POST|DELETE /api/me/cover` — nhân viên tự đổi/xóa ảnh đại diện và ảnh bìa (multipart `image`, JPEG/PNG/WebP tối đa 5 MB).
 - `POST /api/admin/checkin` — quét/nhập mã QR để check-in, chặn quét trùng và vé đã hủy; HR/Admin.
@@ -138,18 +147,22 @@ server/                   # REST API, SQLite schema, JWT/RBAC và API tests
 - `PATCH /api/admin/mhc/clubs/:id` — bật/tắt CLB đủ điều kiện rèn luyện MHC.
 - `GET /api/my-clubs`, `GET|POST /api/my-clubs/:clubId/sessions`, `PATCH /api/my-clubs/:clubId/sessions/:sessionId`, `GET /api/my-clubs/:clubId/members`, `GET|POST /api/my-clubs/:clubId/sessions/:sessionId/attendance` — trưởng CLB quản lý đúng CLB được giao; ADMIN cũng phải được gán làm trưởng mới quản lý được.
 - `PATCH /api/admin/clubs/:id/leader` — ADMIN gán trưởng CLB cho một tài khoản và tự bổ sung role `CLUB_LEADER`.
+- `PATCH /api/admin/clubs/:id` — HR/ADMIN sửa tên, nhóm, mô tả, ảnh bìa và logo CLB.
+- `DELETE /api/admin/clubs/:id` — HR/ADMIN xóa CLB; chặn nếu CLB còn giải đấu, lịch sinh hoạt hoặc dữ liệu Hội MHC.
 - `GET /api/tournaments`, `GET /api/tournaments/:id` — danh sách và chi tiết giải đấu (môn, người/đội, lịch, bảng xếp hạng).
 - `POST /api/tournaments` — HR/ADMIN tạo giải toàn công ty; ADMIN hoặc trưởng CLB tạo giải CLB; mỗi giải có nhiều môn.
+- `PATCH /api/tournaments/:id` — BTC/HR/ADMIN sửa thông tin, trạng thái và ảnh bìa giải.
+- `DELETE /api/tournaments/:id` — BTC/HR/ADMIN xóa giải cùng toàn bộ môn, đăng ký và lịch đấu.
 - `POST /api/tournaments/:id/sports/:sportId/register` — đăng ký cá nhân hoặc tạo đội (đội trưởng + mã nhân viên thành viên).
 - `POST /api/tournaments/:id/sports/:sportId/generate` — BTC sinh lịch/vòng tiếp theo theo thể thức.
 - `PATCH /api/tournaments/matches/:matchId` — BTC nhập tỷ số; bảng xếp hạng tính từ các trận đã hoàn tất.
 
-Access token hết hạn sau 15 phút; refresh token xoay vòng sau mỗi lần sử dụng và hết hạn sau 7 ngày. Các endpoint đăng nhập/OTP bị giới hạn 5 lần trong 15 phút theo IP, endpoint và mã nhân viên; `/api/auth/internal-login*` giới hạn 10 lần/15 phút.
+Access token hết hạn sau 15 phút; refresh token xoay vòng sau mỗi lần sử dụng và hết hạn sau 7 ngày. API client tự refresh sớm trước khi access token hết hạn, gộp các request hết hạn đồng thời và dùng Web Locks để tuần tự hoá refresh giữa các tab. Ô “Ghi nhớ mật khẩu” trên trang đăng nhập chỉ lưu mã nhân viên trên thiết bị; mật khẩu do trình duyệt/password manager quản lý và không được lưu trong localStorage hay database của ứng dụng. Các endpoint đăng nhập/OTP bị giới hạn 5 lần trong 15 phút theo IP, endpoint và mã nhân viên; `/api/auth/internal-login*` giới hạn 10 lần/15 phút.
 `mock-login` và OTP mô phỏng bị chặn khi `NODE_ENV=production` (trừ khi đặt `ALLOW_MOCK_LOGIN=true`); production dùng đăng nhập nội bộ thật hoặc Microsoft SSO.
 
-Database có bảng `schema_migrations`; PostgreSQL/SQLite hiện mang schema version `13` (check-in, onboarding
+Database có bảng `schema_migrations`; PostgreSQL/SQLite hiện mang schema version `19` (check-in, onboarding
 data, mã trao đổi SSO, Hội MHC, họp Hội MHC, nhật ký tập ngoài CLB, phiên MLG API mã hóa, trưởng CLB
-`clubs.leader_user_id`, ảnh hồ sơ `users.avatar_url`/`cover_url`, giải đấu `tournaments`/`tournament_*` với loại hình hội thao/trò chơi nhân gian, mã vé ngắn `registrations.short_code` và nguồn role `users.roles_override`/`env_roles`). Dữ liệu PostgreSQL và ảnh upload được
+`clubs.leader_user_id`, ảnh hồ sơ `users.avatar_url`/`cover_url`, giải đấu `tournaments`/`tournament_*` với loại hình hội thao/trò chơi nhân gian, mã vé ngắn `registrations.short_code`, nguồn role `users.roles_override`/`env_roles`, tác giả bài viết cộng đồng `community_posts.author_user_id`, cấu hình điều hướng `navigation_items`, payload/liên kết CLB của yêu cầu phê duyệt và ảnh bìa/logo `events`/`clubs`/`tournaments`). Dữ liệu PostgreSQL và ảnh upload được
 đặt ngoài container bằng Docker volume.
 
 Kiểm tra và sao lưu database Docker:
@@ -177,8 +190,8 @@ docker compose exec api npm run db:postgres:import-sqlite
 docker compose exec api npm run db:postgres:verify-parity
 ```
 
-Các migration PostgreSQL nằm trong `deploy/postgres/` (version 13 gồm check-in, onboarding data, mã
-trao đổi SSO, Hội MHC, họp Hội MHC, nhật ký tập ngoài CLB, phiên MLG API, trưởng CLB, ảnh hồ sơ, giải đấu, mã vé ngắn, nguồn role và loại hình giải đấu). Lệnh import chạy trong transaction, xóa dữ liệu nghiệp vụ PostgreSQL hiện tại rồi sao
+Các migration PostgreSQL nằm trong `deploy/postgres/` (version 19 gồm check-in, onboarding data, mã
+trao đổi SSO, Hội MHC, họp Hội MHC, nhật ký tập ngoài CLB, phiên MLG API, trưởng CLB, ảnh hồ sơ, giải đấu, mã vé ngắn, nguồn role, loại hình giải đấu, tác giả bài viết cộng đồng, cấu hình điều hướng, payload duyệt CLB, ảnh bìa sự kiện/CLB/giải đấu, cờ chống tạo lại CLB đã xóa và logo CLB). Lệnh import chạy trong transaction, xóa dữ liệu nghiệp vụ PostgreSQL hiện tại rồi sao
 chép toàn bộ dữ liệu SQLite. `verify-parity` dùng trước khi cutover hoặc sau một lần import; không
 dùng nó để so sánh sau khi PostgreSQL đã nhận dữ liệu mới từ ứng dụng. Không dùng mật khẩu mặc định
 khi triển khai production.
@@ -276,19 +289,31 @@ API vượt qua healthcheck, vì vậy một bản deploy có migration lỗi s�
   ADMIN chỉnh role (ví dụ hiện tại: `MLG00890`). Khi mã bị xóa khỏi biến môi trường, các role do env cấp
   trước đó cũng bị thu hồi ở lần đăng nhập kế tiếp.
 
+## Quản lý danh mục giao diện
+
+- `/admin/navigation` (HR/ADMIN) cho phép ẩn/hiện và đổi thứ tự các mục sidebar nhân viên.
+- Cấu hình lưu trong bảng `navigation_items`; `GET /api/navigation` trả cấu hình cho mọi user đã đăng nhập,
+  `PUT /api/admin/navigation` chỉ HR/ADMIN được ghi.
+- MLG Chat đang được ẩn mặc định (`chat.visible=false`) để tạm hoãn phát triển; bật lại tại trang quản lý
+  danh mục khi cần.
+- Ẩn mục chỉ ẩn khỏi menu, không thay đổi quyền truy cập trực tiếp vào route.
+
 ## Nguồn dữ liệu tài khoản và danh bạ
 
-- Bảng `users` của ứng dụng **không phải** danh bạ toàn bộ nhân viên MLG. Bảng này chỉ chứa: tài khoản
-  seed cho demo, tài khoản đã đăng nhập thật ít nhất một lần, và hội viên MHC được đồng bộ từ `mlgapi`.
-- Vì vậy `/admin/members` có thể chỉ hiển thị vài tài khoản dù hệ thống MLG có hàng nghìn nhân viên.
-  Muốn có danh bạ đầy đủ phải chủ động import từ API `/nhan-vien`; ứng dụng chưa làm việc này để tránh
-  đổ toàn bộ dữ liệu nhân sự vào database nội bộ khi chưa có yêu cầu.
-- Nút **Đồng bộ từ MLG** trong `/admin/mhc` chỉ kéo danh sách **hội viên Hội MHC** (hiện là 4 bản ghi
-  thật), không kéo toàn bộ danh bạ nhân viên.
-- Mã dạng `ML-xxxx-xxx` chỉ là mã seed demo (`ML-2022-084`, `ML-HR-001`), không phải mã MLG thật. Các
-  tài khoản đăng nhập thật luôn dùng mã MLG như `MLG00890`; bốn hội viên MHC demo đã được đổi sang mã
-  MLG thật (`MLG00033`, `MLG00060`, `MLG00532`, `MLG00179`). Database tạo từ bản seed cũ được tự cập
-  nhật mã khi API khởi động (SQLite) hoặc qua migration `009_club_leader.sql` (PostgreSQL).
+- Bảng `users` có thể chứa tài khoản MLG thật đã đăng nhập và danh bạ nhân viên đang làm việc được
+  import chủ động từ `mlgapi` qua endpoint `/nhan-vien/tim-kiem`.
+- Import danh bạ:
+  `npm run db:import-employees -- --employee-code=MLG00890`.
+  Script dùng session MLG của tài khoản được chỉ định, mặc định chỉ lấy `TrangThai=DangLamViec`.
+  Tại lần kiểm tra gần nhất MLG trả 3.242 hồ sơ, trong đó 897 đang làm việc; con số có thể thay đổi.
+- Nhân viên import mới có role `EMPLOYEE`, `completed_onboarding=0`; role/avatar của tài khoản đã tồn tại
+  được giữ nguyên. Ảnh đại diện MLG được lấy khi nhân viên đăng nhập thật, không lưu hàng loạt base64.
+- `/admin/members` và danh bạ đồng nghiệp phản ánh các tài khoản đã import, không tự đồng bộ toàn bộ
+  danh bạ nếu chưa chạy script.
+- Nút **Đồng bộ từ MLG** trong `/admin/mhc` chỉ kéo danh sách **hội viên Hội MHC**, không kéo toàn bộ
+  danh bạ nhân viên.
+- Mã dạng `ML-xxxx-xxx` chỉ là mã seed demo cũ (`ML-2022-084`, `ML-HR-001`); seed demo đã được tách
+  khỏi luồng production bằng `SEED_DEMO`/`SEED_MHC_DEMO`.
 
 ## Microsoft Entra ID SSO (tùy chọn, backend)
 
@@ -331,8 +356,13 @@ Hội MHC dành cho nhân viên cần tăng cường vận động sau khám sà
 - Phân quyền: chỉ role **`MHC_MANAGER`** thấy lý do sức khỏe, mức rủi ro và lý do sàng lọc chi tiết.
   HR/ADMIN vẫn quản lý được hội viên nhưng dữ liệu nhạy cảm được che; mọi thao tác ghi được lưu vào
   `audit_logs`.
-- Dữ liệu mẫu: `SEED_MHC_DEMO=true` (mặc định) tạo sẵn hội viên, CLB thể thao, buổi tập, điểm danh,
-  buổi họp Hội MHC và nhật ký tập ngoài CLB. Đặt `SEED_MHC_DEMO=false` nếu không muốn seed dữ liệu demo.
+- Dữ liệu mẫu: `SEED_DEMO=false` và `SEED_MHC_DEMO=false` cho staging/production. Đặt `true` khi muốn
+  seed dữ liệu demo cho môi trường phát triển; E2E và unit test tự bật seed riêng.
+- Chuẩn bị database sạch:
+  1. `npm run db:clean-demo -- --yes` — tạo backup trong `backups/` rồi xóa user/CLB/sự kiện/approval/
+     bài viết/MHC demo; giữ tài khoản MLG thật và dữ liệu người dùng thật.
+  2. `npm run db:import-employees -- --employee-code=MLG00890` — import danh bạ đang làm việc.
+  3. Giữ `SEED_DEMO=false`, `SEED_MHC_DEMO=false` và khởi động lại API.
 
 ## Đồng bộ Hội MHC sang mlgapi
 
@@ -353,7 +383,7 @@ Hội MHC dành cho nhân viên cần tăng cường vận động sau khám sà
 
 Giải đấu là module độc lập với API MLG, lưu hoàn toàn trong database của app:
 
-- `/tournaments` — danh sách giải; `/tournaments/new` — tạo giải; `/tournaments/:id` — đăng ký, lịch đấu và bảng xếp hạng.
+- `/tournaments` — danh sách giải; `/tournaments/new` — tạo giải; `/tournaments/:id` — đăng ký, lịch đấu và bảng xếp hạng; `/tournaments/:id/edit` — BTC sửa thông tin, ảnh bìa hoặc xóa giải.
 - Phạm vi: `COMPANY` (HR/ADMIN tạo) hoặc `CLUB` (ADMIN hoặc trưởng CLB được giao tạo).
 - Loại hình: `SPORTS_FESTIVAL` (Hội thao) hoặc `FOLK_GAMES` (Trò chơi nhân gian).
 - Một giải có nhiều môn/trò chơi. Mỗi mục chọn `INDIVIDUAL` hoặc `TEAM`, số người/đội và thể thức:
@@ -376,6 +406,22 @@ Giải đấu là module độc lập với API MLG, lưu hoàn toàn trong data
 - Điểm hoạt động tương đối = 5 × buổi sinh hoạt + 2 × lượt có mặt + 3 × thành viên tham gia. Dùng để xếp hạng CLB, không phải KPI lương/thưởng.
 - Trang đưa ra gợi ý **Hội thao** hoặc **Trò chơi nhân gian** dựa trên nhóm CLB và số buổi hoạt động. Quyết định tổ chức vẫn thuộc HR/ADMIN.
 - API công khai: `GET /api/club-activity-stats?from=...&to=...` (mọi user đã đăng nhập). API quản trị: `GET /api/admin/club-activity-stats?from=...&to=...` (HR/ADMIN).
+
+## MLG Chat
+
+- Trang: `/chat` (sidebar nhân viên) và panel **Đoạn chat** từ nút MLG Chat ở góc phải header.
+- Panel kiểu Messenger hiển thị Mattermost trong drawer; danh sách hội thoại và trạng thái online do
+  Mattermost đảm nhiệm khi iframe được phép nhúng.
+- Web Chat/SSO: `https://192.168.10.7/sso`.
+- Tải ứng dụng Windows: `https://192.168.10.7/download/MLG_Chat_Setup.exe`.
+- Trang có CTA mở tab mới, tải `.exe`, iframe nhúng và nút toàn màn hình.
+- Máy chủ Chat hiện trả `X-Frame-Options: SAMEORIGIN` và
+  `Content-Security-Policy: frame-ancestors 'self'`, nên iframe sẽ bị trình duyệt chặn. Để nhúng được,
+  quản trị máy chủ Chat cần bỏ `X-Frame-Options` và cho origin MLG-Connect vào CSP, ví dụ:
+  `Content-Security-Policy: frame-ancestors 'self' https://<mlg-connect-origin>`.
+  Nếu iframe vẫn trống sau khi mở header, kiểm tra thêm cookie phiên Mattermost/third-party cookie;
+  khi đó nên dùng tab riêng hoặc ứng dụng Windows.
+- Panel và trang Chat đều có cảnh báo fallback; nút **Mở tab mới** luôn hoạt động.
 
 ## Chạy thử trong mạng LAN
 

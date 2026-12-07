@@ -1,7 +1,8 @@
 import { ArrowRight, CalendarDays, HeartPulse, MapPin, Sparkles, Trophy, Users } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 
+import { Avatar } from '@/components/ui/Avatar'
 import { Badge } from '@/components/ui/Badge'
 import { Card } from '@/components/ui/Card'
 import { CenteredSpinner } from '@/components/ui/CenteredSpinner'
@@ -17,7 +18,26 @@ import { useMyRegistrations } from '@/features/events/registration/registration-
 import { isActiveStatus } from '@/features/events/registration/registration-types'
 import { useMhcMe } from '@/features/mhc/mhc-query'
 import { cn } from '@/lib/cn'
-import { formatTodayLong } from '@/lib/date-format'
+import { formatTodayLong, greetingForTime } from '@/lib/date-format'
+
+const CLOCK_REFRESH_MS = 30_000
+
+function useLiveNow(): Date {
+  const [now, setNow] = useState(() => new Date())
+  useEffect(() => {
+    const refresh = () => setNow(new Date())
+    const interval = window.setInterval(refresh, CLOCK_REFRESH_MS)
+    const refreshWhenVisible = () => {
+      if (document.visibilityState === 'visible') refresh()
+    }
+    document.addEventListener('visibilitychange', refreshWhenVisible)
+    return () => {
+      window.clearInterval(interval)
+      document.removeEventListener('visibilitychange', refreshWhenVisible)
+    }
+  }, [])
+  return now
+}
 
 function SectionTitle({ title, href, action }: { title: string; href: string; action: string }) {
   return (
@@ -70,6 +90,7 @@ function CommunityImage({
 
 export function EmployeeHomePage() {
   const { user } = useAuth()
+  const now = useLiveNow()
   const eventsQuery = useAllEvents()
   const registrationsQuery = useMyRegistrations(user?.id)
   const clubsQuery = useClubs({ q: '', category: '', joinedOnly: false })
@@ -119,27 +140,39 @@ export function EmployeeHomePage() {
       <Card className="overflow-hidden border-0 bg-gradient-to-br from-white via-white to-primary/10 p-6 md:p-8">
         <div className="flex flex-col justify-between gap-6 md:flex-row md:items-center">
           <div>
-            <p className="mb-2 text-sm font-semibold text-primary-strong">{formatTodayLong()}</p>
+            <p className="mb-2 text-sm font-semibold text-primary-strong">{formatTodayLong(now)}</p>
             <h1 className="text-3xl font-bold text-navy md:text-4xl">
-              Chào buổi sáng, {firstName} <span aria-hidden="true">👋</span>
+              {greetingForTime(now)}, {firstName} <span aria-hidden="true">👋</span>
             </h1>
             <p className="mt-2 text-text-muted">
               Cùng tạo thêm một ngày kết nối và nhiều trải nghiệm ý nghĩa.
             </p>
           </div>
           <div className="grid grid-cols-3 gap-2">
-            <div className="rounded-xl bg-background px-4 py-3 text-center">
+            <Link
+              to="/events"
+              className="rounded-xl bg-background px-4 py-3 text-center transition-all hover:bg-surface-elevated hover:shadow-sm"
+              title="Xem danh sách sự kiện"
+            >
               <strong className="block text-xl text-navy">{activeEventIds.size}</strong>
               <span className="text-xs text-text-muted">Sự kiện</span>
-            </div>
-            <div className="rounded-xl bg-background px-4 py-3 text-center">
+            </Link>
+            <Link
+              to="/clubs"
+              className="rounded-xl bg-background px-4 py-3 text-center transition-all hover:bg-surface-elevated hover:shadow-sm"
+              title="Xem các câu lạc bộ kết nối"
+            >
               <strong className="block text-xl text-navy">{joinedClubs.length}</strong>
               <span className="text-xs text-text-muted">CLB</span>
-            </div>
-            <div className="rounded-xl bg-background px-4 py-3 text-center">
-              <strong className="block text-xl text-navy">{points}</strong>
+            </Link>
+            <Link
+              to="/profile?points=1"
+              className="rounded-xl bg-background px-4 py-3 text-center transition-all hover:bg-surface-elevated hover:shadow-sm cursor-pointer group"
+              title="Bấm để xem chi tiết lịch sử tích điểm và bảng quy tắc"
+            >
+              <strong className="block text-xl text-primary group-hover:underline">{points}</strong>
               <span className="text-xs text-text-muted">Điểm</span>
-            </div>
+            </Link>
           </div>
         </div>
       </Card>
@@ -179,7 +212,17 @@ export function EmployeeHomePage() {
           <SectionTitle title="Lịch sắp tới của bạn" href="/calendar" action="Xem lịch" />
           <Card flush className="overflow-hidden">
             <div className="grid md:grid-cols-[220px_1fr]">
-              <img src={upcoming.imageUrl} alt="" className="h-44 w-full object-cover md:h-full" />
+              <img
+                src={upcoming.imageUrl || '/assets/brand/event-default.webp'}
+                alt=""
+                onError={(e) => {
+                  const t = e.currentTarget
+                  if (!t.src.endsWith('/assets/brand/event-default.webp')) {
+                    t.src = '/assets/brand/event-default.webp'
+                  }
+                }}
+                className="h-44 w-full object-cover bg-muted/20 md:h-full"
+              />
               <div className="p-5 md:p-6">
                 <Badge variant="primary">Sự kiện đã đăng ký</Badge>
                 <h3 className="mt-3 text-xl font-bold text-navy md:text-2xl">{upcoming.title}</h3>
@@ -212,7 +255,17 @@ export function EmployeeHomePage() {
           {featured.map((event) => (
             <Link key={event.id} to={`/events/${event.id}`}>
               <Card flush interactive className="h-full overflow-hidden">
-                <img src={event.imageUrl} alt="" className="h-36 w-full object-cover" />
+                <img
+                  src={event.imageUrl || '/assets/brand/event-default.webp'}
+                  alt=""
+                  onError={(e) => {
+                    const t = e.currentTarget
+                    if (!t.src.endsWith('/assets/brand/event-default.webp')) {
+                      t.src = '/assets/brand/event-default.webp'
+                    }
+                  }}
+                  className="h-36 w-full object-cover bg-muted/20"
+                />
                 <div className="p-4">
                   <Badge variant="info">{event.organizer}</Badge>
                   <h3 className="mt-3 line-clamp-2 font-bold text-navy">{event.title}</h3>
@@ -235,9 +288,11 @@ export function EmployeeHomePage() {
                 <>
                   <div className="p-5">
                     <div className="flex items-center gap-3">
-                      <div className="grid size-11 place-items-center rounded-full bg-teal/12 font-bold text-teal">
-                        ML
-                      </div>
+                      <Avatar
+                        src={post.authorAvatarUrl}
+                        name={post.authorName}
+                        className="size-11"
+                      />
                       <div>
                         <h3 className="font-bold text-navy">{post.authorName}</h3>
                         <p className="text-xs text-text-muted">{post.authorDepartment}</p>
@@ -287,13 +342,20 @@ export function EmployeeHomePage() {
               </Link>
             ))}
           </Card>
-          <Card className="mt-4 bg-navy text-white">
+          <Link
+            to="/profile?points=1"
+            className="mt-4 block rounded-xl bg-navy p-5 text-white shadow-card transition-all hover:bg-navy-light hover:shadow-lg cursor-pointer"
+            title="Bấm để xem chi tiết lịch sử tích điểm và bảng quy tắc"
+          >
             <div className="flex items-start gap-3">
               <div className="rounded-lg bg-white/10 p-3">
                 <Trophy />
               </div>
               <div className="min-w-0 flex-1">
-                <p className="text-sm text-white/70">Hành trình gắn kết · Cấp {level.level}</p>
+                <div className="flex items-center justify-between">
+                  <p className="text-sm text-white/70">Hành trình gắn kết · Cấp {level.level}</p>
+                  <span className="text-xs text-gold underline">Chi tiết điểm →</span>
+                </div>
                 <h3 className="mt-1 text-lg font-bold">
                   {points === 0
                     ? 'Bắt đầu tích điểm gắn kết'
@@ -313,7 +375,7 @@ export function EmployeeHomePage() {
                 </p>
               </div>
             </div>
-          </Card>
+          </Link>
         </section>
       </div>
 

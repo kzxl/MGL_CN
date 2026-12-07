@@ -28,14 +28,33 @@ export function ClubCard({ club }: { club: ClubItem }) {
         <Badge variant="neutral" className="absolute left-3 top-3 bg-surface/90">
           {CLUB_CATEGORY_LABELS[club.category]}
         </Badge>
-        {club.isJoined && (
-          <Badge variant="success" className="absolute right-3 top-3 bg-surface/95">
+        {club.myClubRole === 'LEADER' ? (
+          <Badge variant="primary" className="absolute right-3 top-3 shadow-sm">
+            Trưởng CLB
+          </Badge>
+        ) : club.myClubRole === 'DEPUTY' ? (
+          <Badge variant="info" className="absolute right-3 top-3 bg-surface/95 shadow-sm">
+            Phó CLB
+          </Badge>
+        ) : club.isJoined ? (
+          <Badge variant="success" className="absolute right-3 top-3 bg-surface/95 shadow-sm">
             Đang tham gia
           </Badge>
-        )}
-        <h2 className="absolute bottom-3 left-4 right-4 font-heading text-lg font-bold text-white">
-          {club.name}
-        </h2>
+        ) : club.joinRequestStatus === 'PENDING' ? (
+          <Badge variant="warning" className="absolute right-3 top-3 bg-surface/95 shadow-sm">
+            Chờ duyệt
+          </Badge>
+        ) : null}
+        <div className="absolute inset-x-0 bottom-0 flex items-end gap-3 p-4">
+          {club.logoUrl && (
+            <img
+              src={club.logoUrl}
+              alt={`Logo ${club.name}`}
+              className="size-11 shrink-0 rounded-xl border-2 border-white/80 bg-white object-cover"
+            />
+          )}
+          <h2 className="font-heading text-lg font-bold text-white">{club.name}</h2>
+        </div>
       </div>
       <div className="flex flex-1 flex-col gap-3 p-4">
         <p className="line-clamp-2 text-sm leading-relaxed text-text-muted">{club.tagline}</p>

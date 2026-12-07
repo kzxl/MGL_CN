@@ -24,7 +24,14 @@ export function ClubDiscoveryPage() {
   const [category, setCategory] = useState<ClubCategory | ''>('')
   const [joinedOnly, setJoinedOnly] = useState(false)
   const deferredQ = useDeferredValue(q)
+  const allClubsQuery = useClubs({ q: '', category: '', joinedOnly: false })
   const clubsQuery = useClubs({ q: deferredQ, category, joinedOnly })
+  const myClubCount =
+    allClubsQuery.data?.filter(
+      (club) => club.isJoined || club.joinRequestStatus === 'PENDING',
+    ).length ?? 0
+  const pendingCount =
+    allClubsQuery.data?.filter((club) => club.joinRequestStatus === 'PENDING').length ?? 0
 
   return (
     <div className="flex flex-col gap-7">
@@ -48,6 +55,61 @@ export function ClubDiscoveryPage() {
           <Plus aria-hidden="true" className="size-4" /> Đề xuất CLB mới
         </Link>
       </header>
+
+      <div className="flex flex-wrap items-center gap-2 border-b border-border pb-3">
+        <button
+          type="button"
+          onClick={() => setJoinedOnly(false)}
+          className={cn(
+            'inline-flex min-h-11 items-center gap-2 rounded-lg px-4 text-sm font-bold transition-colors',
+            !joinedOnly
+              ? 'bg-navy text-white shadow-sm'
+              : 'bg-surface text-text-muted hover:bg-background hover:text-navy border border-border',
+          )}
+        >
+          Khám phá tất cả CLB
+          {allClubsQuery.data && (
+            <span
+              className={cn(
+                'rounded-full px-2 py-0.5 text-xs',
+                !joinedOnly ? 'bg-white/20 text-white' : 'bg-background text-text-muted',
+              )}
+            >
+              {allClubsQuery.data.length}
+            </span>
+          )}
+        </button>
+        <button
+          type="button"
+          onClick={() => setJoinedOnly(true)}
+          className={cn(
+            'inline-flex min-h-11 items-center gap-2 rounded-lg px-4 text-sm font-bold transition-colors',
+            joinedOnly
+              ? 'bg-primary text-white shadow-sm'
+              : 'bg-surface text-text-muted hover:bg-background hover:text-navy border border-border',
+          )}
+        >
+          CLB tôi tham gia
+          <span
+            className={cn(
+              'rounded-full px-2 py-0.5 text-xs',
+              joinedOnly ? 'bg-white/20 text-white' : 'bg-primary/10 text-primary-strong',
+            )}
+          >
+            {myClubCount}
+          </span>
+          {pendingCount > 0 && (
+            <span
+              className={cn(
+                'rounded-full px-2 py-0.5 text-[11px]',
+                joinedOnly ? 'bg-gold text-navy' : 'bg-warning/15 text-warning',
+              )}
+            >
+              {pendingCount} chờ duyệt
+            </span>
+          )}
+        </button>
+      </div>
 
       <section
         aria-label="Tìm và lọc câu lạc bộ"

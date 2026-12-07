@@ -18,6 +18,8 @@
     "db:postgres:health": "node dist-server/postgres-maintenance.js health",
     "db:postgres:import-sqlite": "node dist-server/postgres-maintenance.js import-sqlite",
     "db:postgres:verify-parity": "node dist-server/postgres-maintenance.js verify-parity",
+    "db:clean-demo": "tsx scripts/clean-demo-data.ts",
+    "db:import-employees": "tsx scripts/import-employee-directory.ts",
     "production:local:secure": "bash deploy/secure-local-environment.sh",
     "build": "npm run typecheck && vite build",
     "typecheck": "tsc --noEmit && tsc -p tsconfig.server.json",
@@ -34,8 +36,7 @@
     "verify": "npm run typecheck && npm run lint && npm run format:check && npm run test:run && npm run build"
   },
   "dependencies": {
-    "@fontsource/be-vietnam-pro": "^5.3.0",
-    "@fontsource/manrope": "^5.3.0",
+    "@fontsource/plus-jakarta-sans": "^5.3.0",
     "@radix-ui/react-dialog": "^1.1.23",
     "@tanstack/react-query": "^5.103.2",
     "bcryptjs": "^3.0.3",

@@ -1,5 +1,10 @@
 import { apiRequest } from '@/lib/api-client'
-import type { CreateTournamentInput, Tournament, TournamentTeamMember } from './tournament-types'
+import type {
+  CreateTournamentInput,
+  Tournament,
+  TournamentTeamMember,
+  UpdateTournamentInput,
+} from './tournament-types'
 
 export async function getTournaments(): Promise<Tournament[]> {
   const response = await apiRequest<{ data: Tournament[] }>('/tournaments')
@@ -17,6 +22,21 @@ export async function createTournament(input: CreateTournamentInput): Promise<To
     body: JSON.stringify(input),
   })
   return response.data
+}
+
+export async function updateTournament(
+  id: string,
+  input: UpdateTournamentInput,
+): Promise<Tournament> {
+  const response = await apiRequest<{ data: Tournament }>(`/tournaments/${id}`, {
+    method: 'PATCH',
+    body: JSON.stringify(input),
+  })
+  return response.data
+}
+
+export async function deleteTournament(id: string): Promise<void> {
+  await apiRequest(`/tournaments/${id}`, { method: 'DELETE' })
 }
 
 export async function registerIndividual(tournamentId: string, sportId: string): Promise<void> {

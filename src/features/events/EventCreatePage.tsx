@@ -5,6 +5,7 @@ import { Link } from 'react-router-dom'
 
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
+import { ImageUploadField } from '@/components/ui/ImageUploadField'
 import { Input } from '@/components/ui/Input'
 import { Select } from '@/components/ui/Select'
 import { Textarea } from '@/components/ui/Textarea'
@@ -19,7 +20,7 @@ const CATEGORY_OPTIONS = [
   { value: 'LEARNING', label: 'Học tập & Đổi mới' },
   { value: 'CULTURE', label: 'Văn hóa & Đời sống' },
   { value: 'CHARITY', label: 'Thiện nguyện' },
-  { value: 'ENTERTAINMENT', label: 'Giải trí & Giao lưu' },
+  { value: 'ENTERTAINMENT', label: 'Giải trí & Gắn kết' },
 ]
 
 function toVietnamIso(localValue: string): string {
@@ -50,6 +51,7 @@ export function EventCreatePage() {
   const [location, setLocation] = useState('')
   const [capacity, setCapacity] = useState('100')
   const [description, setDescription] = useState('')
+  const [imageUrl, setImageUrl] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
   const [saved, setSaved] = useState(false)
 
@@ -89,6 +91,7 @@ export function EventCreatePage() {
           capacity: Number(capacity),
           description: description.trim(),
           status: 'PUBLISHED',
+          imageUrl,
         })
         await queryClient.invalidateQueries({ queryKey: eventKeys.all })
       } else {
@@ -137,6 +140,7 @@ export function EventCreatePage() {
               setEndAt('')
               setLocation('')
               setDescription('')
+              setImageUrl(null)
             }}
           >
             Tạo sự kiện khác
@@ -222,6 +226,12 @@ export function EventCreatePage() {
           onChange={(event) => setDescription(event.target.value)}
           rows={7}
           placeholder="Mục tiêu, đối tượng tham gia và nội dung chính…"
+        />
+        <ImageUploadField
+          label="Ảnh bìa sự kiện"
+          value={imageUrl}
+          onChange={setImageUrl}
+          disabled={saving}
         />
         <div className="flex items-start gap-2 rounded-lg bg-background p-3 text-xs text-text-muted">
           <Info aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-primary" />

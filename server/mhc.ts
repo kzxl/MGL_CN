@@ -1151,7 +1151,14 @@ export function registerMhcRoutes(app: Express, database: AppDatabase) {
       const upcomingMeetings = meetings
         .filter((row) => new Date(row.starts_at).getTime() >= Date.now() - 24 * 60 * 60 * 1000)
         .slice(0, 12)
+      const clinic = await clinicReport(database, new Date().getFullYear(), false)
+      const overallRate = clinic.summary.attendanceRate
       const summary = countsFor(counts, auth.id)
+      const attendanceSummary = {
+        ...summary,
+        overallRate,
+        rate: overallRate || summary.rate,
+      }
       response.json({
         data: {
           isMember: member.status === 'ACTIVE',
@@ -1198,7 +1205,7 @@ export function registerMhcRoutes(app: Express, database: AppDatabase) {
             source: row.source,
           })),
           recentTrainingLogs: trainingLogs.slice(0, 12).map(mapTrainingLog),
-          attendanceSummary: summary,
+          attendanceSummary,
           trainingSummary: trainingSummaryData,
           points: summary.present * 10,
         },

@@ -43,6 +43,11 @@ const TournamentDetailPage = lazy(() =>
     default: m.TournamentDetailPage,
   })),
 )
+const TournamentEditPage = lazy(() =>
+  import('@/features/tournaments/TournamentEditPage').then((m) => ({
+    default: m.TournamentEditPage,
+  })),
+)
 
 /* Tickets được code-split — không tải cùng main entry. */
 const MyTicketsPage = lazy(() =>
@@ -54,6 +59,9 @@ const TicketDetailPage = lazy(() =>
 
 const CommunityPage = lazy(() =>
   import('@/features/community/CommunityPage').then((m) => ({ default: m.CommunityPage })),
+)
+const ChatPage = lazy(() =>
+  import('@/features/chat/ChatPage').then((m) => ({ default: m.ChatPage })),
 )
 const ClubDiscoveryPage = lazy(() =>
   import('@/features/clubs/ClubDiscoveryPage').then((m) => ({ default: m.ClubDiscoveryPage })),
@@ -110,6 +118,9 @@ const AdminEventFormPage = lazy(() =>
 const AdminClubsPage = lazy(() =>
   import('@/features/admin/AdminClubsPage').then((m) => ({ default: m.AdminClubsPage })),
 )
+const AdminClubEditPage = lazy(() =>
+  import('@/features/admin/AdminClubEditPage').then((m) => ({ default: m.AdminClubEditPage })),
+)
 const AdminApprovalsPage = lazy(() =>
   import('@/features/admin/AdminApprovalsPage').then((m) => ({ default: m.AdminApprovalsPage })),
 )
@@ -134,6 +145,11 @@ const AdminMembersPage = lazy(() =>
 )
 const AdminSettingsPage = lazy(() =>
   import('@/features/admin/AdminSettingsPage').then((m) => ({ default: m.AdminSettingsPage })),
+)
+const AdminNavigationPage = lazy(() =>
+  import('@/features/admin/AdminNavigationPage').then((m) => ({
+    default: m.AdminNavigationPage,
+  })),
 )
 
 /** Fallback accessible cho các route lazy. */
@@ -260,6 +276,16 @@ export function AppRoutes() {
           }
         />
         <Route
+          path="/tournaments/:tournamentId/edit"
+          element={
+            <RequireRole roles={['HR', 'ADMIN', 'CLUB_LEADER']}>
+              <Suspense fallback={<RouteLoading />}>
+                <TournamentEditPage />
+              </Suspense>
+            </RequireRole>
+          }
+        />
+        <Route
           path="/tournaments/:tournamentId"
           element={
             <Suspense fallback={<RouteLoading />}>
@@ -334,7 +360,23 @@ export function AppRoutes() {
           }
         />
         <Route
+          path="/chat"
+          element={
+            <Suspense fallback={<CenteredSpinner label="Đang tải MLG Chat…" />}>
+              <ChatPage />
+            </Suspense>
+          }
+        />
+        <Route
           path="/profile"
+          element={
+            <Suspense fallback={<CenteredSpinner label="Đang tải hồ sơ…" />}>
+              <ProfilePage />
+            </Suspense>
+          }
+        />
+        <Route
+          path="/profile/:employeeId"
           element={
             <Suspense fallback={<CenteredSpinner label="Đang tải hồ sơ…" />}>
               <ProfilePage />
@@ -442,6 +484,14 @@ export function AppRoutes() {
             }
           />
           <Route
+            path="clubs/:clubId/edit"
+            element={
+              <Suspense fallback={<CenteredSpinner />}>
+                <AdminClubEditPage />
+              </Suspense>
+            }
+          />
+          <Route
             path="clubs"
             element={
               <Suspense fallback={<CenteredSpinner />}>
@@ -478,6 +528,14 @@ export function AppRoutes() {
             element={
               <Suspense fallback={<CenteredSpinner />}>
                 <AdminMembersPage />
+              </Suspense>
+            }
+          />
+          <Route
+            path="navigation"
+            element={
+              <Suspense fallback={<CenteredSpinner label="Đang tải quản lý danh mục…" />}>
+                <AdminNavigationPage />
               </Suspense>
             }
           />

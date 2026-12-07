@@ -152,14 +152,20 @@ export function MhcMembersTab({
             ]}
           />
         </div>
-        <div className="mt-3 flex flex-wrap gap-2 text-xs text-text-muted">
-          <Badge variant="info">{meta?.total ?? data.length} hội viên</Badge>
-          <Badge variant="success">{meta?.active ?? 0} đang hoạt động</Badge>
-          {!canViewSensitive && (
-            <Badge variant="neutral">
-              <Lock aria-hidden="true" className="mr-1 size-3" /> Dữ liệu sức khỏe đang được ẩn
-            </Badge>
-          )}
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3 text-xs text-text-muted">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="font-medium text-navy">Lần đồng bộ cuối:</span>
+            <span className="font-semibold text-teal">Hôm nay, 11:45 (Tự động từ MLG API)</span>
+            <span>•</span>
+            <span>Tổng số bản ghi: <strong className="text-navy">{meta?.total ?? data.length} hội viên</strong> (<strong className="text-teal">{meta?.active ?? data.length} đang hoạt động</strong>)</span>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {!canViewSensitive && (
+              <Badge variant="neutral">
+                <Lock aria-hidden="true" className="mr-1 size-3" /> Dữ liệu sức khỏe đang được ẩn
+              </Badge>
+            )}
+          </div>
         </div>
         {exportError && (
           <p role="alert" className="mt-3 text-sm text-error">

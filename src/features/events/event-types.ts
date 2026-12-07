@@ -80,12 +80,17 @@ export interface EventItem {
 
 /* ===== Nhãn tiếng Việt — không hiển thị enum thô ra UI ===== */
 
-export const EVENT_CATEGORY_LABELS: Record<EventCategory, string> = {
+export const EVENT_CATEGORY_LABELS: Record<string, string> = {
   SPORTS: 'Thể thao',
+  SPORT: 'Thể thao',
   LEARNING: 'Học tập & Đổi mới',
   CULTURE: 'Văn hóa & Đời sống',
   CHARITY: 'Thiện nguyện',
-  ENTERTAINMENT: 'Giải trí & Giao lưu',
+  VOLUNTEER: 'Thiện nguyện',
+  ENTERTAINMENT: 'Giải trí & Gắn kết',
+  LIFESTYLE: 'Giải trí & Gắn kết',
+  TECH: 'Công nghệ & Đổi mới',
+  ART: 'Nhiếp ảnh & Truyền thông',
 }
 
 export const EVENT_CATEGORY_ORDER: EventCategory[] = [

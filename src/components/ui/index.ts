@@ -59,3 +59,6 @@ export type { ToastContextValue, ToastOptions } from './toast-context'
 
 export { VisuallyHidden } from './VisuallyHidden'
 export type { VisuallyHiddenProps } from './VisuallyHidden'
+
+export { ImageLightbox } from './ImageLightbox'
+export type { ImageLightboxProps, LightboxImage } from './ImageLightbox'

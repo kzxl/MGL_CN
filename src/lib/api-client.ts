@@ -41,17 +41,64 @@ export function setSessionRefreshListener(
   }
 }
 
-async function refreshAccessToken(): Promise<string | null> {
-  const response = await fetch(`${API_BASE_URL}/auth/refresh`, {
-    method: 'POST',
-    credentials: 'same-origin',
-  })
-  if (!response.ok) return null
-  const body = (await response.json()) as { token?: string; user?: unknown }
-  if (!body.token) return null
-  saveApiToken(body.token)
-  if (body.user !== undefined) sessionRefreshListener?.(body.user)
-  return body.token
+let refreshInFlight: Promise<string | null> | null = null
+
+async function refreshAccessToken(expiredToken: string | null): Promise<string | null> {
+  const latestToken = localStorage.getItem(API_TOKEN_KEY)
+  // Tab khác có thể đã refresh trong lúc request này chờ 401.
+  if (latestToken && latestToken !== expiredToken) return latestToken
+
+  if (!refreshInFlight) {
+    refreshInFlight = withRefreshLock(async () => {
+      const lockedToken = localStorage.getItem(API_TOKEN_KEY)
+      if (lockedToken && lockedToken !== expiredToken) return lockedToken
+      const response = await fetch(`${API_BASE_URL}/auth/refresh`, {
+        method: 'POST',
+        credentials: 'same-origin',
+      })
+      if (!response.ok) return null
+      const body = (await response.json()) as { token?: string; user?: unknown }
+      if (!body.token) return null
+      saveApiToken(body.token)
+      if (body.user !== undefined) sessionRefreshListener?.(body.user)
+      return body.token
+    }).finally(() => {
+      refreshInFlight = null
+    })
+  }
+  return refreshInFlight
+}
+
+/**
+ * Gộp các request cùng hết hạn thành một lượt refresh, và tuần tự hoá giữa các tab
+ * bằng Web Locks để refresh token xoay vòng không bị dùng lại token cũ.
+ */
+async function withRefreshLock<T>(task: () => Promise<T>): Promise<T> {
+  if (typeof navigator !== 'undefined' && navigator.locks) {
+    return navigator.locks.request('mylan-connect:auth-refresh', task)
+  }
+  return task()
+}
+
+/** Chỉ các endpoint cần phiên mới được thử refresh; login/OTP phải giữ nguyên lỗi gốc. */
+function canRefreshOnUnauthorized(path: string): boolean {
+  if (!path.startsWith('/auth/')) return true
+  return path === '/auth/me' || path === '/auth/onboarding'
+}
+
+/** Đọc exp của JWT để refresh sớm, tránh cả loạt request cùng nhận 401. */
+function accessTokenExpiresSoon(token: string, skewMs = 60_000): boolean {
+  try {
+    const payload = token.split('.')[1]
+    if (!payload) return false
+    const base64 = payload.replace(/-/g, '+').replace(/_/g, '/')
+    const parsed = JSON.parse(atob(base64.padEnd(Math.ceil(base64.length / 4) * 4, '='))) as {
+      exp?: unknown
+    }
+    return typeof parsed.exp === 'number' && parsed.exp * 1000 <= Date.now() + skewMs
+  } catch {
+    return false
+  }
 }
 
 async function apiFetch(path: string, options: RequestInit = {}): Promise<Response> {
@@ -67,9 +114,18 @@ async function apiFetch(path: string, options: RequestInit = {}): Promise<Respon
         ...options.headers,
       },
     })
+  const refreshable = canRefreshOnUnauthorized(path)
   let tokenUsed = localStorage.getItem(API_TOKEN_KEY)
+  let refreshedProactively = false
+  if (refreshable && tokenUsed && accessTokenExpiresSoon(tokenUsed)) {
+    const refreshedToken = await refreshAccessToken(tokenUsed)
+    if (refreshedToken && refreshedToken !== tokenUsed) {
+      tokenUsed = refreshedToken
+      refreshedProactively = true
+    }
+  }
   let response = await send(tokenUsed)
-  if (response.status === 401 && !path.startsWith('/auth/')) {
+  if (response.status === 401 && refreshable) {
     // Tab khác có thể vừa đăng nhập/refresh và ghi token mới. Thử lại bằng token
     // mới trước khi kết luận phiên hiện tại hết hạn — tránh tab cũ xóa phiên mới.
     const latestToken = localStorage.getItem(API_TOKEN_KEY)
@@ -77,9 +133,9 @@ async function apiFetch(path: string, options: RequestInit = {}): Promise<Respon
       tokenUsed = latestToken
       response = await send(latestToken)
     }
-    if (response.status === 401) {
+    if (response.status === 401 && !refreshedProactively) {
       if (localStorage.getItem(API_TOKEN_KEY) !== tokenUsed) return response
-      const refreshedToken = await refreshAccessToken()
+      const refreshedToken = await refreshAccessToken(tokenUsed)
       if (refreshedToken) response = await send(refreshedToken)
       else if (localStorage.getItem(API_TOKEN_KEY) === tokenUsed) {
         clearApiToken()

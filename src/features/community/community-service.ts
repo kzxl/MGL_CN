@@ -3,6 +3,7 @@ import type {
   CommunityPost,
   CommunityPostKind,
   CreateCommunityPostInput,
+  UpdateCommunityPostInput,
 } from '@/features/community/community-types'
 import { apiRequest, isApiMode } from '@/lib/api-client'
 
@@ -29,7 +30,7 @@ function delay(): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, 120))
 }
 
-function inferMediaType(url: string | undefined): 'IMAGE' | 'VIDEO' | undefined {
+function inferMediaType(url: string | null | undefined): 'IMAGE' | 'VIDEO' | undefined {
   if (!url) return undefined
   return /\.(mp4|webm|mov)(?:$|\?)/i.test(url) ? 'VIDEO' : 'IMAGE'
 }
@@ -37,8 +38,10 @@ function inferMediaType(url: string | undefined): 'IMAGE' | 'VIDEO' | undefined 
 export interface CommunityService {
   getPosts(kind?: CommunityPostKind): Promise<CommunityPost[]>
   createPost(input: CreateCommunityPostInput): Promise<CommunityPost>
+  updatePost(postId: string, input: UpdateCommunityPostInput): Promise<CommunityPost>
   toggleLike(postId: string): Promise<CommunityPost>
   addComment(postId: string, authorName: string, content: string): Promise<CommunityPost>
+  deletePost(postId: string): Promise<void>
 }
 
 const mockCommunityService: CommunityService = {
@@ -54,6 +57,8 @@ const mockCommunityService: CommunityService = {
       kind: 'STORY',
       authorName: input.authorName,
       authorDepartment: input.authorDepartment,
+      ...(input.authorUserId ? { authorUserId: input.authorUserId } : {}),
+      ...(input.authorAvatarUrl ? { authorAvatarUrl: input.authorAvatarUrl } : {}),
       createdAt: new Date().toISOString(),
       title: 'Chia sẻ từ đồng nghiệp',
       content: input.content.trim(),
@@ -66,6 +71,28 @@ const mockCommunityService: CommunityService = {
     }
     savePosts([post, ...loadPosts()])
     return post
+  },
+  async updatePost(postId, input) {
+    await delay()
+    let updated: CommunityPost | undefined
+    const posts = loadPosts().map((post) => {
+      if (post.id !== postId) return post
+      const next: CommunityPost = { ...post, content: input.content.trim() }
+      if (input.mediaUrl !== undefined) {
+        if (input.mediaUrl) {
+          next.imageUrl = input.mediaUrl
+          next.mediaType = inferMediaType(input.mediaUrl)
+        } else {
+          delete next.imageUrl
+          delete next.mediaType
+        }
+      }
+      updated = next
+      return next
+    })
+    if (!updated) throw new Error('Không tìm thấy bài viết.')
+    savePosts(posts)
+    return updated
   },
   async toggleLike(postId) {
     await delay()
@@ -107,6 +134,10 @@ const mockCommunityService: CommunityService = {
     savePosts(posts)
     return updated
   },
+  async deletePost(postId) {
+    await delay()
+    savePosts(loadPosts().filter((post) => post.id !== postId))
+  },
 }
 
 interface ApiPost {
@@ -114,6 +145,8 @@ interface ApiPost {
   kind: CommunityPostKind
   author_name: string
   author_department: string
+  author_user_id?: string | null
+  author_avatar_url?: string | null
   created_at: string
   title: string
   content: string
@@ -131,6 +164,8 @@ function mapPost(item: ApiPost): CommunityPost {
     kind: item.kind,
     authorName: item.author_name,
     authorDepartment: item.author_department,
+    ...(item.author_user_id ? { authorUserId: item.author_user_id } : {}),
+    ...(item.author_avatar_url ? { authorAvatarUrl: item.author_avatar_url } : {}),
     createdAt: item.created_at,
     title: item.title,
     content: item.content,
@@ -162,6 +197,15 @@ const apiCommunityService: CommunityService = {
     if (!post) throw new Error('Không tìm thấy bài viết vừa tạo.')
     return post
   },
+  async updatePost(postId, input) {
+    await apiRequest(`/community/posts/${postId}`, {
+      method: 'PATCH',
+      body: JSON.stringify(input),
+    })
+    const post = (await this.getPosts()).find((item) => item.id === postId)
+    if (!post) throw new Error('Không tìm thấy bài viết.')
+    return post
+  },
   async toggleLike(postId) {
     await apiRequest(`/community/posts/${postId}/like`, { method: 'POST' })
     const post = (await this.getPosts()).find((item) => item.id === postId)
@@ -176,6 +220,9 @@ const apiCommunityService: CommunityService = {
     const post = (await this.getPosts()).find((item) => item.id === postId)
     if (!post) throw new Error('Không tìm thấy bài viết.')
     return post
+  },
+  async deletePost(postId) {
+    await apiRequest(`/community/posts/${postId}`, { method: 'DELETE' })
   },
 }
 export const communityService: CommunityService = isApiMode()

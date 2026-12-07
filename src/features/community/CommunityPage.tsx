@@ -5,13 +5,14 @@ import { Link } from 'react-router-dom'
 import { Avatar } from '@/components/ui/Avatar'
 import { Button } from '@/components/ui/Button'
 import { ErrorState } from '@/components/ui/ErrorState'
+import { ImageLightbox, type LightboxImage } from '@/components/ui/ImageLightbox'
 import { Skeleton } from '@/components/ui/Skeleton'
 import { useToast } from '@/components/ui/toast-context'
 import { useAuth } from '@/features/auth/AuthContext'
 import { CommunityPostCard } from '@/features/community/CommunityPostCard'
 import { useCommunityActions, useCommunityPosts } from '@/features/community/community-query'
 import { uploadCommunityMedia } from '@/features/community/community-service'
-import type { CommunityPostKind } from '@/features/community/community-types'
+import type { CommunityPost, CommunityPostKind } from '@/features/community/community-types'
 import { cn } from '@/lib/cn'
 
 const MAX_MEDIA_BYTES = 25 * 1024 * 1024
@@ -37,16 +38,21 @@ export function CommunityPage() {
   const { toast } = useToast()
   const [filter, setFilter] = useState<CommunityPostKind | undefined>()
   const [composerOpen, setComposerOpen] = useState(false)
+  const [editingPost, setEditingPost] = useState<CommunityPost | null>(null)
   const [content, setContent] = useState('')
   const [mediaFile, setMediaFile] = useState<File | null>(null)
   const [mediaPreview, setMediaPreview] = useState<string | null>(null)
   const [mediaType, setMediaType] = useState<'IMAGE' | 'VIDEO' | null>(null)
   const [uploading, setUploading] = useState(false)
+  const [lightboxImage, setLightboxImage] = useState<LightboxImage | null>(null)
   const mediaInputRef = useRef<HTMLInputElement>(null)
+  const composerRef = useRef<HTMLElement>(null)
   const postsQuery = useCommunityPosts(filter)
   const actions = useCommunityActions()
 
   if (!user) return null
+
+  const canModerate = user.roles.some((role) => role === 'ADMIN' || role === 'HR')
 
   const resetComposer = () => {
     if (mediaPreview?.startsWith('blob:')) URL.revokeObjectURL(mediaPreview)
@@ -54,7 +60,26 @@ export function CommunityPage() {
     setMediaFile(null)
     setMediaPreview(null)
     setMediaType(null)
+    setEditingPost(null)
     setComposerOpen(false)
+    if (mediaInputRef.current) mediaInputRef.current.value = ''
+  }
+
+  const startNewPost = () => {
+    if (editingPost) resetComposer()
+    setComposerOpen(true)
+  }
+
+  const startEditing = (post: CommunityPost) => {
+    if (mediaPreview?.startsWith('blob:')) URL.revokeObjectURL(mediaPreview)
+    setEditingPost(post)
+    setContent(post.content)
+    setMediaFile(null)
+    setMediaPreview(post.imageUrl ?? null)
+    setMediaType(post.imageUrl ? (post.mediaType ?? null) : null)
+    setComposerOpen(true)
+    if (mediaInputRef.current) mediaInputRef.current.value = ''
+    composerRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'start' })
   }
 
   const selectMedia = (file: File | undefined) => {
@@ -78,9 +103,21 @@ export function CommunityPage() {
     setUploading(true)
     try {
       const uploaded = mediaFile ? await uploadCommunityMedia(mediaFile) : null
+      if (editingPost) {
+        await actions.updatePost.mutateAsync({
+          postId: editingPost.id,
+          content: content.trim(),
+          mediaUrl: uploaded?.url ?? mediaPreview ?? null,
+        })
+        resetComposer()
+        toast('Đã cập nhật bài viết.', { variant: 'success' })
+        return
+      }
       await actions.createPost.mutateAsync({
         authorName: user.fullName,
         authorDepartment: user.department,
+        authorUserId: user.id,
+        ...(user.avatarUrl ? { authorAvatarUrl: user.avatarUrl } : {}),
         content: content.trim(),
         ...(uploaded ? { mediaUrl: uploaded.url, mediaType: uploaded.mediaType } : {}),
       })
@@ -88,9 +125,14 @@ export function CommunityPage() {
       setFilter(undefined)
       toast('Đã đăng bài lên cộng đồng.', { variant: 'success' })
     } catch (error) {
-      toast(error instanceof Error ? error.message : 'Không thể đăng bài viết.', {
-        variant: 'error',
-      })
+      toast(
+        error instanceof Error
+          ? error.message
+          : editingPost
+            ? 'Không thể cập nhật bài viết.'
+            : 'Không thể đăng bài viết.',
+        { variant: 'error' },
+      )
     } finally {
       setUploading(false)
     }
@@ -113,17 +155,16 @@ export function CommunityPage() {
             Mỹ Lan.
           </p>
           <div className="mt-5 flex flex-wrap gap-3">
-            <Button
-              variant="secondary"
-              className="border-white bg-white text-primary-strong hover:bg-white/90 hover:text-primary-strong"
-              onClick={() => setFilter('APPRECIATION')}
+            <Link
+              to="/profile#appreciations"
+              className="inline-flex min-h-12 items-center justify-center gap-2 rounded-lg border-[1.5px] border-white bg-white px-6 text-sm font-semibold text-primary-strong transition-colors hover:bg-white/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
             >
               <Heart aria-hidden="true" className="size-4" /> Gửi lời cảm ơn
-            </Button>
+            </Link>
             <Button
               variant="ghost"
               className="bg-navy/80 text-white hover:bg-navy hover:text-white"
-              onClick={() => setComposerOpen(true)}
+              onClick={startNewPost}
             >
               <MessageSquareText aria-hidden="true" className="size-4" /> Đăng bài viết
             </Button>
@@ -133,15 +174,25 @@ export function CommunityPage() {
 
       <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_320px]">
         <div className="flex min-w-0 flex-col gap-4">
-          <section className="rounded-xl border border-border bg-surface p-4 shadow-card">
+          <section
+            ref={composerRef}
+            className="scroll-mt-24 rounded-xl border border-border bg-surface p-4 shadow-card"
+          >
             <div className="flex gap-3">
-              <Avatar name={user.fullName} />
+              <Avatar
+                src={user.avatarUrl}
+                name={user.fullName}
+                className="ring-2 ring-primary/10"
+              />
               <button
                 type="button"
-                onClick={() => setComposerOpen(true)}
-                className="min-h-11 flex-1 rounded-full bg-background px-4 text-left text-sm text-text-muted hover:bg-border/60"
+                onClick={startNewPost}
+                className="flex min-h-11 flex-1 items-center justify-between gap-3 rounded-full bg-background pl-4 pr-2 text-left text-sm text-text-muted transition-colors hover:bg-border/60"
               >
-                Chia sẻ một khoảnh khắc với đồng nghiệp…
+                <span className="truncate">Chia sẻ một khoảnh khắc với đồng nghiệp…</span>
+                <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
+                  <ImagePlus aria-hidden="true" className="size-4" />
+                </span>
               </button>
             </div>
             {composerOpen && (
@@ -156,7 +207,7 @@ export function CommunityPage() {
                   htmlFor="community-post"
                   className="font-heading text-sm font-bold text-navy"
                 >
-                  Tạo bài viết mới
+                  {editingPost ? 'Chỉnh sửa bài viết' : 'Tạo bài viết mới'}
                 </label>
                 <textarea
                   id="community-post"
@@ -169,20 +220,32 @@ export function CommunityPage() {
                   className="resize-none rounded-lg border border-border bg-background px-4 py-3 text-sm outline-none focus:border-primary"
                 />
                 {mediaPreview && (
-                  <div className="relative overflow-hidden rounded-lg border border-border bg-background">
+                  <div
+                    onClick={() => {
+                      if (mediaType !== 'VIDEO') {
+                        setLightboxImage({ src: mediaPreview, title: 'Xem trước ảnh đính kèm' })
+                      }
+                    }}
+                    className={cn(
+                      'relative overflow-hidden rounded-lg border border-border bg-background',
+                      mediaType !== 'VIDEO' && 'cursor-pointer group',
+                    )}
+                    title={mediaType !== 'VIDEO' ? 'Nhấn để xem ảnh phóng to' : undefined}
+                  >
                     {mediaType === 'VIDEO' ? (
                       <video src={mediaPreview} controls className="max-h-80 w-full bg-black" />
                     ) : (
                       <img
                         src={mediaPreview}
                         alt="Xem trước nội dung đính kèm"
-                        className="max-h-80 w-full object-cover"
+                        className="max-h-80 w-full object-cover transition-transform duration-300 group-hover:scale-[1.01]"
                       />
                     )}
                     <button
                       type="button"
                       aria-label="Xóa ảnh/video đính kèm"
-                      onClick={() => {
+                      onClick={(e) => {
+                        e.stopPropagation()
                         if (mediaPreview.startsWith('blob:')) URL.revokeObjectURL(mediaPreview)
                         setMediaFile(null)
                         setMediaPreview(null)
@@ -225,10 +288,12 @@ export function CommunityPage() {
                     <Button
                       size="sm"
                       type="submit"
-                      loading={uploading || actions.createPost.isPending}
+                      loading={
+                        uploading || actions.createPost.isPending || actions.updatePost.isPending
+                      }
                       disabled={!content.trim()}
                     >
-                      Đăng bài
+                      {editingPost ? 'Lưu thay đổi' : 'Đăng bài'}
                     </Button>
                   </div>
                 </div>
@@ -268,11 +333,27 @@ export function CommunityPage() {
               key={post.id}
               post={post}
               currentUserName={user.fullName}
+              canEdit={post.authorUserId === user.id}
+              canDelete={canModerate || post.authorUserId === user.id}
+              deletePending={actions.deletePost.isPending}
               likePending={actions.toggleLike.isPending}
               commentPending={actions.addComment.isPending}
+              onEdit={startEditing}
               onToggleLike={(postId) => actions.toggleLike.mutate(postId)}
               onAddComment={(postId, comment) =>
                 actions.addComment.mutate({ postId, authorName: user.fullName, content: comment })
+              }
+              onDelete={(postId) =>
+                actions.deletePost.mutate(postId, {
+                  onSuccess: () => {
+                    if (editingPost?.id === postId) resetComposer()
+                    toast('Đã xóa bài viết.', { variant: 'success' })
+                  },
+                  onError: (error) =>
+                    toast(error instanceof Error ? error.message : 'Không thể xóa bài viết.', {
+                      variant: 'error',
+                    }),
+                })
               }
             />
           ))}
@@ -302,6 +383,8 @@ export function CommunityPage() {
           </div>
         </aside>
       </div>
+
+      <ImageLightbox image={lightboxImage} onClose={() => setLightboxImage(null)} />
     </div>
   )
 }

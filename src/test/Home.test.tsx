@@ -11,7 +11,7 @@ describe('Employee home', () => {
     expect(
       await screen.findByRole(
         'heading',
-        { level: 1, name: /Chào buổi sáng, Minh Anh/ },
+        { level: 1, name: /Chào buổi (sáng|chiều|tối), Minh Anh/ },
         { timeout: 4000 },
       ),
     ).toBeInTheDocument()

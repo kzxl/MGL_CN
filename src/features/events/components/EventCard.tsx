@@ -31,12 +31,18 @@ export function EventCard({ event, className }: EventCardProps) {
     >
       <div className="relative h-44 overflow-hidden sm:h-48">
         <img
-          src={event.imageUrl}
+          src={event.imageUrl || '/assets/brand/event-default.webp'}
           alt={`Hình ảnh sự kiện ${event.title}`}
           width={640}
           height={352}
           loading="lazy"
-          className="h-full w-full object-cover"
+          onError={(e) => {
+            const target = e.currentTarget
+            if (!target.src.endsWith('/assets/brand/event-default.webp')) {
+              target.src = '/assets/brand/event-default.webp'
+            }
+          }}
+          className="h-full w-full object-cover bg-muted/20"
         />
         <div
           aria-hidden="true"

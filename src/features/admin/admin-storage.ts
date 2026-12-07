@@ -8,6 +8,11 @@ export interface ApprovalItem {
   detail: string
   createdAt: string
   status: ApprovalStatus
+  createdClubId?: string
+  payload?: string | null
+  reviewedBy?: string | null
+  reviewedAt?: string | null
+  reviewNote?: string | null
 }
 
 export interface AdminEventDraft {
@@ -60,6 +65,10 @@ export interface AdminSettings {
   approvalDigest: boolean
   automaticCheckin: boolean
   requireTwoApprovers: boolean
+  portalName?: string
+  supportEmail?: string
+  helpdeskPhone?: string
+  timezone?: string
 }
 
 export const DEFAULT_SETTINGS: AdminSettings = {
@@ -67,6 +76,10 @@ export const DEFAULT_SETTINGS: AdminSettings = {
   approvalDigest: true,
   automaticCheckin: true,
   requireTwoApprovers: false,
+  portalName: 'Mỹ Lan Connect',
+  supportEmail: 'vanhoa@mylan.vn',
+  helpdeskPhone: '8888',
+  timezone: 'GMT+7 · Asia/Ho_Chi_Minh',
 }
 
 function read<T>(key: string, fallback: T): T {
@@ -81,8 +94,17 @@ function read<T>(key: string, fallback: T): T {
 export function loadApprovals(): ApprovalItem[] {
   return read(APPROVAL_KEY, DEFAULT_APPROVALS)
 }
-export function updateApproval(id: string, status: ApprovalStatus): ApprovalItem[] {
-  const next = loadApprovals().map((item) => (item.id === id ? { ...item, status } : item))
+export function updateApproval(id: string, status: ApprovalStatus, note?: string): ApprovalItem[] {
+  const next = loadApprovals().map((item) =>
+    item.id === id
+      ? {
+          ...item,
+          status,
+          reviewNote: note ?? null,
+          reviewedAt: new Date().toISOString(),
+        }
+      : item,
+  )
   localStorage.setItem(APPROVAL_KEY, JSON.stringify(next))
   return next
 }

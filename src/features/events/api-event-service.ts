@@ -1,3 +1,4 @@
+import { ENGAGEMENT_POINT_VALUES } from '@/features/engagement/engagement-points'
 import { apiRequest } from '@/lib/api-client'
 import { applyEventFilters } from './event-filters'
 import type { EventFilters, EventService } from './event-service'
@@ -14,6 +15,7 @@ export interface ApiEvent {
   registered_count: number
   description: string
   status: 'DRAFT' | 'PUBLISHED' | 'CANCELLED'
+  image_url?: string | null
 }
 interface ApiRegistrationSummary {
   event_id: string
@@ -53,11 +55,11 @@ export function mapEvent(row: ApiEvent, now: Date = new Date()): EventItem {
     locationAddress: row.location,
     organizer: 'Ban Văn hóa Doanh nghiệp',
     hostDepartment: 'Ban Văn hóa Doanh nghiệp',
-    imageUrl: '/assets/brand/event-default.webp',
+    imageUrl: row.image_url || '/assets/brand/event-default.webp',
     capacity: row.capacity,
     registeredCount: row.registered_count,
     waitlistCount: 0,
-    engagementPoints: 25,
+    engagementPoints: ENGAGEMENT_POINT_VALUES.event,
     tags: [],
     status,
     availability,

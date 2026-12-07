@@ -1,9 +1,11 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import {
   Activity,
   Check,
   Copy,
   Database,
+  Download,
+  History,
   Lock,
   LogIn,
   Play,
@@ -22,6 +24,8 @@ import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
 import { Select } from '@/components/ui/Select'
 import { useAuth } from '@/features/auth/AuthContext'
+import { formatShortDate } from '@/features/events/event-format'
+import { formatAuditEntry, type AuditLogItem } from '@/features/admin/admin-audit-format'
 import {
   API_ENDPOINTS,
   API_GROUPS,
@@ -75,7 +79,13 @@ function buildRequestPath(
   return { path: suffix ? `${path}?${suffix}` : path, missing }
 }
 
-function EndpointConsole({ endpoint }: { endpoint: ApiEndpoint }) {
+function EndpointConsole({
+  endpoint,
+  onRequestSent,
+}: {
+  endpoint: ApiEndpoint
+  onRequestSent?: () => void
+}) {
   const [pathValues, setPathValues] = useState<Record<string, string>>(() =>
     Object.fromEntries((endpoint.pathParams ?? []).map((item) => [item.name, item.example])),
   )
@@ -124,6 +134,24 @@ function EndpointConsole({ endpoint }: { endpoint: ApiEndpoint }) {
         ...(payload !== undefined ? { body: JSON.stringify(payload) } : {}),
       })
       setResponse(result)
+
+      // Ghi nhật ký thao tác kiểm thử API
+      void apiRequest('/api/admin/audit-logs/record', {
+        method: 'POST',
+        body: JSON.stringify({
+          action: 'API_CONSOLE_EXECUTE',
+          entityType: 'api',
+          entityId: endpoint.id,
+          detail: JSON.stringify({
+            method: endpoint.method,
+            path: preview.path,
+            status: result.status,
+            durationMs: result.durationMs,
+          }),
+        }),
+      })
+        .then(() => onRequestSent?.())
+        .catch(() => onRequestSent?.())
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : 'Không gửi được request.')
     } finally {
@@ -361,6 +389,105 @@ export function ApiConsolePage() {
     refetchInterval: 30_000,
   })
 
+  const [apiLogs, setApiLogs] = useState<AuditLogItem[]>([])
+
+  const fetchApiLogs = () => {
+    if (!isApiMode()) return
+    apiRequest<{ data: AuditLogItem[] }>('/admin/audit-logs')
+      .then((res) => {
+        setApiLogs((res.data || []).filter((l) => l.action === 'API_CONSOLE_EXECUTE'))
+      })
+      .catch(() => {})
+  }
+
+  useEffect(() => {
+    fetchApiLogs()
+  }, [])
+
+  function exportOpenApiSpec() {
+    const paths: Record<string, Record<string, unknown>> = {}
+    for (const ep of API_ENDPOINTS) {
+      const formattedPath = ep.path.replace(/:([a-zA-Z0-9_]+)/g, '{$1}')
+      if (!paths[formattedPath]) paths[formattedPath] = {}
+      const method = ep.method.toLowerCase()
+      const parameters = []
+      if (ep.pathParams) {
+        for (const p of ep.pathParams) {
+          parameters.push({
+            name: p.name,
+            in: 'path',
+            required: true,
+            description: p.description,
+            schema: { type: 'string' },
+            example: p.example,
+          })
+        }
+      }
+      if (ep.queryParams) {
+        for (const q of ep.queryParams) {
+          parameters.push({
+            name: q.name,
+            in: 'query',
+            required: false,
+            description: q.description,
+            schema: { type: 'string' },
+            example: q.example,
+          })
+        }
+      }
+      paths[formattedPath][method] = {
+        summary: ep.title,
+        description: ep.description,
+        tags: [ep.group],
+        parameters,
+        ...(ep.body
+          ? {
+              requestBody: {
+                required: true,
+                content: {
+                  'application/json': {
+                    example: (() => {
+                      try {
+                        return JSON.parse(ep.body)
+                      } catch {
+                        return ep.body
+                      }
+                    })(),
+                  },
+                },
+              },
+            }
+          : {}),
+        responses: {
+          '200': {
+            description: 'Phản hồi thành công',
+          },
+        },
+      }
+    }
+
+    const spec = {
+      openapi: '3.0.3',
+      info: {
+        title: 'Mỹ Lan Connect API Specification',
+        version: '1.0.0',
+        description: 'Tài liệu đặc tả các giao diện lập trình ứng dụng REST API của hệ thống Mỹ Lan Connect.',
+      },
+      servers: [{ url: '/api', description: 'Mỹ Lan Connect API Gateway' }],
+      paths,
+    }
+
+    const blob = new Blob([JSON.stringify(spec, null, 2)], { type: 'application/json' })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = 'mylan-connect-openapi.json'
+    document.body.appendChild(a)
+    a.click()
+    document.body.removeChild(a)
+    URL.revokeObjectURL(url)
+  }
+
   return (
     <div className="space-y-5">
       <header className="flex flex-col justify-between gap-4 xl:flex-row xl:items-start">
@@ -382,7 +509,17 @@ export function ApiConsolePage() {
             khoản đang đăng nhập; các endpoint quản trị vẫn tuân theo phân quyền hiện tại.
           </p>
         </div>
-        <div className="flex flex-wrap gap-2 text-xs">
+        <div className="flex flex-wrap items-center gap-2 text-xs">
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={exportOpenApiSpec}
+            className="flex items-center gap-1.5"
+            title="Tải về file tài liệu định dạng OpenAPI 3.0 (JSON)"
+          >
+            <Download className="size-3.5" />
+            Xuất OpenAPI
+          </Button>
           <span className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-surface px-3 py-2 font-mono text-navy">
             <Server aria-hidden="true" className="size-3.5 text-primary" /> {API_BASE}
           </span>
@@ -523,11 +660,101 @@ export function ApiConsolePage() {
         </Card>
 
         {selected ? (
-          <EndpointConsole key={selected.id} endpoint={selected} />
+          <EndpointConsole
+            key={selected.id}
+            endpoint={selected}
+            onRequestSent={fetchApiLogs}
+          />
         ) : (
           <Card className="p-6 text-sm text-text-muted">Chọn một endpoint để bắt đầu.</Card>
         )}
       </div>
+
+      {/* Nhật ký gọi thử API gần đây */}
+      <Card className="p-5">
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between border-b border-border pb-3">
+          <div>
+            <h2 className="flex items-center gap-2 text-lg font-bold text-navy">
+              <History className="size-5 text-primary" />
+              Nhật ký gọi thử API gần đây
+            </h2>
+            <p className="mt-1 text-xs text-text-muted">
+              Lịch sử các request gửi qua API Console được ghi nhận tự động vào nhật ký kiểm thử hệ thống.
+            </p>
+          </div>
+          <div className="flex items-center gap-2">
+            <Badge variant="neutral">{apiLogs.length} request đã gọi</Badge>
+            <Button size="sm" variant="secondary" onClick={fetchApiLogs}>
+              <RefreshCw className="size-3.5 mr-1" /> Làm mới
+            </Button>
+          </div>
+        </div>
+
+        <div className="mt-4">
+          {apiLogs.length === 0 ? (
+            <p className="py-6 text-center text-sm text-text-muted">
+              Chưa có request nào được gửi qua API Console. Hãy chọn một endpoint và bấm "Gửi request".
+            </p>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead>
+                  <tr className="border-b border-border text-text-muted">
+                    <th className="pb-2.5 font-semibold">Thời gian</th>
+                    <th className="pb-2.5 font-semibold">Người gửi</th>
+                    <th className="pb-2.5 font-semibold">Phương thức & Endpoint</th>
+                    <th className="pb-2.5 font-semibold">Chi tiết thực thi</th>
+                    <th className="pb-2.5 font-semibold text-right">Thao tác</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-border/60">
+                  {apiLogs.map((log) => {
+                    const { detailText } = formatAuditEntry(log)
+                    return (
+                      <tr key={log.id} className="hover:bg-surface-elevated transition-colors">
+                        <td className="py-2.5 font-medium text-text-muted whitespace-nowrap">
+                          {formatShortDate(log.created_at)}
+                        </td>
+                        <td className="py-2.5 whitespace-nowrap">
+                          <span className="font-semibold text-navy">
+                            {log.actor_name || log.actor_id}
+                          </span>
+                          {log.actor_employee_id && (
+                            <span className="ml-1 text-[11px] text-text-muted">
+                              ({log.actor_employee_id})
+                            </span>
+                          )}
+                        </td>
+                        <td className="py-2.5 whitespace-nowrap">
+                          <code className="rounded bg-background px-1.5 py-0.5 font-mono text-[11px] font-semibold text-navy">
+                            {log.entity_id || detailText.split(' ')[2]}
+                          </code>
+                        </td>
+                        <td className="py-2.5">
+                          <p className="font-medium text-text max-w-md truncate">{detailText}</p>
+                        </td>
+                        <td className="py-2.5 text-right whitespace-nowrap">
+                          <Button
+                            size="sm"
+                            variant="secondary"
+                            onClick={() => {
+                              if (log.entity_id && API_ENDPOINTS.some((e) => e.id === log.entity_id)) {
+                                setSelectedId(log.entity_id)
+                              }
+                            }}
+                          >
+                            Chọn lại
+                          </Button>
+                        </td>
+                      </tr>
+                    )
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      </Card>
     </div>
   )
 }

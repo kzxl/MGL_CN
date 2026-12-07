@@ -5,10 +5,14 @@ import { AppLogo } from '@/components/layout/AppLogo'
 import { Avatar } from '@/components/ui/Avatar'
 import { LinkIconButton } from '@/components/ui/LinkIconButton'
 import { useAuth } from '@/features/auth/AuthContext'
+import { ChatLauncher } from '@/features/chat/ChatLauncher'
 
 export interface EmployeeHeaderProps {
   sidebarOpen?: boolean
   onOpenSidebar?: () => void
+  onOpenNotifications?: () => void
+  unreadCount?: number
+  showNotifications?: boolean
 }
 
 /**
@@ -18,7 +22,13 @@ export interface EmployeeHeaderProps {
  * - Tên/avatar lấy từ AuthContext.
  * - Mỗi hành động là đúng một interactive element (không bọc button trong link).
  */
-export function EmployeeHeader({ sidebarOpen = false, onOpenSidebar }: EmployeeHeaderProps) {
+export function EmployeeHeader({
+  sidebarOpen = false,
+  onOpenSidebar,
+  onOpenNotifications,
+  unreadCount = 0,
+  showNotifications = true,
+}: EmployeeHeaderProps) {
   const { user, logout } = useAuth()
   const navigate = useNavigate()
 
@@ -54,24 +64,32 @@ export function EmployeeHeader({ sidebarOpen = false, onOpenSidebar }: EmployeeH
         </div>
 
         <nav aria-label="Hành động nhanh" className="flex items-center gap-1">
+          <ChatLauncher className="max-[359px]:hidden" />
           <LinkIconButton
             to="/search"
             label="Tìm kiếm toàn cục"
             icon={<Search className="size-5" />}
           />
-          <LinkIconButton
-            to="/notifications"
-            label="Thông báo"
-            icon={
+          {showNotifications && (
+            <button
+              type="button"
+              aria-label={unreadCount > 0 ? `Thông báo, ${unreadCount} chưa đọc` : 'Thông báo'}
+              title="Thông báo"
+              aria-haspopup="dialog"
+              onClick={onOpenNotifications}
+              className="inline-flex size-11 items-center justify-center rounded-full text-navy transition-colors hover:bg-navy/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+            >
               <span className="relative">
-                <Bell className="size-5" />
-                <span
-                  aria-hidden="true"
-                  className="absolute -right-0.5 -top-0.5 size-2 rounded-full bg-primary"
-                />
+                <Bell aria-hidden="true" className="size-5" />
+                {unreadCount > 0 && (
+                  <span
+                    aria-hidden="true"
+                    className="absolute -right-0.5 -top-0.5 size-2 rounded-full bg-primary"
+                  />
+                )}
               </span>
-            }
-          />
+            </button>
+          )}
           <Link
             to="/profile"
             aria-label="Hồ sơ cá nhân"

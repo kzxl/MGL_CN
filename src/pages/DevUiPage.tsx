@@ -51,32 +51,32 @@ const COLOR_TOKENS = [
 
 const TYPE_SCALE = [
   {
-    label: 'Display / Heading 1 — Be Vietnam Pro 30/38 bold',
+    label: 'Display / Heading 1 — Plus Jakarta Sans 30/38 bold',
     className: 'font-heading text-3xl font-bold',
     sample: 'Sự kiện Team Building Mỹ Lan 2026',
   },
   {
-    label: 'Heading 2 — Be Vietnam Pro 24/32 semibold',
+    label: 'Heading 2 — Plus Jakarta Sans 24/32 semibold',
     className: 'font-heading text-2xl font-semibold',
     sample: 'Khám phá sự kiện sắp tới',
   },
   {
-    label: 'Title — Be Vietnam Pro 18/26 semibold',
+    label: 'Title — Plus Jakarta Sans 18/26 semibold',
     className: 'font-heading text-lg font-semibold',
     sample: 'Giải cầu lông mở rộng Mỹ Lan',
   },
   {
-    label: 'Body — Manrope 16/26 regular',
+    label: 'Body — Plus Jakarta Sans 16/26 regular',
     className: 'text-base',
     sample: 'Đăng ký trước ngày 15/03/2026 để nhận vé sớm.',
   },
   {
-    label: 'Body nhỏ — Manrope 14/22 regular',
+    label: 'Body nhỏ — Plus Jakarta Sans 14/22 regular',
     className: 'text-sm',
     sample: 'Còn 12 chỗ trống trong sự kiện này.',
   },
   {
-    label: 'Label — Manrope 12/16 semibold',
+    label: 'Label — Plus Jakarta Sans 12/16 semibold',
     className: 'text-xs font-semibold uppercase tracking-wider',
     sample: 'Điểm gắn kết',
   },

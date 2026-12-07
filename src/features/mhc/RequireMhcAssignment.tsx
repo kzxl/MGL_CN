@@ -17,7 +17,7 @@ export function RequireMhcAssignment({ children }: { children: ReactNode }) {
   // Lỗi mạng/API không nên khóa toàn bộ ứng dụng; trang /mhc sẽ hiển thị lỗi riêng.
   if (meQuery.isError) return children
 
-  if (meQuery.data?.requiredSelection) {
+  if (meQuery.data?.requiredSelection && meQuery.data.eligibleClubs.length > 0) {
     return (
       <Navigate
         to="/mhc/select-club"

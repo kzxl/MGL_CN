@@ -1,19 +1,23 @@
 import { useRef, useState, type FormEvent } from 'react'
-import { ArrowLeft, KeyRound, ShieldCheck } from 'lucide-react'
+import { ArrowLeft, ShieldCheck } from 'lucide-react'
 import { Navigate, useLocation, useNavigate } from 'react-router-dom'
 
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
 import { Spinner } from '@/components/ui/Spinner'
 import { HelpdeskInfo } from '@/features/auth/components/HelpdeskInfo'
-import { NetworkStatus } from '@/features/auth/components/NetworkStatus'
 import { useAuth } from '@/features/auth/AuthContext'
+import {
+  loadRememberedEmployeeCode,
+  savePasswordWithBrowser,
+  saveRememberedEmployeeCode,
+} from '@/features/auth/remembered-login'
 import { isApiMode } from '@/lib/api-client'
 
 function BrandBlock() {
   return (
     <div className="flex items-center gap-3">
-      <span className="flex size-12 items-center justify-center rounded-md border border-border bg-surface p-1.5 shadow-card">
+      <span className="flex size-11 items-center justify-center rounded-md border border-border bg-surface p-1.5 shadow-card">
         <img
           src="/assets/brand/logo-mark.webp"
           alt=""
@@ -46,8 +50,11 @@ export function LoginPage() {
   const intendedFrom = (location.state as { from?: string } | null)?.from
   const internalLoginEnabled = isApiMode()
 
-  const [internalEmployeeCode, setInternalEmployeeCode] = useState('')
+  const [internalEmployeeCode, setInternalEmployeeCode] = useState(() =>
+    loadRememberedEmployeeCode(),
+  )
   const [internalPassword, setInternalPassword] = useState('')
+  const [rememberLogin, setRememberLogin] = useState(() => Boolean(loadRememberedEmployeeCode()))
   const [internalStep, setInternalStep] = useState<'credentials' | 'two-factor'>('credentials')
   const [twoFactorCode, setTwoFactorCode] = useState('')
   const [twoFactorEmployeeCode, setTwoFactorEmployeeCode] = useState('')
@@ -82,6 +89,16 @@ export function LoginPage() {
     void navigate(intendedFrom ?? '/', { replace: true })
   }
 
+  const rememberLoginAfterSuccess = (employeeCode: string, password: string) => {
+    if (!rememberLogin) {
+      saveRememberedEmployeeCode(null)
+      return
+    }
+    const normalizedCode = employeeCode.trim().toUpperCase()
+    saveRememberedEmployeeCode(normalizedCode)
+    void savePasswordWithBrowser(normalizedCode, password)
+  }
+
   const submitInternalLogin = async () => {
     setInternalError('')
     if (!internalEmployeeCode.trim() || !internalPassword) {
@@ -102,6 +119,7 @@ export function LoginPage() {
         requestAnimationFrame(() => twoFactorInputRef.current?.focus())
         return
       }
+      rememberLoginAfterSuccess(outcome.user.employeeId, internalPassword)
       resolveAfterLogin(outcome.user.completedOnboarding)
     } catch (caught) {
       setInternalError(
@@ -125,6 +143,7 @@ export function LoginPage() {
         internalPassword,
         twoFactorCode,
       )
+      rememberLoginAfterSuccess(loggedUser.employeeId, internalPassword)
       resolveAfterLogin(loggedUser.completedOnboarding)
     } catch (caught) {
       setInternalError(caught instanceof Error ? caught.message : 'Mã xác thực không chính xác.')
@@ -145,155 +164,146 @@ export function LoginPage() {
   }
 
   const loginCard = (
-    <div className="flex w-full flex-col justify-between rounded-xl border border-border bg-surface p-6 shadow-card sm:p-8 lg:p-10">
-      <div>
-        <BrandBlock />
+    <div className="flex max-h-[calc(100dvh-9rem)] w-full flex-col overflow-y-auto rounded-xl border border-border bg-surface p-5 shadow-card [scrollbar-width:thin]">
+      <BrandBlock />
 
-        <div className="mt-6 border-t border-border pt-6">
-          <p className="text-xs font-semibold uppercase tracking-widest text-primary">
-            Cổng đăng nhập một điểm đến
-          </p>
-          <h1 className="mt-1 font-heading text-2xl font-semibold leading-tight text-text sm:text-[26px]">
-            Chào mừng bạn về với ngôi nhà chung
-          </h1>
-          <p className="mt-2 text-sm text-text-muted">
-            Vui lòng xác thực tài khoản để truy cập mạng xã hội nội bộ, cổng đào tạo và tiện ích làm
-            việc số.
-          </p>
-          <div className="mt-4">
-            <NetworkStatus />
-          </div>
-        </div>
-
-        {internalLoginEnabled ? (
-          <form onSubmit={handleInternalSubmit} className="mt-6 space-y-3">
-            <div className="flex items-start gap-3 rounded-md border border-primary/20 bg-primary/5 p-3.5">
-              <span className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-sm bg-primary/10 text-primary">
-                <KeyRound aria-hidden="true" className="size-4" />
-              </span>
-              <div>
-                <p className="text-sm font-semibold text-text">Tài khoản nhân viên Mỹ Lan</p>
-                <p className="mt-0.5 text-xs leading-relaxed text-text-muted">
-                  Đăng nhập bằng mã nhân viên (MLG-ID) và mật khẩu nội bộ.
-                </p>
-              </div>
-            </div>
-
-            {internalStep === 'credentials' ? (
-              <>
-                <Input
-                  label="Mã nhân viên"
-                  name="internalEmployeeCode"
-                  placeholder="VD: MLG00001"
-                  autoComplete="username"
-                  autoCapitalize="characters"
-                  value={internalEmployeeCode}
-                  onChange={(event) => setInternalEmployeeCode(event.target.value)}
-                  aria-invalid={internalError ? true : undefined}
-                  aria-describedby={internalError ? 'login-internal-error' : undefined}
-                  required
-                />
-                <Input
-                  label="Mật khẩu"
-                  name="internalPassword"
-                  type="password"
-                  autoComplete="current-password"
-                  placeholder="Nhập mật khẩu nội bộ"
-                  value={internalPassword}
-                  onChange={(event) => setInternalPassword(event.target.value)}
-                  aria-invalid={internalError ? true : undefined}
-                  aria-describedby={internalError ? 'login-internal-error' : undefined}
-                  required
-                />
-                <Button
-                  type="submit"
-                  fullWidth
-                  loading={internalLoading}
-                  disabled={!internalEmployeeCode.trim() || !internalPassword}
-                >
-                  Đăng nhập
-                </Button>
-              </>
-            ) : (
-              <>
-                <div className="rounded-md border border-border bg-background p-3.5">
-                  <p className="flex items-center gap-2 text-sm font-semibold text-text">
-                    <ShieldCheck aria-hidden="true" className="size-4 text-teal" />
-                    Xác thực 2 lớp
-                  </p>
-                  <p className="mt-1 text-xs leading-relaxed text-text-muted">{twoFactorMessage}</p>
-                  <p className="mt-2 font-mono text-xs font-semibold text-navy">
-                    {twoFactorEmployeeCode}
-                  </p>
-                </div>
-                <Input
-                  ref={twoFactorInputRef}
-                  label="Mã xác thực (6 số)"
-                  name="internalTwoFactorCode"
-                  inputMode="numeric"
-                  autoComplete="one-time-code"
-                  maxLength={6}
-                  pattern="\d{6}"
-                  placeholder="Nhập mã 6 số"
-                  value={twoFactorCode}
-                  onChange={(event) =>
-                    setTwoFactorCode(event.target.value.replace(/\D/g, '').slice(0, 6))
-                  }
-                  aria-invalid={internalError ? true : undefined}
-                  aria-describedby={internalError ? 'login-internal-error' : undefined}
-                  className="tracking-[0.3em]"
-                  required
-                />
-                <Button
-                  type="submit"
-                  fullWidth
-                  loading={twoFactorLoading}
-                  disabled={twoFactorCode.length !== 6}
-                >
-                  Xác thực &amp; vào không gian
-                </Button>
-                <Button
-                  type="button"
-                  variant="secondary"
-                  fullWidth
-                  onClick={handleBackToCredentials}
-                >
-                  <ArrowLeft aria-hidden="true" className="size-4" />
-                  Quay lại
-                </Button>
-              </>
-            )}
-
-            {internalError && (
-              <p id="login-internal-error" role="alert" className="text-sm font-medium text-error">
-                {internalError}
-              </p>
-            )}
-          </form>
-        ) : (
-          <div className="mt-6 rounded-md border border-warning/30 bg-warning/5 p-4 text-sm text-text-muted">
-            Chế độ mock đang bật nên chưa thể đăng nhập bằng tài khoản nội bộ. Đặt{' '}
-            <code>VITE_DATA_SOURCE=api</code> để sử dụng MLG auth API.
-          </div>
-        )}
-
-        {/* Bảo mật */}
-        <div className="mt-6 flex items-start gap-3 rounded-md border border-border bg-background p-3.5">
-          <ShieldCheck aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-teal" />
-          <p className="text-xs leading-relaxed text-text-muted">
-            Hệ thống nội bộ bảo mật theo tiêu chuẩn{' '}
-            <strong className="text-text">ISO/IEC 27001:2022</strong> của Tập đoàn Mỹ Lan. Bằng việc
-            đăng nhập, bạn đồng ý tuân thủ Chính sách Bảo mật Dữ liệu Nội bộ.
-          </p>
-        </div>
+      <div className="mt-3 border-t border-border pt-3">
+        <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-primary">
+          Cổng đăng nhập một điểm đến
+        </p>
+        <h1 className="mt-1 font-heading text-2xl font-semibold leading-tight text-text sm:text-[26px]">
+          Chào mừng bạn về với ngôi nhà chung
+        </h1>
+        <p className="mt-1.5 text-sm text-text-muted">
+          Vui lòng xác thực tài khoản để truy cập mạng xã hội nội bộ, cổng đào tạo và tiện ích làm
+          việc số.
+        </p>
       </div>
 
-      <HelpdeskInfo />
+      {internalLoginEnabled ? (
+        <form onSubmit={handleInternalSubmit} className="mt-4 space-y-2.5">
+          {internalStep === 'credentials' ? (
+            <>
+              <Input
+                label="Mã nhân viên"
+                name="internalEmployeeCode"
+                placeholder="VD: MLG00001"
+                autoComplete="username"
+                autoCapitalize="characters"
+                value={internalEmployeeCode}
+                onChange={(event) => setInternalEmployeeCode(event.target.value)}
+                aria-invalid={internalError ? true : undefined}
+                aria-describedby={internalError ? 'login-internal-error' : undefined}
+                className="h-10"
+                required
+              />
+              <Input
+                label="Mật khẩu"
+                name="internalPassword"
+                type="password"
+                autoComplete="current-password"
+                placeholder="Nhập mật khẩu nội bộ"
+                value={internalPassword}
+                onChange={(event) => setInternalPassword(event.target.value)}
+                aria-invalid={internalError ? true : undefined}
+                aria-describedby={internalError ? 'login-internal-error' : undefined}
+                className="h-10"
+                required
+              />
+              <label
+                className="flex cursor-pointer items-center gap-2 py-0.5 text-sm text-text-muted"
+                title="Lưu mã nhân viên trên thiết bị này và nhờ trình duyệt lưu mật khẩu an toàn."
+              >
+                <input
+                  type="checkbox"
+                  checked={rememberLogin}
+                  onChange={(event) => {
+                    setRememberLogin(event.target.checked)
+                    if (!event.target.checked) saveRememberedEmployeeCode(null)
+                  }}
+                  className="size-4 rounded border-border accent-primary"
+                />
+                Ghi nhớ mật khẩu
+              </label>
+              <Button
+                type="submit"
+                fullWidth
+                loading={internalLoading}
+                disabled={!internalEmployeeCode.trim() || !internalPassword}
+                className="h-10"
+              >
+                Đăng nhập
+              </Button>
+            </>
+          ) : (
+            <>
+              <div className="rounded-md border border-border bg-background p-3">
+                <p className="flex items-center gap-2 text-sm font-semibold text-text">
+                  <ShieldCheck aria-hidden="true" className="size-4 text-teal" />
+                  Xác thực 2 lớp
+                </p>
+                <p className="mt-1 text-xs leading-relaxed text-text-muted">{twoFactorMessage}</p>
+                <p className="mt-1.5 font-mono text-xs font-semibold text-navy">
+                  {twoFactorEmployeeCode}
+                </p>
+              </div>
+              <Input
+                ref={twoFactorInputRef}
+                label="Mã xác thực (6 số)"
+                name="internalTwoFactorCode"
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                maxLength={6}
+                pattern="\d{6}"
+                placeholder="Nhập mã 6 số"
+                value={twoFactorCode}
+                onChange={(event) =>
+                  setTwoFactorCode(event.target.value.replace(/\D/g, '').slice(0, 6))
+                }
+                aria-invalid={internalError ? true : undefined}
+                aria-describedby={internalError ? 'login-internal-error' : undefined}
+                className="h-10 tracking-[0.3em]"
+                required
+              />
+              <Button
+                type="submit"
+                fullWidth
+                loading={twoFactorLoading}
+                disabled={twoFactorCode.length !== 6}
+                className="h-10"
+              >
+                Xác thực &amp; vào không gian
+              </Button>
+              <Button
+                type="button"
+                variant="secondary"
+                fullWidth
+                onClick={handleBackToCredentials}
+                className="h-10"
+              >
+                <ArrowLeft aria-hidden="true" className="size-4" />
+                Quay lại
+              </Button>
+            </>
+          )}
+
+          {internalError && (
+            <p id="login-internal-error" role="alert" className="text-sm font-medium text-error">
+              {internalError}
+            </p>
+          )}
+        </form>
+      ) : (
+        <div className="mt-4 rounded-md border border-warning/30 bg-warning/5 p-3 text-sm text-text-muted">
+          Chế độ mock đang bật nên chưa thể đăng nhập bằng tài khoản nội bộ. Đặt{' '}
+          <code>VITE_DATA_SOURCE=api</code> để sử dụng MLG auth API.
+        </div>
+      )}
     </div>
   )
 
   return (
-    <div className="flex flex-1 flex-col lg:grid lg:grid-cols-12">
+    <div className="flex min-h-0 flex-1 flex-col lg:grid lg:grid-cols-12">
       {/* Hero — chỉ desktop, theo screen.png */}
       <div className="relative hidden lg:col-span-7 lg:block">
         <img
@@ -314,11 +324,12 @@ export function LoginPage() {
       </div>
 
       {/* Login card */}
-      <div className="flex flex-1 items-center justify-center px-4 py-8 sm:px-8 lg:col-span-5 lg:py-12">
-        <div className="w-full max-w-xl lg:max-w-lg">
+      <div className="flex min-h-0 flex-1 items-center justify-center overflow-y-auto px-3 py-4 sm:px-6 lg:col-span-5 lg:py-6">
+        <div className="w-full max-w-[440px]">
           {loginCard}
+          <HelpdeskInfo />
           {isLoading && (
-            <div className="mt-4 flex items-center justify-center gap-2 text-sm text-text-muted">
+            <div className="mt-2 flex items-center justify-center gap-2 text-xs text-text-muted">
               <Spinner size="sm" label="Đang kiểm tra phiên" />
               Đang kiểm tra phiên đăng nhập…
             </div>

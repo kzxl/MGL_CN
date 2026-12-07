@@ -8,6 +8,7 @@ import { renderWithProviders } from '@/test/utils'
 
 const TOKEN_KEY = 'mylan-connect:api-token:v1'
 const AUTH_KEY = 'mylan-connect:auth:v1'
+const REMEMBERED_CODE_KEY = 'mylan-connect:remembered-employee-code:v1'
 
 const LOGIN_USER: AuthUser = {
   id: 'mlg-mlg00001',
@@ -57,9 +58,49 @@ describe('LoginPage — đăng nhập nội bộ', () => {
 
     expect(screen.getByLabelText('Mã nhân viên')).toBeInTheDocument()
     expect(screen.getByLabelText('Mật khẩu')).toBeInTheDocument()
+    expect(screen.getByLabelText('Ghi nhớ mật khẩu')).not.toBeChecked()
     expect(screen.getByRole('button', { name: 'Đăng nhập' })).toBeDisabled()
     expect(screen.queryByText(/Microsoft 365/i)).not.toBeInTheDocument()
     expect(screen.queryByText(/OTP SMS/i)).not.toBeInTheDocument()
+  })
+
+  it('ghi nhớ mã nhân viên khi chọn ô ghi nhớ, không lưu mật khẩu trong app', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => Promise.resolve(loginSuccess())),
+    )
+
+    renderWithProviders(<AppRoutes />, { route: '/login' })
+    fireEvent.change(screen.getByLabelText('Mã nhân viên'), {
+      target: { value: 'mlg00001' },
+    })
+    fireEvent.change(screen.getByLabelText('Mật khẩu'), {
+      target: { value: 'test-password' },
+    })
+    fireEvent.click(screen.getByLabelText('Ghi nhớ mật khẩu'))
+    fireEvent.click(screen.getByRole('button', { name: 'Đăng nhập' }))
+
+    expect(
+      await screen.findByRole('heading', {
+        level: 1,
+        name: /Chào mừng bạn đến với Mỹ Lan Connect/,
+      }),
+    ).toBeInTheDocument()
+    expect(localStorage.getItem(REMEMBERED_CODE_KEY)).toBe('MLG00001')
+    const storedValues = Array.from({ length: localStorage.length }, (_, index) => {
+      const key = localStorage.key(index)
+      return key ? localStorage.getItem(key) : null
+    }).join('|')
+    expect(storedValues).not.toContain('test-password')
+  })
+
+  it('tự điền mã nhân viên đã ghi nhớ ở lần đăng nhập sau', () => {
+    localStorage.setItem(REMEMBERED_CODE_KEY, 'MLG00001')
+
+    renderWithProviders(<AppRoutes />, { route: '/login' })
+
+    expect(screen.getByLabelText('Mã nhân viên')).toHaveValue('MLG00001')
+    expect(screen.getByLabelText('Ghi nhớ mật khẩu')).toBeChecked()
   })
 
   it('đăng nhập thành công → lưu phiên và chuyển sang onboarding', async () => {
@@ -183,7 +224,10 @@ describe('LoginPage — phiên đã đăng nhập', () => {
     renderWithProviders(<AppRoutes />, { route: '/login', authed: true })
 
     expect(
-      await screen.findByRole('heading', { level: 1, name: /Chào buổi sáng, Minh Anh/ }),
+      await screen.findByRole('heading', {
+        level: 1,
+        name: /Chào buổi (sáng|chiều|tối), Minh Anh/,
+      }),
     ).toBeInTheDocument()
   })
 })

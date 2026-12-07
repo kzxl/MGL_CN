@@ -100,7 +100,8 @@ export const CLUBS: ClubItem[] = [
 export const CLUB_CATEGORY_LABELS = {
   SPORT: 'Thể thao',
   LEARNING: 'Học thuật & Chuyên môn',
-  ART: 'Nghệ thuật & Âm nhạc',
+  ART: 'Nhiếp ảnh & Truyền thông',
+  MEDIA: 'Nhiếp ảnh & Truyền thông',
   LIFESTYLE: 'Sở thích & Phong cách sống',
   VOLUNTEER: 'Thiện nguyện',
 } as const

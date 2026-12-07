@@ -8,9 +8,11 @@ import {
   getTournaments,
   registerIndividual,
   registerTeam,
+  deleteTournament,
   updateMatchScore,
+  updateTournament,
 } from './tournament-service'
-import type { CreateTournamentInput } from './tournament-types'
+import type { CreateTournamentInput, UpdateTournamentInput } from './tournament-types'
 
 export const tournamentKeys = {
   all: ['tournaments'] as const,
@@ -43,6 +45,22 @@ export function useCreateTournament() {
   return useMutation({
     mutationFn: (input: CreateTournamentInput) => createTournament(input),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: tournamentKeys.all }),
+  })
+}
+
+export function useUpdateTournament(id: string) {
+  const invalidate = useInvalidateTournament(id)
+  return useMutation({
+    mutationFn: (input: UpdateTournamentInput) => updateTournament(id, input),
+    onSuccess: invalidate,
+  })
+}
+
+export function useDeleteTournament(id: string) {
+  const invalidate = useInvalidateTournament(id)
+  return useMutation({
+    mutationFn: () => deleteTournament(id),
+    onSuccess: invalidate,
   })
 }
 

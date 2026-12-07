@@ -8,6 +8,9 @@ import { EmployeeHeader } from '@/components/layout/EmployeeHeader'
 import { EmployeeSidebar } from '@/components/layout/EmployeeSidebar'
 import { PageContainer } from '@/components/layout/PageContainer'
 import { SkipLink } from '@/components/layout/SkipLink'
+import { useNotifications } from '@/features/engagement/engagement-query'
+import { useEmployeeSidebarItems } from '@/features/navigation/navigation-config'
+import { NotificationPanel } from '@/features/notifications/NotificationPanel'
 import { cn } from '@/lib/cn'
 
 const DESKTOP_SIDEBAR_KEY = 'mylan-connect:sidebar:desktop:v1'
@@ -28,6 +31,11 @@ function readDesktopSidebarOpen(): boolean {
 export function EmployeeLayout() {
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false)
   const [desktopSidebarOpen, setDesktopSidebarOpen] = useState(readDesktopSidebarOpen)
+  const [notificationOpen, setNotificationOpen] = useState(false)
+  const notifications = useNotifications()
+  const unreadCount = notifications.data?.filter((item) => !item.read).length ?? 0
+  const sidebarItems = useEmployeeSidebarItems()
+  const showNotifications = sidebarItems.some((item) => item.key === 'notifications')
 
   const toggleDesktopSidebar = () => {
     setDesktopSidebarOpen((current) => {
@@ -49,6 +57,8 @@ export function EmployeeLayout() {
         desktopOpen={desktopSidebarOpen}
         onCloseMobile={() => setMobileSidebarOpen(false)}
         onToggleDesktop={toggleDesktopSidebar}
+        onOpenNotifications={() => setNotificationOpen(true)}
+        unreadCount={unreadCount}
       />
       {!desktopSidebarOpen && (
         <button
@@ -72,15 +82,23 @@ export function EmployeeLayout() {
         <EmployeeHeader
           sidebarOpen={mobileSidebarOpen}
           onOpenSidebar={() => setMobileSidebarOpen(true)}
+          onOpenNotifications={() => setNotificationOpen(true)}
+          unreadCount={unreadCount}
+          showNotifications={showNotifications}
         />
-        <EmployeeDesktopHeader />
-        <div className="flex-1 pb-24 lg:pb-8">
+        <EmployeeDesktopHeader
+          onOpenNotifications={() => setNotificationOpen(true)}
+          unreadCount={unreadCount}
+          showNotifications={showNotifications}
+        />
+        <div className="flex-1 pb-28 lg:pb-8">
           <PageContainer>
             <Outlet />
           </PageContainer>
         </div>
         <EmployeeBottomNav />
       </div>
+      <NotificationPanel open={notificationOpen} onOpenChange={setNotificationOpen} />
     </div>
   )
 }

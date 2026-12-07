@@ -10,6 +10,7 @@ export const clubKeys = {
   all: ['clubs'] as const,
   list: (filters: ClubFilters) => ['clubs', 'list', filters] as const,
   detail: (id: string) => ['clubs', 'detail', id] as const,
+  details: (id: string) => ['clubs', 'details', id] as const,
 }
 
 export function useClubs(filters: ClubFilters) {
@@ -27,13 +28,25 @@ export function useClub(id: string | undefined) {
   })
 }
 
+export function useClubDetails(id: string | undefined) {
+  return useQuery({
+    queryKey: clubKeys.details(id ?? ''),
+    queryFn: () => clubService.getClubDetails(id ?? ''),
+    enabled: Boolean(id),
+  })
+}
+
 export function useToggleClubMembership() {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: (id: string) => clubService.toggleMembership(id),
+    mutationFn: (input: string | { id: string; note?: string }) =>
+      typeof input === 'string'
+        ? clubService.toggleMembership(input)
+        : clubService.toggleMembership(input.id, input.note),
     onSuccess: (club) => {
       queryClient.setQueryData(clubKeys.detail(club.id), club)
       void queryClient.invalidateQueries({ queryKey: clubKeys.all })
+      void queryClient.invalidateQueries({ queryKey: clubKeys.details(club.id) })
     },
   })
 }

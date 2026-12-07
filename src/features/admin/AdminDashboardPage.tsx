@@ -15,7 +15,14 @@ import { Card } from '@/components/ui/Card'
 import { CenteredSpinner } from '@/components/ui/CenteredSpinner'
 import { useAdminMetrics } from '@/features/admin/admin-insights-query'
 import { useAdminMhcReport } from '@/features/admin/mhc/mhc-admin-query'
+import { CLUB_CATEGORY_LABELS } from '@/features/clubs/mock-clubs-data'
 import { isApiMode } from '@/lib/api-client'
+
+const APPROVAL_TYPE_LABELS: Record<string, string> = {
+  CLUB: 'Đề xuất CLB',
+  BUDGET: 'Kinh phí',
+  EVENT: 'Sự kiện',
+}
 
 function relativeTime(isoDate: string): string {
   const timestamp = new Date(isoDate).getTime()
@@ -306,7 +313,9 @@ export function AdminDashboardPage() {
                     <span className="text-xs text-text-muted">{club.memberCount} thành viên</span>
                   </div>
                   <h3 className="mt-3 font-bold text-navy">{club.name}</h3>
-                  <p className="mt-2 text-xs text-text-muted">Danh mục: {club.category}</p>
+                  <p className="mt-2 text-xs text-text-muted">
+                    Danh mục: {CLUB_CATEGORY_LABELS[club.category as keyof typeof CLUB_CATEGORY_LABELS] ?? club.category}
+                  </p>
                 </div>
               ))}
             </div>
@@ -327,7 +336,7 @@ export function AdminDashboardPage() {
               )}
               {pendingApprovals.map((item) => (
                 <div key={item.id} className="rounded-lg bg-background p-4">
-                  <Badge variant="info">{item.type}</Badge>
+                  <Badge variant="info">{APPROVAL_TYPE_LABELS[item.type] ?? item.type}</Badge>
                   <h3 className="mt-2 text-sm font-bold text-navy">{item.title}</h3>
                   <p className="mt-1 text-xs text-text-muted">{item.requester}</p>
                   <div className="mt-3 flex justify-end gap-2">

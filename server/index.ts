@@ -1,5 +1,6 @@
 import './env.js'
 import { createApp } from './app.js'
+import { ensureApprovedClubs } from './club-provisioning.js'
 import { PostgresDatabase } from './data-store.js'
 import { assertValidServerEnv } from './env.js'
 
@@ -16,7 +17,9 @@ const database =
       )
     : (await import('./db.js')).createDatabase({
         path: process.env.DATABASE_PATH ?? 'mylan-connect.sqlite',
+        seed: process.env.SEED_DEMO !== 'false',
       })
+await ensureApprovedClubs(database)
 const server = createApp(database).listen(port, () => {
   process.stdout.write(`Mỹ Lan Connect API: http://localhost:${port}\n`)
 })

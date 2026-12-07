@@ -7,6 +7,7 @@ import {
   Building2,
   Calendar,
   CheckCircle2,
+  Eye,
   Gift,
   Heart,
   Mail,
@@ -25,6 +26,7 @@ import { Avatar } from '@/components/ui/Avatar'
 import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
 import { ErrorState } from '@/components/ui/ErrorState'
+import { ImageLightbox, type LightboxImage } from '@/components/ui/ImageLightbox'
 import { Skeleton } from '@/components/ui/Skeleton'
 import { useToast } from '@/components/ui/toast-context'
 import { CapacityIndicator } from '@/features/events/components/CapacityIndicator'
@@ -212,6 +214,7 @@ export function EventDetailPage() {
   }
 
   const [registrationOpen, setRegistrationOpen] = useState(false)
+  const [lightboxImage, setLightboxImage] = useState<LightboxImage | null>(null)
 
   const handleRegister = () => {
     setRegistrationOpen(true)
@@ -364,19 +367,56 @@ export function EventDetailPage() {
           </ol>
         </nav>
         <div className="flex shrink-0 items-center gap-2">
+          {event.imageUrl && (
+            <Button
+              size="sm"
+              variant="secondary"
+              onClick={() =>
+                setLightboxImage({
+                  src: event.imageUrl,
+                  title: event.title,
+                  subtitle: EVENT_CATEGORY_LABELS[event.category],
+                })
+              }
+              title="Xem ảnh poster sự kiện phóng to"
+            >
+              <Eye className="size-4" /> Xem poster
+            </Button>
+          )}
           {saveButton}
           {shareButton}
         </div>
       </div>
 
       {/* ===== Hero ===== */}
-      <div className="relative overflow-hidden rounded-xl shadow-card">
+      <div
+        onClick={() => {
+          if (event.imageUrl) {
+            setLightboxImage({
+              src: event.imageUrl,
+              title: event.title,
+              subtitle: EVENT_CATEGORY_LABELS[event.category],
+            })
+          }
+        }}
+        className={cn(
+          'relative overflow-hidden rounded-xl shadow-card',
+          event.imageUrl && 'group cursor-pointer',
+        )}
+        title={event.imageUrl ? 'Bấm để xem ảnh poster sự kiện phóng to' : undefined}
+      >
         <img
-          src={event.imageUrl}
+          src={event.imageUrl || '/assets/brand/event-default.webp'}
           alt={`Ảnh bìa sự kiện ${event.title}`}
           width={1600}
           height={900}
-          className="h-72 w-full object-cover md:h-[440px]"
+          onError={(e) => {
+            const t = e.currentTarget
+            if (!t.src.endsWith('/assets/brand/event-default.webp')) {
+              t.src = '/assets/brand/event-default.webp'
+            }
+          }}
+          className="h-72 w-full object-cover transition-transform duration-300 group-hover:scale-[1.01] md:h-[440px] bg-muted/20"
         />
         <div
           aria-hidden="true"
@@ -797,6 +837,9 @@ export function EventDetailPage() {
       {registrationOpen && (
         <EventRegistrationSheet event={event} open onOpenChange={setRegistrationOpen} />
       )}
+
+      {/* ===== Lightbox xem poster sự kiện phóng to ===== */}
+      <ImageLightbox image={lightboxImage} onClose={() => setLightboxImage(null)} />
     </div>
   )
 }

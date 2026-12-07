@@ -45,8 +45,8 @@
   --shadow-sticky-navigation: 0 1px 8px rgba(23, 50, 77, 0.05);
 
   /* ===== Typography ===== */
-  --font-heading: 'Be Vietnam Pro', ui-sans-serif, system-ui, sans-serif;
-  --font-body: 'Manrope', ui-sans-serif, system-ui, sans-serif;
+  --font-heading: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;
+  --font-body: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;
 }
 
 @layer components {

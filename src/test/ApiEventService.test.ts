@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
+import { ENGAGEMENT_POINT_VALUES } from '@/features/engagement/engagement-points'
 import { mapEvent, type ApiEvent } from '@/features/events/api-event-service'
 
 const now = new Date('2026-10-27T12:00:00Z')
@@ -58,5 +59,9 @@ describe('mapEvent', () => {
 
   it('dùng start_at làm hạn đăng ký', () => {
     expect(mapEvent(base, now).registrationDeadline).toBe(base.start_at)
+  })
+
+  it('dùng đúng điểm sự kiện từ công thức gắn kết chung', () => {
+    expect(mapEvent(base, now).engagementPoints).toBe(ENGAGEMENT_POINT_VALUES.event)
   })
 })

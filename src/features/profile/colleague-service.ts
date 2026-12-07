@@ -1,11 +1,13 @@
 import { apiRequest, isApiMode } from '@/lib/api-client'
 
 export interface Colleague {
-  /** Mã nhân viên — dùng làm toEmployeeId khi gửi lời cảm ơn. */
+  /** Mã nhân viên — dùng làm toEmployeeId khi gửi lời cảm ơn hoặc link hồ sơ. */
   id: string
+  employeeId?: string
   name: string
   department: string
   jobTitle: string
+  avatarUrl?: string
 }
 
 const MOCK_COLLEAGUES: Colleague[] = [
@@ -46,6 +48,7 @@ interface ApiColleague {
   full_name: string
   department: string
   job_title: string
+  avatar_url?: string | null
 }
 
 async function apiColleagues(query: string): Promise<Colleague[]> {
@@ -53,9 +56,11 @@ async function apiColleagues(query: string): Promise<Colleague[]> {
   const response = await apiRequest<{ data: ApiColleague[] }>(`/users/colleagues${suffix}`)
   return response.data.map((item) => ({
     id: item.employee_id,
+    employeeId: item.employee_id,
     name: item.full_name,
     department: item.department,
     jobTitle: item.job_title,
+    avatarUrl: item.avatar_url ?? undefined,
   }))
 }
 

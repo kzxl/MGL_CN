@@ -59,6 +59,56 @@ describe('Community — feed và tương tác nội bộ', () => {
     expect(screen.getAllByText('Nguyễn Minh Anh').length).toBeGreaterThan(0)
   })
 
+  it('tác giả sửa được bài viết của mình', async () => {
+    renderWithProviders(<AppRoutes />, { route: '/community', authed: true })
+    await screen.findByRole('heading', { level: 1, name: 'Cộng đồng & Kỷ niệm' })
+
+    await userEvent.click(screen.getByRole('button', { name: 'Đăng bài viết' }))
+    const original = 'Nội dung ban đầu cần được chỉnh sửa.'
+    await userEvent.type(screen.getByLabelText('Tạo bài viết mới'), original)
+    await userEvent.click(screen.getByRole('button', { name: 'Đăng bài' }))
+    await waitFor(() => expect(screen.queryByLabelText('Tạo bài viết mới')).not.toBeInTheDocument())
+
+    const article = screen
+      .getAllByRole('article')
+      .find((element) => within(element).queryByText(original))
+    expect(article).toBeDefined()
+    await userEvent.click(
+      within(article as HTMLElement).getByRole('button', { name: /Sửa bài viết của/ }),
+    )
+
+    const editor = await screen.findByLabelText('Chỉnh sửa bài viết')
+    const updated = 'Nội dung đã được tác giả cập nhật thành công.'
+    await userEvent.clear(editor)
+    await userEvent.type(editor, updated)
+    await userEvent.click(screen.getByRole('button', { name: 'Lưu thay đổi' }))
+
+    expect(await screen.findByText(updated)).toBeInTheDocument()
+    await waitFor(() => expect(screen.queryByText(original)).not.toBeInTheDocument())
+    expect(screen.queryByLabelText('Chỉnh sửa bài viết')).not.toBeInTheDocument()
+  })
+
+  it('tác giả xóa được bài viết của mình sau khi xác nhận', async () => {
+    renderWithProviders(<AppRoutes />, { route: '/community', authed: true })
+    await screen.findByRole('heading', { level: 1, name: 'Cộng đồng & Kỷ niệm' })
+
+    await userEvent.click(screen.getByRole('button', { name: 'Đăng bài viết' }))
+    const content = 'Bài viết kiểm thử cần xóa khỏi cộng đồng.'
+    await userEvent.type(screen.getByLabelText('Tạo bài viết mới'), content)
+    await userEvent.click(screen.getByRole('button', { name: 'Đăng bài' }))
+
+    await waitFor(() => expect(screen.queryByLabelText('Tạo bài viết mới')).not.toBeInTheDocument())
+    const article = screen
+      .getAllByRole('article')
+      .find((element) => within(element).queryByText(content))
+    expect(article).toBeDefined()
+    const scoped = within(article as HTMLElement)
+    await userEvent.click(scoped.getByRole('button', { name: /Xóa bài viết của/ }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Xóa bài viết' }))
+
+    await waitFor(() => expect(screen.queryByText(content)).not.toBeInTheDocument())
+  })
+
   it('thích và bình luận cập nhật số liệu bài viết', async () => {
     renderWithProviders(<AppRoutes />, { route: '/community', authed: true })
     const heading = await screen.findByRole('heading', {

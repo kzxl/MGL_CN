@@ -4,9 +4,10 @@ import { NavLink, useNavigate } from 'react-router-dom'
 
 import { AppLogo } from '@/components/layout/AppLogo'
 import { useAuth } from '@/features/auth/AuthContext'
+import { useEmployeeSidebarItems } from '@/features/navigation/navigation-config'
 import { isApiMode } from '@/lib/api-client'
 import { cn } from '@/lib/cn'
-import { EMPLOYEE_SIDEBAR_NAV, type NavItem } from '@/lib/navigation'
+import type { NavItem } from '@/lib/navigation'
 
 export interface EmployeeSidebarProps {
   /** Drawer mobile đang mở. */
@@ -16,16 +17,35 @@ export interface EmployeeSidebarProps {
   onCloseMobile?: () => void
   /** Ẩn sidebar desktop từ nút icon ở đầu sidebar. */
   onToggleDesktop?: () => void
+  /** Mở panel thông báo thay vì điều hướng sang trang riêng. */
+  onOpenNotifications?: () => void
+  unreadCount?: number
   className?: string
 }
 
-function SidebarItem({ item, onNavigate }: { item: NavItem; onNavigate?: () => void }) {
+function SidebarItem({
+  item,
+  onNavigate,
+  onOpenNotifications,
+  unreadCount = 0,
+}: {
+  item: NavItem
+  onNavigate?: () => void
+  onOpenNotifications?: () => void
+  unreadCount?: number
+}) {
   const Icon = item.icon
   return (
     <NavLink
       to={item.to}
       end={item.end}
-      onClick={onNavigate}
+      onClick={(event) => {
+        if (item.key === 'notifications' && onOpenNotifications) {
+          event.preventDefault()
+          onOpenNotifications()
+        }
+        onNavigate?.()
+      }}
       className={({ isActive }) =>
         cn(
           'flex min-h-11 items-center gap-3 rounded-sm px-3 text-sm font-semibold transition-colors',
@@ -40,7 +60,7 @@ function SidebarItem({ item, onNavigate }: { item: NavItem; onNavigate?: () => v
         <>
           <Icon aria-hidden="true" className="size-5 shrink-0" />
           <span>{item.label}</span>
-          {isActive && (
+          {(item.key === 'notifications' ? unreadCount > 0 : isActive) && (
             <span aria-hidden="true" className="ml-auto size-1.5 rounded-full bg-primary" />
           )}
         </>
@@ -59,13 +79,14 @@ export function EmployeeSidebar({
   desktopOpen = true,
   onCloseMobile,
   onToggleDesktop,
+  onOpenNotifications,
+  unreadCount = 0,
   className,
 }: EmployeeSidebarProps) {
-  const { user, logout } = useAuth()
+  const { logout } = useAuth()
   const navigate = useNavigate()
-  const items = EMPLOYEE_SIDEBAR_NAV.filter(
-    (item) => !item.roles || item.roles.some((role) => user?.roles.includes(role)),
-  )
+  const items = useEmployeeSidebarItems()
+  const chatVisible = items.some((item) => item.key === 'chat')
 
   const handleLogout = () => {
     logout()
@@ -117,8 +138,13 @@ export function EmployeeSidebar({
         <nav aria-label="Các mục chính" className="flex flex-1 flex-col gap-1 overflow-y-auto p-3">
           {items.map((item) => (
             <Fragment key={item.to}>
-              <SidebarItem item={item} onNavigate={onCloseMobile} />
-              {item.dividerAfter && (
+              <SidebarItem
+                item={item}
+                onNavigate={onCloseMobile}
+                onOpenNotifications={onOpenNotifications}
+                unreadCount={unreadCount}
+              />
+              {(item.dividerAfter || (item.key === 'community' && !chatVisible)) && (
                 <div role="separator" className="my-2 border-t border-border/70" />
               )}
             </Fragment>

@@ -1,5 +1,15 @@
 import { useMemo, useState } from 'react'
-import { CalendarDays, CheckCircle2, MapPin, Medal, Plus, Trophy, Users } from 'lucide-react'
+import {
+  CalendarDays,
+  CheckCircle2,
+  MapPin,
+  Medal,
+  Pencil,
+  Plus,
+  Trophy,
+  Users,
+  ZoomIn,
+} from 'lucide-react'
 import { Link, useParams } from 'react-router-dom'
 
 import { Badge } from '@/components/ui/Badge'
@@ -8,6 +18,7 @@ import { Card } from '@/components/ui/Card'
 import { CenteredSpinner } from '@/components/ui/CenteredSpinner'
 import { Dialog, DialogContent } from '@/components/ui/Dialog'
 import { ErrorState } from '@/components/ui/ErrorState'
+import { ImageLightbox, type LightboxImage } from '@/components/ui/ImageLightbox'
 import { Input } from '@/components/ui/Input'
 import { Textarea } from '@/components/ui/Textarea'
 import { useToast } from '@/components/ui/toast-context'
@@ -519,6 +530,7 @@ export function TournamentDetailPage() {
   const { user } = useAuth()
   const query = useTournament(tournamentId)
   const [selectedSportId, setSelectedSportId] = useState('')
+  const [lightboxImage, setLightboxImage] = useState<LightboxImage | null>(null)
 
   const tournament = query.data
   const sports = useMemo(() => tournament?.sports ?? [], [tournament?.sports])
@@ -542,6 +554,30 @@ export function TournamentDetailPage() {
       </Link>
 
       <Card className="border-primary/20 bg-gradient-to-br from-primary/5 via-surface to-surface">
+        {tournament.imageUrl && (
+          <div
+            onClick={() =>
+              setLightboxImage({
+                src: tournament.imageUrl!,
+                title: tournament.name,
+                subtitle: TOURNAMENT_KIND_LABELS[tournament.kind],
+              })
+            }
+            className="group relative mb-4 cursor-pointer overflow-hidden rounded-lg bg-background"
+            title="Bấm để xem ảnh banner giải đấu phóng to"
+          >
+            <img
+              src={tournament.imageUrl}
+              alt={`Ảnh bìa ${tournament.name}`}
+              className="h-52 w-full object-cover transition-transform duration-300 group-hover:scale-[1.01]"
+            />
+            <div className="absolute inset-0 flex items-center justify-center bg-navy/20 opacity-0 transition-opacity group-hover:opacity-100">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-navy/75 px-3 py-1.5 text-xs font-semibold text-white backdrop-blur-sm shadow-md">
+                <ZoomIn className="size-3.5" /> Bấm để xem ảnh phóng to
+              </span>
+            </div>
+          </div>
+        )}
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
             <div className="flex flex-wrap items-center gap-2">
@@ -559,7 +595,18 @@ export function TournamentDetailPage() {
               {tournament.description}
             </p>
           </div>
-          {canManage && <Badge variant="primary">Bạn là BTC</Badge>}
+          {canManage && (
+            <div className="flex items-center gap-2">
+              <Badge variant="primary">Bạn là BTC</Badge>
+              <Link
+                to={`/tournaments/${tournament.id}/edit`}
+                className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-border bg-surface px-3 text-sm font-bold text-navy hover:border-primary/40"
+              >
+                <Pencil aria-hidden="true" className="size-4" />
+                Sửa giải
+              </Link>
+            </div>
+          )}
         </div>
         <div className="mt-4 grid gap-2 text-sm text-text-muted sm:grid-cols-3">
           <span className="inline-flex items-center gap-2">
@@ -610,6 +657,8 @@ export function TournamentDetailPage() {
           )}
         </>
       )}
+
+      <ImageLightbox image={lightboxImage} onClose={() => setLightboxImage(null)} />
     </div>
   )
 }

@@ -36,6 +36,7 @@ export function NotificationsPage() {
   const allNotifications = useNotifications()
   const actions = useNotificationActions()
   const unreadCount = allNotifications.data?.filter((item) => !item.read).length ?? 0
+  const latestNotification = allNotifications.data?.[0]
 
   return (
     <div className="mx-auto flex max-w-4xl flex-col gap-5">
@@ -43,7 +44,10 @@ export function NotificationsPage() {
         <div>
           <h1 className="font-heading text-3xl font-bold text-navy">Thông báo</h1>
           <p className="mt-1 text-sm text-text-muted">
-            {unreadCount} thông báo chưa đọc · Cập nhật lúc 14:15 hôm nay
+            {unreadCount} thông báo chưa đọc
+            {latestNotification
+              ? ` · Cập nhật gần nhất ${formatDate(latestNotification.createdAt)}`
+              : ''}
           </p>
         </div>
         <div className="flex gap-2">

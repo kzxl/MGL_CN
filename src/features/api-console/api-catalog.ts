@@ -11,6 +11,7 @@ export type ApiGroup =
   | 'Hội MHC'
   | 'Quản trị'
   | 'Quản trị MHC'
+  | 'Kiểm thử nội bộ (Dev Only)'
 
 export interface ApiPathParam {
   name: string
@@ -50,6 +51,7 @@ export const API_GROUPS: ApiGroup[] = [
   'Hội MHC',
   'Quản trị',
   'Quản trị MHC',
+  'Kiểm thử nội bộ (Dev Only)',
 ]
 
 export const API_ENDPOINTS: ApiEndpoint[] = [
@@ -73,14 +75,15 @@ export const API_ENDPOINTS: ApiEndpoint[] = [
   },
   {
     id: 'auth-mock-login',
-    group: 'Auth',
+    group: 'Kiểm thử nội bộ (Dev Only)',
     method: 'POST',
     path: '/auth/mock-login',
-    title: 'Đăng nhập mock',
-    description: 'Đăng nhập dev bằng mã nhân viên. Bị chặn trong production.',
+    title: 'Đăng nhập thử nghiệm (Mock / Dev Only)',
+    description:
+      '[CHỈ DÙNG TRONG DEV/KIỂM THỬ NỘI BỘ] Đăng nhập trực tiếp bằng mã nhân viên mà không cần mật khẩu. Bị vô hiệu hóa hoàn toàn trên môi trường Production.',
     auth: false,
     body: `{
-  "employeeId": "ML-2022-084"
+  "employeeId": "MLG00890"
 }`,
   },
   {
@@ -279,6 +282,7 @@ export const API_ENDPOINTS: ApiEndpoint[] = [
   "purpose": "Rèn luyện tư duy chiến thuật và kết nối đồng nghiệp.",
   "activities": "Sinh hoạt tối Thứ Tư hằng tuần và giải nội bộ.",
   "expectedMembers": 20,
+  "category": "LEARNING",
   "proposerName": "Nguyễn Minh Anh"
 }`,
   },

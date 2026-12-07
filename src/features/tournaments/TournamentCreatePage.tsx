@@ -4,6 +4,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
+import { ImageUploadField } from '@/components/ui/ImageUploadField'
 import { Input } from '@/components/ui/Input'
 import { Select } from '@/components/ui/Select'
 import { Textarea } from '@/components/ui/Textarea'
@@ -87,6 +88,7 @@ export function TournamentCreatePage() {
   const [registrationDeadline, setRegistrationDeadline] = useState('')
   const [startsAt, setStartsAt] = useState('')
   const [endsAt, setEndsAt] = useState('')
+  const [imageUrl, setImageUrl] = useState<string | null>(null)
   const [sports, setSports] = useState<SportDraft[]>(() => [newSport(initialKind)])
 
   const scopeOptions = [
@@ -173,6 +175,7 @@ export function TournamentCreatePage() {
         registrationDeadline: deadlineIso,
         startsAt: startIso,
         endsAt: endIso,
+        imageUrl,
         sports: sportInputs,
       })
       toast('Đã tạo giải đấu.', { variant: 'success' })
@@ -278,6 +281,12 @@ export function TournamentCreatePage() {
             onChange={(event) => setEndsAt(event.target.value)}
           />
         </div>
+        <ImageUploadField
+          label="Ảnh bìa giải đấu"
+          value={imageUrl}
+          onChange={setImageUrl}
+          disabled={createMutation.isPending}
+        />
       </Card>
 
       <Card className="space-y-4">

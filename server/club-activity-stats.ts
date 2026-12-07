@@ -151,7 +151,6 @@ export function registerClubActivityStatsRoutes(app: Express, database: AppDatab
           right.sessionCount - left.sessionCount ||
           right.present - left.present,
       )
-      .slice(0, 5)
 
     const categoryMap = new Map<
       string,

@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 import { CalendarDays, FileText, MapPin, Search, UserRound, Users } from 'lucide-react'
 import { Link, useSearchParams } from 'react-router-dom'
 
+import { Avatar } from '@/components/ui/Avatar'
 import { useGlobalSearch } from '@/features/search/search-query'
 import { EMPTY_SEARCH_RESULTS } from '@/features/search/search-service'
 import { cn } from '@/lib/cn'
@@ -231,17 +232,25 @@ export function SearchPage() {
             >
               <div className="grid gap-4 sm:grid-cols-3">
                 {results.people.map((person) => (
-                  <article
+                  <Link
                     key={person.id}
-                    className="rounded-xl border border-border bg-surface p-4 text-center shadow-card"
+                    to={`/profile/${person.employeeId || person.id}`}
+                    className="block rounded-xl border border-border bg-surface p-4 text-center shadow-card transition-all hover:border-primary/50 hover:shadow-md group"
                   >
-                    <div className="mx-auto flex size-12 items-center justify-center rounded-full bg-navy/10 font-bold text-navy">
-                      {person.name.split(' ').at(-1)?.[0]}
+                    <div className="mx-auto flex justify-center">
+                      <Avatar name={person.name} src={person.avatarUrl} size="lg" />
                     </div>
-                    <h3 className="mt-3 font-bold text-navy">{person.name}</h3>
+                    <div className="mt-3 flex items-center justify-center gap-1.5">
+                      <h3 className="font-bold text-navy group-hover:text-primary transition-colors">
+                        {person.name}
+                      </h3>
+                      <span className="rounded bg-primary/10 px-1.5 py-0.5 text-[10px] font-bold text-primary-strong">
+                        {person.employeeId}
+                      </span>
+                    </div>
                     <p className="mt-1 text-xs text-primary-strong">{person.role}</p>
                     <p className="mt-1 text-xs text-text-muted">{person.department}</p>
-                  </article>
+                  </Link>
                 ))}
               </div>
             </ResultSection>

@@ -289,7 +289,7 @@ async function ensureAccessToken(database: AppDatabase, userId: string): Promise
   )
 }
 
-async function mlgApiRequest(
+export async function mlgApiRequest(
   database: AppDatabase,
   userId: string,
   path: string,

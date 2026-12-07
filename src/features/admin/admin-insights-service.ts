@@ -65,11 +65,17 @@ const MOCK_DEPARTMENTS = [
 ]
 
 const CATEGORY_LABELS: Record<string, string> = {
-  SPORTS: 'Sự kiện thể thao',
+  SPORTS: 'Thể thao',
+  SPORT: 'Thể thao',
   LEARNING: 'Học tập & đổi mới',
   CULTURE: 'Văn hóa & đời sống',
   CHARITY: 'Thiện nguyện',
+  VOLUNTEER: 'Thiện nguyện',
   ENTERTAINMENT: 'Giải trí & gắn kết',
+  LIFESTYLE: 'Giải trí & gắn kết',
+  TECH: 'Công nghệ & đổi mới',
+  ART: 'Nhiếp ảnh & truyền thông',
+  MEDIA: 'Truyền thông',
 }
 
 export function categoryLabel(category: string): string {
@@ -224,9 +230,13 @@ export async function getAdminMetrics(): Promise<AdminMetrics> {
   return response.data
 }
 
-export async function getAdminReport(): Promise<AdminReport> {
+export async function getAdminReport(range?: { from?: string; to?: string }): Promise<AdminReport> {
   if (!isApiMode()) return createMockAdminReport()
-  const response = await apiRequest<{ data: AdminReport }>('/admin/reports')
+  const params = new URLSearchParams()
+  if (range?.from) params.set('from', range.from)
+  if (range?.to) params.set('to', range.to)
+  const qs = params.toString() ? `?${params.toString()}` : ''
+  const response = await apiRequest<{ data: AdminReport }>(`/admin/reports${qs}`)
   return response.data
 }
 
@@ -244,9 +254,13 @@ function triggerDownload(blob: Blob, filename: string): void {
   URL.revokeObjectURL(url)
 }
 
-export async function downloadAdminReportCsv(): Promise<void> {
+export async function downloadAdminReportCsv(range?: { from?: string; to?: string }): Promise<void> {
   if (isApiMode()) {
-    const blob = await apiDownload('/admin/reports/export')
+    const params = new URLSearchParams()
+    if (range?.from) params.set('from', range.from)
+    if (range?.to) params.set('to', range.to)
+    const qs = params.toString() ? `?${params.toString()}` : ''
+    const blob = await apiDownload(`/admin/reports/export${qs}`)
     triggerDownload(blob, 'my-lan-connect-report.csv')
     return
   }

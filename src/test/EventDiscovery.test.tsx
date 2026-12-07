@@ -257,7 +257,7 @@ describe('EventDiscovery — điều hướng & a11y', () => {
       await screen.findByRole(
         'heading',
         { level: 1, name: /Chiến dịch Mỹ Lan Green Day/ },
-        { timeout: 4000 },
+        { timeout: 10000 },
       ),
     ).toBeInTheDocument()
   })

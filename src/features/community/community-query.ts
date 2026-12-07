@@ -4,6 +4,7 @@ import { communityService } from '@/features/community/community-service'
 import type {
   CommunityPostKind,
   CreateCommunityPostInput,
+  UpdateCommunityPostInput,
 } from '@/features/community/community-types'
 
 export const communityKeys = {
@@ -26,6 +27,14 @@ export function useCommunityActions() {
       mutationFn: (input: CreateCommunityPostInput) => communityService.createPost(input),
       onSuccess: refresh,
     }),
+    updatePost: useMutation({
+      mutationFn: (input: UpdateCommunityPostInput & { postId: string }) =>
+        communityService.updatePost(input.postId, {
+          content: input.content,
+          ...(input.mediaUrl !== undefined ? { mediaUrl: input.mediaUrl } : {}),
+        }),
+      onSuccess: refresh,
+    }),
     toggleLike: useMutation({
       mutationFn: (postId: string) => communityService.toggleLike(postId),
       onSuccess: refresh,
@@ -33,6 +42,10 @@ export function useCommunityActions() {
     addComment: useMutation({
       mutationFn: (input: { postId: string; authorName: string; content: string }) =>
         communityService.addComment(input.postId, input.authorName, input.content),
+      onSuccess: refresh,
+    }),
+    deletePost: useMutation({
+      mutationFn: (postId: string) => communityService.deletePost(postId),
       onSuccess: refresh,
     }),
   }

@@ -57,7 +57,80 @@ export function MhcSessionsTab() {
         </Button>
       </div>
 
-      <Card className="p-4">
+      <Card className="p-4 space-y-3">
+        <div className="flex flex-wrap items-center gap-1.5 text-xs">
+          <span className="font-semibold text-text-muted mr-1">Khoảng ngày nhanh:</span>
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            className="h-7 px-2 text-xs"
+            onClick={() => {
+              const now = new Date()
+              const dStr = now.toISOString().slice(0, 10)
+              setFrom(dStr)
+              setTo(dStr)
+            }}
+          >
+            Hôm nay
+          </Button>
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            className="h-7 px-2 text-xs"
+            onClick={() => {
+              const now = new Date()
+              const prev = new Date(now.getTime() - 7 * 86400000)
+              setFrom(prev.toISOString().slice(0, 10))
+              setTo(now.toISOString().slice(0, 10))
+            }}
+          >
+            7 ngày qua
+          </Button>
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            className="h-7 px-2 text-xs"
+            onClick={() => {
+              const range = currentMonthRange()
+              setFrom(dateInput(range.from))
+              setTo(dateInput(range.to))
+            }}
+          >
+            Tháng này
+          </Button>
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            className="h-7 px-2 text-xs"
+            onClick={() => {
+              const now = new Date()
+              const q = Math.floor(now.getMonth() / 3)
+              const qStart = new Date(now.getFullYear(), q * 3, 1)
+              const qEnd = new Date(now.getFullYear(), (q + 1) * 3, 0)
+              setFrom(qStart.toISOString().slice(0, 10))
+              setTo(qEnd.toISOString().slice(0, 10))
+            }}
+          >
+            Quý này
+          </Button>
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            className="h-7 px-2 text-xs text-text-muted"
+            onClick={() => {
+              setFrom('')
+              setTo('')
+            }}
+          >
+            Xóa lọc
+          </Button>
+        </div>
+
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <label className="block text-sm font-semibold text-text">
             Từ ngày

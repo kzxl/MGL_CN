@@ -26,6 +26,7 @@ type TournamentRow = {
   starts_at: string
   ends_at: string
   status: TournamentStatus
+  image_url?: string | null
   created_by: string
   created_at: string
   club_name?: string | null
@@ -152,6 +153,7 @@ function mapTournament(row: TournamentRow) {
     startsAt: row.starts_at,
     endsAt: row.ends_at,
     status: row.status,
+    imageUrl: row.image_url ?? null,
     createdAt: row.created_at,
   }
 }
@@ -689,6 +691,11 @@ const sportInput = z.object({
   maxParticipants: z.number().int().min(2).max(512).optional(),
 })
 
+const imageUrlInput = z
+  .string()
+  .max(500)
+  .regex(/^\/uploads\/[A-Za-z0-9._-]+$/, 'Đường dẫn ảnh không hợp lệ.')
+
 const tournamentInput = z.object({
   name: z.string().trim().min(3).max(160),
   description: z.string().trim().min(10).max(5000),
@@ -699,7 +706,18 @@ const tournamentInput = z.object({
   registrationDeadline: z.string().datetime({ offset: true }),
   startsAt: z.string().datetime({ offset: true }),
   endsAt: z.string().datetime({ offset: true }),
+  imageUrl: imageUrlInput.nullable().optional(),
   sports: z.array(sportInput).min(1).max(10),
+})
+const tournamentUpdateInput = z.object({
+  name: z.string().trim().min(3).max(160).optional(),
+  description: z.string().trim().min(10).max(5000).optional(),
+  location: z.string().trim().min(2).max(200).optional(),
+  registrationDeadline: z.string().datetime({ offset: true }).optional(),
+  startsAt: z.string().datetime({ offset: true }).optional(),
+  endsAt: z.string().datetime({ offset: true }).optional(),
+  status: z.enum(['REGISTRATION', 'ONGOING', 'COMPLETED', 'CANCELLED']).optional(),
+  imageUrl: imageUrlInput.nullable().optional(),
 })
 
 const registerInput = z.object({
@@ -867,8 +885,8 @@ export function registerTournamentRoutes(app: Express, database: AppDatabase) {
       const now = nowIso()
       await database.run(
         `INSERT INTO tournaments
-         (id,name,description,scope,kind,club_id,location,registration_deadline,starts_at,ends_at,status,created_by,created_at)
-         VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+         (id,name,description,scope,kind,club_id,location,registration_deadline,starts_at,ends_at,status,image_url,created_by,created_at)
+         VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
         [
           id,
           input.name,
@@ -881,6 +899,7 @@ export function registerTournamentRoutes(app: Express, database: AppDatabase) {
           input.startsAt,
           input.endsAt,
           'REGISTRATION',
+          input.imageUrl ?? null,
           auth.id,
           now,
         ],
@@ -1181,6 +1200,92 @@ export function registerTournamentRoutes(app: Express, database: AppDatabase) {
       response.json({
         data: { id: match.id, scoreA: parsed.data.scoreA, scoreB: parsed.data.scoreB },
       })
+    }),
+  )
+
+  app.patch(
+    '/api/tournaments/:id',
+    requireAuth,
+    route(async (request, response) => {
+      const auth = getAuth(request)
+      const tournament = await loadTournament(database, String(request.params.id))
+      if (!tournament)
+        throw new TournamentError(404, 'Không tìm thấy giải đấu.', 'TOURNAMENT_NOT_FOUND')
+      const access = await permissions(database, auth, tournament)
+      if (!access.canManage)
+        throw new TournamentError(403, 'Chỉ BTC được sửa giải đấu.', 'FORBIDDEN')
+      const parsed = tournamentUpdateInput.safeParse(request.body)
+      if (!parsed.success)
+        throw new TournamentError(400, 'Thông tin giải đấu không hợp lệ.', 'VALIDATION_ERROR')
+      const input = parsed.data
+      const nextStart = input.startsAt ?? tournament.starts_at
+      const nextEnd = input.endsAt ?? tournament.ends_at
+      const nextDeadline = input.registrationDeadline ?? tournament.registration_deadline
+      if (new Date(nextEnd) <= new Date(nextStart))
+        throw new TournamentError(
+          400,
+          'Thời gian kết thúc phải sau thời gian bắt đầu.',
+          'INVALID_DATE_RANGE',
+        )
+      if (new Date(nextDeadline) > new Date(nextStart))
+        throw new TournamentError(
+          400,
+          'Hạn đăng ký phải trước hoặc bằng ngày bắt đầu.',
+          'INVALID_DATE_RANGE',
+        )
+      const columns: Array<[string, unknown]> = []
+      if (input.name !== undefined) columns.push(['name', input.name])
+      if (input.description !== undefined) columns.push(['description', input.description])
+      if (input.location !== undefined) columns.push(['location', input.location])
+      if (input.registrationDeadline !== undefined)
+        columns.push(['registration_deadline', input.registrationDeadline])
+      if (input.startsAt !== undefined) columns.push(['starts_at', input.startsAt])
+      if (input.endsAt !== undefined) columns.push(['ends_at', input.endsAt])
+      if (input.status !== undefined) columns.push(['status', input.status])
+      if (input.imageUrl !== undefined) columns.push(['image_url', input.imageUrl])
+      if (columns.length > 0)
+        await database.run(
+          `UPDATE tournaments SET ${columns.map(([column]) => `${column}=?`).join(',')} WHERE id=?`,
+          [...columns.map(([, value]) => value), tournament.id],
+        )
+      response.json({ data: mapTournament((await loadTournament(database, tournament.id))!) })
+    }),
+  )
+
+  app.delete(
+    '/api/tournaments/:id',
+    requireAuth,
+    route(async (request, response) => {
+      const auth = getAuth(request)
+      const tournament = await loadTournament(database, String(request.params.id))
+      if (!tournament)
+        throw new TournamentError(404, 'Không tìm thấy giải đấu.', 'TOURNAMENT_NOT_FOUND')
+      const access = await permissions(database, auth, tournament)
+      if (!access.canManage)
+        throw new TournamentError(403, 'Chỉ BTC được xóa giải đấu.', 'FORBIDDEN')
+      await database.transaction(async (transaction) => {
+        await transaction.run(
+          `DELETE FROM tournament_team_members WHERE participant_id IN
+             (SELECT id FROM tournament_participants WHERE sport_id IN
+               (SELECT id FROM tournament_sports WHERE tournament_id=?))`,
+          [tournament.id],
+        )
+        await transaction.run(
+          `DELETE FROM tournament_matches WHERE sport_id IN
+             (SELECT id FROM tournament_sports WHERE tournament_id=?)`,
+          [tournament.id],
+        )
+        await transaction.run(
+          `DELETE FROM tournament_participants WHERE sport_id IN
+             (SELECT id FROM tournament_sports WHERE tournament_id=?)`,
+          [tournament.id],
+        )
+        await transaction.run('DELETE FROM tournament_sports WHERE tournament_id=?', [
+          tournament.id,
+        ])
+        await transaction.run('DELETE FROM tournaments WHERE id=?', [tournament.id])
+      })
+      response.status(204).send()
     }),
   )
 }

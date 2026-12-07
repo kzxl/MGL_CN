@@ -1,5 +1,5 @@
 import { CLUBS } from '@/features/clubs/mock-clubs-data'
-import type { ClubCategory, ClubItem } from '@/features/clubs/club-types'
+import type { ClubCategory, ClubDetailsData, ClubItem, ClubMemberRole } from '@/features/clubs/club-types'
 import { apiRequest, isApiMode } from '@/lib/api-client'
 
 const STORAGE_KEY = 'mylan-connect:club-memberships:v1'
@@ -10,6 +10,7 @@ export interface ClubProposalInput {
   purpose: string
   activities: string
   expectedMembers: number
+  category: ClubCategory
   proposerName: string
 }
 
@@ -66,7 +67,26 @@ const mockClubService = {
     const club = CLUBS.find((item) => item.id === id)
     return club ? withMembership(club) : null
   },
-  async toggleMembership(id: string): Promise<ClubItem> {
+  async getClubDetails(id: string): Promise<ClubDetailsData | null> {
+    await delay()
+    const club = CLUBS.find((item) => item.id === id)
+    if (!club) return null
+    const hydrated = withMembership(club)
+    return {
+      canViewInternal: hydrated.isJoined,
+      canManage: false,
+      canAppointDeputy: false,
+      committee: {
+        leader: { userId: null, employeeId: null, name: hydrated.leaderName, department: null },
+        deputies: [],
+      },
+      sessions: [],
+      members: [],
+      pendingRequests: [],
+    }
+  },
+  async toggleMembership(id: string, _note?: string): Promise<ClubItem> {
+    void _note
     await delay()
     const club = CLUBS.find((item) => item.id === id)
     if (!club) throw new Error('Không tìm thấy câu lạc bộ.')
@@ -100,7 +120,13 @@ interface ApiClub {
   leader_user_id?: string | null
   member_count: number
   is_joined: number
+  my_club_role?: ClubMemberRole | null
+  join_request_status?: 'PENDING' | null
+  join_request_id?: string | null
+  pending_request_count?: number
   mhc_eligible: number
+  image_url?: string | null
+  logo_url?: string | null
 }
 function mapApiClub(item: ApiClub): ClubItem {
   return {
@@ -115,8 +141,13 @@ function mapApiClub(item: ApiClub): ClubItem {
     leaderName: item.leader_name,
     leaderUserId: item.leader_user_id ?? null,
     isJoined: Boolean(item.is_joined),
+    myClubRole: item.my_club_role ?? null,
+    joinRequestStatus: item.join_request_status ?? null,
+    joinRequestId: item.join_request_id ?? null,
+    pendingRequestCount: Number(item.pending_request_count ?? 0),
     tags: [],
-    imageUrl: '/assets/brand/club-default.webp',
+    imageUrl: item.image_url || '/assets/brand/club-default.webp',
+    logoUrl: item.logo_url ?? null,
     mhcEligible: Boolean(item.mhc_eligible),
   }
 }
@@ -130,7 +161,7 @@ const apiClubService = {
         (club) =>
           (!q || `${club.name} ${club.description}`.toLocaleLowerCase('vi').includes(q)) &&
           (!filters.category || club.category === filters.category) &&
-          (!filters.joinedOnly || club.isJoined),
+          (!filters.joinedOnly || club.isJoined || club.joinRequestStatus === 'PENDING'),
       )
   },
   async getClub(id: string) {
@@ -140,9 +171,14 @@ const apiClubService = {
       ) ?? null
     )
   },
-  async toggleMembership(id: string) {
+  async getClubDetails(id: string): Promise<ClubDetailsData | null> {
+    const response = await apiRequest<{ data: ClubDetailsData }>(`/clubs/${id}/details`)
+    return response.data
+  },
+  async toggleMembership(id: string, note?: string) {
     const response = await apiRequest<{ data: ApiClub }>(`/clubs/${id}/membership`, {
       method: 'POST',
+      body: JSON.stringify(note ? { note } : {}),
     })
     return mapApiClub(response.data)
   },

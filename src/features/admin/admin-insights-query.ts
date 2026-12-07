@@ -22,10 +22,10 @@ export function useAdminMetrics() {
   })
 }
 
-export function useAdminReport() {
+export function useAdminReport(range?: { from?: string; to?: string }) {
   return useQuery({
-    queryKey: adminInsightKeys.report,
-    queryFn: getAdminReport,
+    queryKey: ['admin', 'report', range?.from ?? '', range?.to ?? ''] as const,
+    queryFn: () => getAdminReport(range),
     initialData: isApiMode() ? undefined : createMockAdminReport(),
     staleTime: 30_000,
   })

@@ -2,6 +2,7 @@
 import request from 'supertest'
 import { describe, expect, it, vi } from 'vitest'
 import { createApp } from './app.js'
+import { ensureApprovedClubs } from './club-provisioning.js'
 import { createDatabase } from './db.js'
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -27,7 +28,7 @@ describe('Mỹ Lan Connect API', () => {
     const { app } = setup()
     const response = await request(app).get('/api/health/ready')
     expect(response.status).toBe(200)
-    expect(response.body).toMatchObject({ status: 'ready', database: 'ok', schemaVersion: 13 })
+    expect(response.body).toMatchObject({ status: 'ready', database: 'ok', schemaVersion: 19 })
   })
   it('yêu cầu token cho dữ liệu nội bộ', async () => {
     const { app } = setup()
@@ -113,6 +114,127 @@ describe('Mỹ Lan Connect API', () => {
       .send({ status: 'APPROVED' })
     expect(approved.status).toBe(200)
     expect((approved.body as { data: { status: string } }).data.status).toBe('APPROVED')
+  })
+  it('HR sửa và xóa sự kiện, bao gồm ảnh bìa', async () => {
+    const { app } = setup()
+    const token = await login(app, 'ML-HR-001')
+    const auth = { Authorization: `Bearer ${token}` }
+    const created = await request(app).post('/api/events').set(auth).send({
+      title: 'Sự kiện kiểm thử CRUD ảnh bìa',
+      category: 'CULTURE',
+      startAt: '2027-01-10T08:00:00+07:00',
+      endAt: '2027-01-10T10:00:00+07:00',
+      location: 'Hội trường Sen Trắng',
+      capacity: 50,
+      description: 'Sự kiện kiểm thử chỉnh sửa, xóa và ảnh bìa.',
+      status: 'PUBLISHED',
+      imageUrl: '/uploads/event-cover-test.webp',
+    })
+    expect(created.status).toBe(201)
+    const eventId = (created.body as { data: { id: string; image_url: string } }).data.id
+    expect((created.body as { data: { image_url: string } }).data.image_url).toBe(
+      '/uploads/event-cover-test.webp',
+    )
+
+    const updated = await request(app)
+      .patch(`/api/events/${eventId}`)
+      .set(auth)
+      .send({ title: 'Sự kiện kiểm thử đã sửa', imageUrl: null })
+    expect(updated.status).toBe(200)
+    expect(
+      (updated.body as { data: { title: string; image_url: string | null } }).data,
+    ).toMatchObject({
+      title: 'Sự kiện kiểm thử đã sửa',
+      image_url: null,
+    })
+
+    expect((await request(app).delete(`/api/events/${eventId}`).set(auth)).status).toBe(204)
+    expect((await request(app).get(`/api/admin/events/${eventId}`).set(auth)).status).toBe(404)
+  })
+
+  it('duyệt đề xuất CLB tạo CLB thật và gán người đề xuất làm trưởng CLB', async () => {
+    const { app, database } = setup()
+    const employeeToken = await login(app, 'ML-2022-084')
+    const hrToken = await login(app, 'ML-HR-001')
+    const proposal = await request(app)
+      .post('/api/clubs/proposals')
+      .set('Authorization', `Bearer ${employeeToken}`)
+      .send({
+        name: 'CLB Bơi Lội Mỹ Lan',
+        purpose: 'Rèn luyện sức khỏe và kết nối đồng nghiệp sau giờ làm.',
+        activities: 'Bơi lội cuối tuần tại hồ bơi Trà Vinh và giải nội bộ.',
+        expectedMembers: 8,
+        category: 'SPORT',
+      })
+    expect(proposal.status).toBe(201)
+    const approvalId = (proposal.body as { data: { id: string } }).data.id
+
+    const approved = await request(app)
+      .patch(`/api/admin/approvals/${approvalId}`)
+      .set('Authorization', `Bearer ${hrToken}`)
+      .send({ status: 'APPROVED' })
+    expect(approved.status).toBe(200)
+    const approvedData = (approved.body as { data: { created_club_id: string } }).data
+    expect(approvedData.created_club_id).toBeTruthy()
+
+    const clubs = await request(app)
+      .get('/api/clubs')
+      .set('Authorization', `Bearer ${employeeToken}`)
+    const club = (clubs.body as { data: Array<Record<string, unknown>> }).data.find(
+      (item) => item.id === approvedData.created_club_id,
+    )
+    expect(club).toMatchObject({
+      name: 'CLB Bơi Lội Mỹ Lan',
+      category: 'SPORT',
+      member_count: 8,
+      status: 'ACTIVE',
+      leader_user_id: 'user-employee',
+    })
+    const leader = await database.get<{ roles: string }>(
+      "SELECT roles FROM users WHERE id='user-employee'",
+    )
+    expect(JSON.parse(String(leader?.roles))).toContain('CLUB_LEADER')
+    expect(
+      await database.get('SELECT club_id FROM club_memberships WHERE club_id=? AND user_id=?', [
+        approvedData.created_club_id,
+        'user-employee',
+      ]),
+    ).toBeTruthy()
+
+    const updated = await request(app)
+      .patch(`/api/admin/clubs/${approvedData.created_club_id}`)
+      .set('Authorization', `Bearer ${hrToken}`)
+      .send({
+        name: 'CLB Bơi Lội Mỹ Lan Updated',
+        description: 'CLB bơi lội đã được cập nhật mô tả và ảnh bìa.',
+        category: 'LIFESTYLE',
+        imageUrl: '/uploads/club-cover-test.webp',
+        logoUrl: '/uploads/club-logo-test.webp',
+      })
+    expect(updated.status).toBe(200)
+    expect(
+      (updated.body as { data: { image_url: string; logo_url: string; category: string } }).data,
+    ).toMatchObject({
+      image_url: '/uploads/club-cover-test.webp',
+      logo_url: '/uploads/club-logo-test.webp',
+      category: 'LIFESTYLE',
+    })
+
+    expect(
+      (
+        await request(app)
+          .delete(`/api/admin/clubs/${approvedData.created_club_id}`)
+          .set('Authorization', `Bearer ${hrToken}`)
+      ).status,
+    ).toBe(204)
+    const afterDelete = await database.get('SELECT id FROM clubs WHERE id=?', [
+      approvedData.created_club_id,
+    ])
+    expect(afterDelete).toBeUndefined()
+    await ensureApprovedClubs(database)
+    expect(
+      await database.get('SELECT id FROM clubs WHERE id=?', [approvedData.created_club_id]),
+    ).toBeUndefined()
   })
   it('HR quản lý bản nháp và sửa sự kiện qua API quản trị', async () => {
     const { app } = setup()

@@ -40,11 +40,17 @@ export function FeaturedEventCard({ event }: FeaturedEventCardProps) {
         {/* Hình ảnh + badge nổi */}
         <div className="relative min-h-[220px] sm:min-h-[280px] lg:min-h-full">
           <img
-            src={event.imageUrl}
+            src={event.imageUrl || '/assets/brand/event-default.webp'}
             alt={`Hình ảnh sự kiện nổi bật ${event.title}`}
             width={1024}
             height={768}
-            className="absolute inset-0 h-full w-full object-cover"
+            onError={(e) => {
+              const target = e.currentTarget
+              if (!target.src.endsWith('/assets/brand/event-default.webp')) {
+                target.src = '/assets/brand/event-default.webp'
+              }
+            }}
+            className="absolute inset-0 h-full w-full object-cover bg-muted/20"
           />
           <div
             aria-hidden="true"

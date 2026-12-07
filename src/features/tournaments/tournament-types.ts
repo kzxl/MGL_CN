@@ -109,6 +109,7 @@ export interface Tournament {
   startsAt: string
   endsAt: string
   status: TournamentStatus
+  imageUrl?: string | null
   createdAt: string
   sportCount?: number
   canManage?: boolean
@@ -134,5 +135,17 @@ export interface CreateTournamentInput {
   registrationDeadline: string
   startsAt: string
   endsAt: string
+  imageUrl?: string | null
   sports: TournamentSportInput[]
+}
+
+export interface UpdateTournamentInput {
+  name?: string
+  description?: string
+  location?: string
+  registrationDeadline?: string
+  startsAt?: string
+  endsAt?: string
+  status?: TournamentStatus
+  imageUrl?: string | null
 }

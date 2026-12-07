@@ -10,6 +10,8 @@ export interface LeaderClub {
   leaderUserId: string | null
   memberCount: number
   mhcEligible: boolean
+  myRole?: 'LEADER' | 'DEPUTY'
+  pendingRequestCount?: number
 }
 
 export interface LeaderSession {
@@ -46,6 +48,23 @@ export interface LeaderMember {
   department: string
   company: string
   source: 'CLUB' | 'MHC'
+  clubRole?: 'LEADER' | 'DEPUTY' | 'MEMBER'
+}
+
+export interface ClubJoinRequestItem {
+  id: string
+  clubId: string
+  userId: string
+  employeeId: string
+  name: string
+  department: string
+  company: string
+  note: string | null
+  status: 'PENDING' | 'APPROVED' | 'REJECTED' | 'CANCELLED'
+  reviewNote: string | null
+  reviewedAt: string | null
+  reviewerName: string | null
+  createdAt: string
 }
 
 export interface LeaderAttendanceMember extends LeaderMember {

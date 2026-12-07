@@ -101,7 +101,13 @@ export function MhcClubSelectionPage() {
 
       {clubs.length === 0 ? (
         <Card className="p-6 text-center text-sm text-text-muted">
-          Chưa có CLB nào đủ điều kiện rèn luyện MHC. Vui lòng liên hệ Ban Văn hóa Doanh nghiệp.
+          <p>
+            Chưa có CLB nào đủ điều kiện rèn luyện MHC. Vui lòng liên hệ Ban Văn hóa Doanh nghiệp
+            hoặc tiếp tục vào cổng nội bộ.
+          </p>
+          <Button className="mt-4" onClick={() => void navigate('/', { replace: true })}>
+            Vào trang chủ
+          </Button>
         </Card>
       ) : (
         <fieldset>

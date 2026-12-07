@@ -27,12 +27,18 @@ export function CompactEventCard({ event, className }: CompactEventCardProps) {
       )}
     >
       <img
-        src={event.imageUrl}
+        src={event.imageUrl || '/assets/brand/event-default.webp'}
         alt={`Hình ảnh sự kiện ${event.title}`}
         width={96}
         height={96}
         loading="lazy"
-        className="h-20 w-20 shrink-0 rounded-md object-cover sm:h-24 sm:w-24"
+        onError={(e) => {
+          const target = e.currentTarget
+          if (!target.src.endsWith('/assets/brand/event-default.webp')) {
+            target.src = '/assets/brand/event-default.webp'
+          }
+        }}
+        className="h-20 w-20 shrink-0 rounded-md object-cover bg-muted/20 sm:h-24 sm:w-24"
       />
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         <p className="flex items-center gap-1.5 text-xs font-semibold text-text-muted">

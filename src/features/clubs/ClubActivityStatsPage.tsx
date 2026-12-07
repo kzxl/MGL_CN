@@ -26,9 +26,14 @@ function categoryLabel(category: string): string {
 }
 
 function yearRange(year: number) {
+  const now = new Date()
+  const isCurrentYear = year === now.getFullYear()
+  const to = isCurrentYear
+    ? now.toISOString()
+    : new Date(year, 11, 31, 23, 59, 59).toISOString()
   return {
-    from: new Date(Date.UTC(year, 0, 1)).toISOString(),
-    to: new Date(Date.UTC(year, 11, 31, 23, 59, 59)).toISOString(),
+    from: new Date(year, 0, 1, 0, 0, 0).toISOString(),
+    to,
   }
 }
 
@@ -81,7 +86,7 @@ export function ClubActivityStatsPage() {
             onChange={(event) => setYear(Number(event.target.value))}
             className="h-11 rounded-sm border border-border bg-surface px-3 text-sm"
           >
-            {[currentYear, currentYear - 1, currentYear - 2].map((value) => (
+            {[currentYear, currentYear - 1].map((value) => (
               <option key={value} value={value}>
                 {value}
               </option>
@@ -185,30 +190,34 @@ export function ClubActivityStatsPage() {
             Điểm hoạt động = 5 × buổi sinh hoạt + 2 × lượt có mặt + 3 × thành viên tham gia.
           </p>
           <div className="mt-4 overflow-x-auto">
-            <table className="w-full min-w-[720px] text-left text-sm">
+            <table className="w-full text-left text-sm">
               <thead className="bg-background text-xs uppercase text-text-muted">
                 <tr>
-                  <th className="p-3">#</th>
-                  <th className="p-3">CLB</th>
-                  <th className="p-3">Nhóm</th>
-                  <th className="p-3 text-center">Thành viên</th>
-                  <th className="p-3 text-center">Buổi</th>
-                  <th className="p-3 text-center">Có mặt</th>
-                  <th className="p-3 text-center">Tỷ lệ</th>
-                  <th className="p-3 text-center">Điểm</th>
+                  <th className="px-2.5 py-3 w-8">#</th>
+                  <th className="px-2.5 py-3">CLB</th>
+                  <th className="px-2.5 py-3 hidden sm:table-cell">Nhóm</th>
+                  <th className="px-2.5 py-3 text-center">TV</th>
+                  <th className="px-2.5 py-3 text-center">Buổi</th>
+                  <th className="px-2.5 py-3 text-center hidden md:table-cell">Có mặt</th>
+                  <th className="px-2.5 py-3 text-center">Tỷ lệ</th>
+                  <th className="px-2.5 py-3 text-center font-bold">Điểm</th>
                 </tr>
               </thead>
               <tbody>
                 {data.topClubs.map((club, index) => (
-                  <tr key={club.id} className="border-t border-border">
-                    <td className="p-3 font-bold text-primary">{index + 1}</td>
-                    <td className="p-3 font-semibold text-navy">{club.name}</td>
-                    <td className="p-3 text-xs text-text-muted">{categoryLabel(club.category)}</td>
-                    <td className="p-3 text-center">{club.memberCount}</td>
-                    <td className="p-3 text-center">{club.sessionCount}</td>
-                    <td className="p-3 text-center">{club.present}</td>
-                    <td className="p-3 text-center">{club.attendanceRate}%</td>
-                    <td className="p-3 text-center font-bold text-primary">{club.activityScore}</td>
+                  <tr key={club.id} className="border-t border-border hover:bg-surface-elevated/40 transition-colors">
+                    <td className="px-2.5 py-3 font-bold text-primary">{index + 1}</td>
+                    <td className="px-2.5 py-3 font-semibold text-navy">
+                      <Link to={`/clubs/${club.id}`} className="hover:text-primary transition-colors">
+                        {club.name}
+                      </Link>
+                    </td>
+                    <td className="px-2.5 py-3 text-xs text-text-muted hidden sm:table-cell">{categoryLabel(club.category)}</td>
+                    <td className="px-2.5 py-3 text-center">{club.memberCount}</td>
+                    <td className="px-2.5 py-3 text-center">{club.sessionCount}</td>
+                    <td className="px-2.5 py-3 text-center hidden md:table-cell">{club.present}</td>
+                    <td className="px-2.5 py-3 text-center">{club.attendanceRate}%</td>
+                    <td className="px-2.5 py-3 text-center font-bold text-primary">{club.activityScore}</td>
                   </tr>
                 ))}
               </tbody>

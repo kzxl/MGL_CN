@@ -19,17 +19,15 @@ function getDesktopHeader(container: HTMLElement): HTMLElement {
 }
 
 describe('Employee shell — desktop header', () => {
-  it('có search/notification/profile links trỏ đúng route', () => {
+  it('có search link, nút mở panel thông báo và menu hồ sơ', () => {
     const { container } = renderWithProviders(<AppRoutes />, { route: '/', authed: true })
     const header = getDesktopHeader(container)
 
     const search = within(header).getByRole('link', { name: 'Tìm kiếm toàn cục' })
     expect(search).toHaveAttribute('href', '/search')
 
-    const notifications = within(header).getByRole('link', {
-      name: 'Trung tâm thông báo, có thông báo chưa đọc',
-    })
-    expect(notifications).toHaveAttribute('href', '/notifications')
+    expect(within(header).queryByRole('link', { name: /Trung tâm thông báo/ })).toBeNull()
+    expect(within(header).getByRole('button', { name: /Thông báo/ })).toBeInTheDocument()
 
     // Profile summary mở menu (button), menu có item hồ sơ
     const profileButton = within(header).getByRole('button', { name: 'Menu tài khoản cá nhân' })

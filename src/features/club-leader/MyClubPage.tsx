@@ -1,5 +1,15 @@
 import { useMemo, useState } from 'react'
-import { CalendarPlus, ClipboardCheck, Pencil, Users } from 'lucide-react'
+import {
+  CalendarPlus,
+  Check,
+  ClipboardCheck,
+  Pencil,
+  Shield,
+  UserCheck,
+  UserMinus,
+  Users,
+  X,
+} from 'lucide-react'
 import { useSearchParams } from 'react-router-dom'
 
 import { Badge } from '@/components/ui/Badge'
@@ -8,12 +18,22 @@ import { Card } from '@/components/ui/Card'
 import { CenteredSpinner } from '@/components/ui/CenteredSpinner'
 import { ErrorState } from '@/components/ui/ErrorState'
 import { Select } from '@/components/ui/Select'
+import { useToast } from '@/components/ui/toast-context'
+import { CLUB_CATEGORY_LABELS } from '@/features/clubs/mock-clubs-data'
+import type { ClubCategory } from '@/features/clubs/club-types'
 import { formatFullDate, formatTimeRange } from '@/features/events/event-format'
 import { currentMonthRange, toVietnamIso } from '@/features/admin/mhc/mhc-form-utils'
 import type { LeaderSession } from './club-leader-types'
 import { ClubLeaderAttendanceDialog } from './ClubLeaderAttendanceDialog'
 import { ClubLeaderSessionDialog } from './ClubLeaderSessionDialog'
-import { useMyClubMembers, useMyClubs, useMyClubSessions } from './club-leader-query'
+import {
+  useMyClubJoinRequests,
+  useMyClubMembers,
+  useMyClubs,
+  useMyClubSessions,
+  useReviewClubJoinRequest,
+  useUpdateClubMemberRole,
+} from './club-leader-query'
 import { isApiMode } from '@/lib/api-client'
 
 function dateInput(iso: string) {
@@ -38,7 +58,12 @@ export function MyClubPage() {
     from ? toVietnamIso(`${from}T00:00`) : undefined,
     to ? toVietnamIso(`${to}T23:59:59`) : undefined,
   )
+  const { toast } = useToast()
   const membersQuery = useMyClubMembers(clubId)
+  const joinRequestsQuery = useMyClubJoinRequests(clubId)
+  const reviewMutation = useReviewClubJoinRequest(clubId)
+  const roleMutation = useUpdateClubMemberRole(clubId)
+  const [reviewNotes, setReviewNotes] = useState<Record<string, string>>({})
   const [sessionDialogOpen, setSessionDialogOpen] = useState(false)
   const [editing, setEditing] = useState<LeaderSession | null>(null)
   const [attendanceSession, setAttendanceSession] = useState<LeaderSession | null>(null)
@@ -81,6 +106,10 @@ export function MyClubPage() {
 
   const sessions = sessionsQuery.data ?? []
   const members = membersQuery.data ?? []
+  const allJoinRequests = joinRequestsQuery.data ?? []
+  const pendingRequests = allJoinRequests.filter((item) => item.status === 'PENDING')
+  const recentReviewedRequests = allJoinRequests.filter((item) => item.status !== 'PENDING').slice(0, 5)
+  const isLeader = club?.myRole !== 'DEPUTY'
 
   return (
     <div className="space-y-6">
@@ -110,12 +139,21 @@ export function MyClubPage() {
               <h2 className="font-heading text-2xl font-bold text-navy">{club.name}</h2>
               <p className="mt-1 text-sm text-text-muted">{club.description}</p>
               <div className="mt-3 flex flex-wrap gap-2">
-                <Badge variant="info">{club.category}</Badge>
+                <Badge variant="info">
+                  {CLUB_CATEGORY_LABELS[club.category as ClubCategory] ?? club.category}
+                </Badge>
                 <Badge variant="success">
                   <Users aria-hidden="true" className="mr-1 size-3" /> {club.memberCount} thành viên
                 </Badge>
                 {club.mhcEligible && <Badge variant="primary">Đủ điều kiện MHC</Badge>}
                 <Badge variant="neutral">Trưởng CLB: {club.leaderName}</Badge>
+                <Badge variant={club.myRole === 'DEPUTY' ? 'info' : 'primary'}>
+                  <Shield aria-hidden="true" className="mr-1 size-3" />
+                  {club.myRole === 'DEPUTY' ? 'Vai trò của bạn: Phó CLB' : 'Vai trò của bạn: Trưởng CLB'}
+                </Badge>
+                {pendingRequests.length > 0 && (
+                  <Badge variant="warning">{pendingRequests.length} đơn xin gia nhập chờ duyệt</Badge>
+                )}
               </div>
             </div>
             <Button
@@ -130,6 +168,173 @@ export function MyClubPage() {
           </div>
         </Card>
       )}
+
+      <Card flush className="overflow-hidden">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border p-4">
+          <div>
+            <h2 className="font-heading text-lg font-bold text-navy">
+              Yêu cầu xin gia nhập CLB
+            </h2>
+            <p className="text-xs text-text-muted">
+              Trưởng CLB và Phó CLB (Ban chủ nhiệm) đều có quyền xét duyệt thành viên mới.
+            </p>
+          </div>
+          <Badge variant={pendingRequests.length > 0 ? 'warning' : 'neutral'}>
+            {pendingRequests.length} chờ duyệt
+          </Badge>
+        </div>
+        <div className="p-4">
+          {joinRequestsQuery.isPending ? (
+            <p className="py-4 text-center text-sm text-text-muted">Đang tải danh sách yêu cầu…</p>
+          ) : pendingRequests.length === 0 ? (
+            <p className="py-4 text-center text-sm text-text-muted">
+              Hiện chưa có yêu cầu xin gia nhập nào đang chờ duyệt.
+            </p>
+          ) : (
+            <div className="space-y-3">
+              {pendingRequests.map((req) => (
+                <div
+                  key={req.id}
+                  className="flex flex-col gap-3 rounded-lg border border-border bg-background/60 p-4 lg:flex-row lg:items-center lg:justify-between"
+                >
+                  <div className="min-w-0 flex-1 space-y-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <p className="font-bold text-navy">{req.name}</p>
+                      <Badge variant="neutral">{req.employeeId}</Badge>
+                      <span className="text-xs text-text-muted">
+                        {req.department} · {req.company}
+                      </span>
+                    </div>
+                    {req.note && (
+                      <p className="text-sm text-text">
+                        <span className="font-semibold text-text-muted">Lời nhắn:</span> {req.note}
+                      </p>
+                    )}
+                    <p className="text-xs text-text-muted">
+                      Gửi lúc: {formatFullDate(req.createdAt)}
+                    </p>
+                  </div>
+                  <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+                    <input
+                      type="text"
+                      value={reviewNotes[req.id] ?? ''}
+                      onChange={(e) =>
+                        setReviewNotes((prev) => ({ ...prev, [req.id]: e.target.value }))
+                      }
+                      placeholder="Ghi chú / lý do (không bắt buộc)"
+                      className="h-9 rounded-lg border border-border bg-surface px-3 text-xs outline-none focus:border-primary sm:w-56"
+                    />
+                    <div className="flex gap-2">
+                      <Button
+                        size="sm"
+                        loading={reviewMutation.isPending}
+                        onClick={() =>
+                          reviewMutation.mutate(
+                            {
+                              requestId: req.id,
+                              decision: 'APPROVE',
+                              reviewNote: reviewNotes[req.id],
+                            },
+                            {
+                              onSuccess: () => {
+                                toast(`Đã duyệt ${req.name} vào CLB.`, { variant: 'success' })
+                                setReviewNotes((prev) => {
+                                  const next = { ...prev }
+                                  delete next[req.id]
+                                  return next
+                                })
+                              },
+                              onError: (err) =>
+                                toast(
+                                  err instanceof Error ? err.message : 'Không thể duyệt yêu cầu.',
+                                  { variant: 'error' },
+                                ),
+                            },
+                          )
+                        }
+                      >
+                        <Check aria-hidden="true" className="size-4" />
+                        Chấp nhận
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="secondary"
+                        loading={reviewMutation.isPending}
+                        onClick={() =>
+                          reviewMutation.mutate(
+                            {
+                              requestId: req.id,
+                              decision: 'REJECT',
+                              reviewNote: reviewNotes[req.id],
+                            },
+                            {
+                              onSuccess: () => {
+                                toast(`Đã từ chối yêu cầu của ${req.name}.`, { variant: 'info' })
+                                setReviewNotes((prev) => {
+                                  const next = { ...prev }
+                                  delete next[req.id]
+                                  return next
+                                })
+                              },
+                              onError: (err) =>
+                                toast(
+                                  err instanceof Error ? err.message : 'Không thể từ chối yêu cầu.',
+                                  { variant: 'error' },
+                                ),
+                            },
+                          )
+                        }
+                      >
+                        <X aria-hidden="true" className="size-4" />
+                        Từ chối
+                      </Button>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {recentReviewedRequests.length > 0 && (
+            <div className="mt-4 border-t border-border pt-3">
+              <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-text-muted">
+                Đã xử lý gần đây
+              </p>
+              <div className="space-y-1.5 text-xs text-text-muted">
+                {recentReviewedRequests.map((req) => (
+                  <div
+                    key={req.id}
+                    className="flex flex-wrap items-center justify-between gap-2 rounded-md bg-background/50 px-3 py-2"
+                  >
+                    <span>
+                      <strong className="text-navy">{req.name}</strong> ({req.employeeId})
+                      {req.reviewNote ? ` · "${req.reviewNote}"` : ''}
+                    </span>
+                    <div className="flex items-center gap-2">
+                      {req.reviewerName && <span>Bởi {req.reviewerName}</span>}
+                      <Badge
+                        variant={
+                          req.status === 'APPROVED'
+                            ? 'success'
+                            : req.status === 'REJECTED'
+                              ? 'error'
+                              : 'neutral'
+                        }
+                      >
+                        {req.status === 'APPROVED'
+                          ? 'Đã duyệt'
+                          : req.status === 'REJECTED'
+                            ? 'Đã từ chối'
+                            : 'Đã hủy'}
+                      </Badge>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      </Card>
 
       <Card className="p-4">
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -262,56 +467,144 @@ export function MyClubPage() {
       </Card>
 
       <Card flush className="overflow-hidden">
-        <div className="border-b border-border p-4">
-          <h2 className="font-heading text-lg font-bold text-navy">Thành viên CLB</h2>
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border p-4">
+          <div>
+            <h2 className="font-heading text-lg font-bold text-navy">Thành viên CLB</h2>
+            <p className="text-xs text-text-muted">
+              {isLeader
+                ? 'Trưởng CLB có thể bổ nhiệm Phó CLB (Ban chủ nhiệm) để cùng duyệt thành viên và tổ chức sinh hoạt.'
+                : 'Danh sách thành viên chính thức và Ban chủ nhiệm CLB.'}
+            </p>
+          </div>
+          <Badge variant="neutral">{members.length} thành viên</Badge>
         </div>
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[700px] text-left text-sm">
+          <table className="w-full min-w-[780px] text-left text-sm">
             <thead className="bg-background text-xs uppercase text-text-muted">
               <tr>
                 <th className="p-3">Thành viên</th>
                 <th className="p-3">Phòng ban</th>
+                <th className="p-3">Vai trò CLB</th>
                 <th className="p-3">Nguồn</th>
+                {isLeader && <th className="p-3 text-right">Phân quyền Ban chủ nhiệm</th>}
               </tr>
             </thead>
             <tbody>
               {membersQuery.isPending && (
                 <tr>
-                  <td colSpan={3} className="p-6 text-center text-text-muted">
+                  <td colSpan={isLeader ? 5 : 4} className="p-6 text-center text-text-muted">
                     Đang tải thành viên…
                   </td>
                 </tr>
               )}
               {membersQuery.isError && (
                 <tr>
-                  <td colSpan={3} className="p-6 text-center text-error">
+                  <td colSpan={isLeader ? 5 : 4} className="p-6 text-center text-error">
                     Không tải được thành viên CLB.
                   </td>
                 </tr>
               )}
               {!membersQuery.isPending && !membersQuery.isError && members.length === 0 && (
                 <tr>
-                  <td colSpan={3} className="p-6 text-center text-text-muted">
+                  <td colSpan={isLeader ? 5 : 4} className="p-6 text-center text-text-muted">
                     CLB chưa có thành viên.
                   </td>
                 </tr>
               )}
-              {members.map((member) => (
-                <tr key={`${member.userId}-${member.source}`} className="border-t border-border">
-                  <td className="p-3">
-                    <p className="font-semibold text-navy">{member.name}</p>
-                    <p className="text-xs text-text-muted">{member.employeeId}</p>
-                  </td>
-                  <td className="p-3 text-xs text-text-muted">
-                    {member.department} · {member.company}
-                  </td>
-                  <td className="p-3">
-                    <Badge variant={member.source === 'MHC' ? 'primary' : 'info'}>
-                      {member.source === 'MHC' ? 'Hội MHC' : 'Thành viên CLB'}
-                    </Badge>
-                  </td>
-                </tr>
-              ))}
+              {members.map((member) => {
+                const role = member.clubRole ?? 'MEMBER'
+                return (
+                  <tr key={`${member.userId}-${member.source}`} className="border-t border-border">
+                    <td className="p-3">
+                      <p className="font-semibold text-navy">{member.name}</p>
+                      <p className="text-xs text-text-muted">{member.employeeId}</p>
+                    </td>
+                    <td className="p-3 text-xs text-text-muted">
+                      {member.department} · {member.company}
+                    </td>
+                    <td className="p-3">
+                      <Badge
+                        variant={
+                          role === 'LEADER' ? 'primary' : role === 'DEPUTY' ? 'info' : 'neutral'
+                        }
+                      >
+                        {role === 'LEADER'
+                          ? 'Trưởng CLB'
+                          : role === 'DEPUTY'
+                            ? 'Phó CLB'
+                            : 'Thành viên'}
+                      </Badge>
+                    </td>
+                    <td className="p-3">
+                      <Badge variant={member.source === 'MHC' ? 'primary' : 'info'}>
+                        {member.source === 'MHC' ? 'Hội MHC' : 'Thành viên CLB'}
+                      </Badge>
+                    </td>
+                    {isLeader && (
+                      <td className="p-3 text-right">
+                        {role === 'LEADER' ? (
+                          <span className="text-xs text-text-muted">Chủ nhiệm CLB</span>
+                        ) : role === 'DEPUTY' ? (
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            loading={roleMutation.isPending}
+                            onClick={() =>
+                              roleMutation.mutate(
+                                { userId: member.userId, clubRole: 'MEMBER' },
+                                {
+                                  onSuccess: () =>
+                                    toast(`Đã gỡ quyền Phó CLB của ${member.name}.`, {
+                                      variant: 'info',
+                                    }),
+                                  onError: (err) =>
+                                    toast(
+                                      err instanceof Error
+                                        ? err.message
+                                        : 'Không thể cập nhật vai trò.',
+                                      { variant: 'error' },
+                                    ),
+                                },
+                              )
+                            }
+                          >
+                            <UserMinus aria-hidden="true" className="size-4" />
+                            Gỡ Phó CLB
+                          </Button>
+                        ) : (
+                          <Button
+                            size="sm"
+                            variant="secondary"
+                            loading={roleMutation.isPending}
+                            onClick={() =>
+                              roleMutation.mutate(
+                                { userId: member.userId, clubRole: 'DEPUTY' },
+                                {
+                                  onSuccess: () =>
+                                    toast(
+                                      `Đã bổ nhiệm ${member.name} làm Phó CLB (Ban chủ nhiệm).`,
+                                      { variant: 'success' },
+                                    ),
+                                  onError: (err) =>
+                                    toast(
+                                      err instanceof Error
+                                        ? err.message
+                                        : 'Không thể cập nhật vai trò.',
+                                      { variant: 'error' },
+                                    ),
+                                },
+                              )
+                            }
+                          >
+                            <UserCheck aria-hidden="true" className="size-4" />
+                            Bổ nhiệm Phó CLB
+                          </Button>
+                        )}
+                      </td>
+                    )}
+                  </tr>
+                )
+              })}
             </tbody>
           </table>
         </div>

@@ -2,10 +2,10 @@ import {
   Bell,
   CalendarDays,
   CheckCheck,
+  ClipboardCheck,
   Heart,
   HeartPulse,
   Megaphone,
-  Settings2,
   Users,
 } from 'lucide-react'
 import { Link } from 'react-router-dom'
@@ -24,6 +24,8 @@ import { useState } from 'react'
 const FILTERS: Array<{ value: NotificationCategory | 'UNREAD' | undefined; label: string }> = [
   { value: undefined, label: 'Tất cả' },
   { value: 'UNREAD', label: 'Chưa đọc' },
+  { value: 'SYSTEM', label: 'Phê duyệt' },
+  { value: 'COMMUNITY', label: 'Tin tức & Cộng đồng' },
   { value: 'EVENT', label: 'Sự kiện' },
   { value: 'CLUB', label: 'Câu lạc bộ' },
   { value: 'MHC', label: 'Hội MHC' },
@@ -51,9 +53,6 @@ export function NotificationsPage() {
           </p>
         </div>
         <div className="flex gap-2">
-          <Button variant="ghost" size="sm" aria-label="Tùy chỉnh thông báo">
-            <Settings2 aria-hidden="true" className="size-4" />
-          </Button>
           <Button
             variant="secondary"
             size="sm"
@@ -114,21 +113,12 @@ export function NotificationsPage() {
           <div className="rounded-xl border border-dashed border-border bg-surface p-10 text-center">
             <Bell aria-hidden="true" className="mx-auto size-8 text-text-muted" />
             <p className="mt-3 font-bold text-navy">Không có thông báo phù hợp</p>
+            <p className="mt-1 text-sm text-text-muted">
+              Khi có tin tức mới, sự kiện, lịch sinh hoạt CLB hoặc phiếu cần duyệt, thông báo sẽ hiện tại đây.
+            </p>
           </div>
         )}
       </div>
-
-      <section className="flex items-center gap-4 rounded-xl bg-navy p-5 text-white">
-        <Bell aria-hidden="true" className="size-8 shrink-0 text-gold" />
-        <div>
-          <h2 className="font-heading text-lg font-bold">Đồng bộ Teams & Tin nhắn</h2>
-          <p className="mt-1 text-sm text-white/75">
-            Nhận thông báo lịch họp, ca trực và điểm thưởng trực tiếp vào Microsoft Teams và SMS nội
-            bộ.
-          </p>
-        </div>
-        <span className="ml-auto rounded-full bg-teal px-3 py-1 text-xs font-bold">Đang bật</span>
-      </section>
     </div>
   )
 }
@@ -145,7 +135,9 @@ function NotificationCard({ item, onOpen }: { item: EmployeeNotification; onOpen
             ? HeartPulse
             : item.category === 'COMMUNITY'
               ? Megaphone
-              : Bell
+              : item.category === 'SYSTEM'
+                ? ClipboardCheck
+                : Bell
   return (
     <article
       className={cn(

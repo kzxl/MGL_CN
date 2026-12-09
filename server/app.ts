@@ -28,6 +28,11 @@ import { registerTournamentRoutes } from './tournaments.js'
 import { registerInternalAuthRoutes } from './internal-auth.js'
 import { registerMhcRoutes } from './mhc.js'
 import { registerNavigationRoutes } from './navigation.js'
+import {
+  notifyAdminsAndHr,
+  notifyAllActiveUsers,
+  notifyUsers,
+} from './notifications-helper.js'
 import { registerRealApiRoutes } from './real-api.js'
 import {
   buildMicrosoftAuthorizationUrl,
@@ -956,6 +961,15 @@ export function createApp(database: AppDatabase) {
         now,
       ],
     )
+    if (d.status === 'PUBLISHED') {
+      await notifyAllActiveUsers(database, getAuth(request).id, {
+        category: 'EVENT',
+        title: `Sự kiện mới: ${d.title}`,
+        description: `Địa điểm: ${d.location}. Đăng ký tham gia ngay trên Mỹ Lan Connect!`,
+        href: `/events/${id}`,
+        actionLabel: 'Xem sự kiện',
+      })
+    }
     return response
       .status(201)
       .json({ data: await database.get('SELECT * FROM events WHERE id = ?', [id]) })
@@ -999,6 +1013,17 @@ export function createApp(database: AppDatabase) {
           `UPDATE events SET ${columns.map(([column]) => `${column}=?`).join(',')} WHERE id=?`,
           [...columns.map(([, value]) => value), eventId],
         )
+      }
+      if (existing.status === 'DRAFT' && d.status === 'PUBLISHED') {
+        const nextTitle = String(d.title ?? existing.title)
+        const nextLocation = String(d.location ?? existing.location)
+        await notifyAllActiveUsers(database, getAuth(request).id, {
+          category: 'EVENT',
+          title: `Sự kiện mới: ${nextTitle}`,
+          description: `Địa điểm: ${nextLocation}. Đăng ký tham gia ngay trên Mỹ Lan Connect!`,
+          href: `/events/${eventId}`,
+          actionLabel: 'Xem sự kiện',
+        })
       }
       return response.json({
         data: await database.get('SELECT * FROM events WHERE id=?', [eventId]),
@@ -1942,6 +1967,13 @@ export function createApp(database: AppDatabase) {
         new Date().toISOString(),
       ],
     )
+    await notifyAdminsAndHr(database, actor.id, {
+      category: 'SYSTEM',
+      title: `Phiếu đề xuất CLB mới cần duyệt: ${payload.name}`,
+      description: `${actor.fullName} đề xuất thành lập CLB "${payload.name}" (${payload.expectedMembers} thành viên dự kiến).`,
+      href: '/admin/approvals',
+      actionLabel: 'Xem & phê duyệt',
+    })
     return response.status(201).json({ data: { id } })
   })
 
@@ -1997,6 +2029,17 @@ export function createApp(database: AppDatabase) {
         new Date().toISOString(),
       ],
     )
+    const snippet =
+      parsed.data.content.length > 120
+        ? `${parsed.data.content.slice(0, 120).trim()}…`
+        : parsed.data.content
+    await notifyAllActiveUsers(database, actor.id, {
+      category: 'COMMUNITY',
+      title: `${actor.fullName} vừa đăng tin mới trên Cộng đồng`,
+      description: snippet,
+      href: '/community',
+      actionLabel: 'Xem bài viết',
+    })
     return response.status(201).json({ data: { id } })
   })
   app.patch('/api/community/posts/:id', requireAuth, async (request, response) => {
@@ -2101,7 +2144,7 @@ export function createApp(database: AppDatabase) {
   app.get('/api/notifications', requireAuth, async (request, response) =>
     response.json({
       data: await database.all(
-        'SELECT * FROM notifications WHERE user_id=? ORDER BY created_at DESC',
+        'SELECT * FROM notifications WHERE user_id=? ORDER BY created_at DESC LIMIT 100',
         [getAuth(request).id],
       ),
     }),
@@ -2137,8 +2180,8 @@ export function createApp(database: AppDatabase) {
     if (!parsed.success) return response.status(400).json({ error: 'VALIDATION_ERROR' })
     const actor = await currentUserProfile(request, response)
     if (!actor) return
-    const recipient = await database.get<{ employee_id: string; full_name: string }>(
-      'SELECT employee_id,full_name FROM users WHERE employee_id=?',
+    const recipient = await database.get<{ id: string; employee_id: string; full_name: string }>(
+      'SELECT id,employee_id,full_name FROM users WHERE employee_id=?',
       [parsed.data.toEmployeeId.trim().toUpperCase()],
     )
     if (!recipient) return response.status(404).json({ error: 'RECIPIENT_NOT_FOUND' })
@@ -2156,6 +2199,18 @@ export function createApp(database: AppDatabase) {
         createdAt,
       ],
     )
+    if (recipient.id !== actor.id) {
+      await notifyUsers(database, [recipient.id], {
+        category: 'APPRECIATION',
+        title: `${actor.fullName} vừa gửi lời cảm ơn đến bạn`,
+        description:
+          parsed.data.message.length > 120
+            ? `${parsed.data.message.slice(0, 120).trim()}…`
+            : parsed.data.message,
+        href: '/profile',
+        actionLabel: 'Xem lời cảm ơn',
+      })
+    }
     return response.status(201).json({
       data: {
         id,
@@ -2222,6 +2277,29 @@ export function createApp(database: AppDatabase) {
         return true
       })
       if (!updated) return response.status(409).json({ error: 'NOT_PENDING' })
+      try {
+        const parsedPayload = approval.payload
+          ? (JSON.parse(approval.payload) as { proposerUserId?: string })
+          : null
+        const proposerUserId = parsedPayload?.proposerUserId
+        if (proposerUserId) {
+          const isApproved = parsed.data.status === 'APPROVED'
+          const noteSuffix = parsed.data.note ? ` Ghi chú: "${parsed.data.note}"` : ''
+          await notifyUsers(database, [proposerUserId], {
+            category: 'SYSTEM',
+            title: isApproved
+              ? `Đề xuất "${approval.title}" đã được duyệt`
+              : `Đề xuất "${approval.title}" chưa được duyệt`,
+            description: isApproved
+              ? `Ban quản trị đã phê duyệt yêu cầu của bạn.${noteSuffix}`
+              : `Ban quản trị chưa phê duyệt yêu cầu lần này.${noteSuffix}`,
+            href: isApproved && approval.type === 'CLUB' ? '/clubs' : '/notifications',
+            actionLabel: isApproved && approval.type === 'CLUB' ? 'Xem danh sách CLB' : 'Xem chi tiết',
+          })
+        }
+      } catch {
+        // Bỏ qua lỗi parse payload khi gửi thông báo
+      }
       return response.json({
         data: await database.get('SELECT * FROM approvals WHERE id=?', [approvalId]),
       })

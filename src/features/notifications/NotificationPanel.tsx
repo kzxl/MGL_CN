@@ -4,6 +4,7 @@ import {
   Bell,
   CalendarDays,
   CheckCheck,
+  ClipboardCheck,
   Heart,
   HeartPulse,
   Megaphone,
@@ -27,6 +28,8 @@ type NotificationFilter = NotificationCategory | 'UNREAD' | undefined
 const FILTERS: Array<{ value: NotificationFilter; label: string }> = [
   { value: undefined, label: 'Tất cả' },
   { value: 'UNREAD', label: 'Chưa đọc' },
+  { value: 'SYSTEM', label: 'Phê duyệt' },
+  { value: 'COMMUNITY', label: 'Tin tức' },
   { value: 'EVENT', label: 'Sự kiện' },
   { value: 'CLUB', label: 'CLB' },
   { value: 'MHC', label: 'Hội MHC' },
@@ -37,9 +40,9 @@ const CATEGORY_LABELS: Record<NotificationCategory, string> = {
   APPRECIATION: 'Lời cảm ơn',
   EVENT: 'Sự kiện',
   CLUB: 'Câu lạc bộ',
-  COMMUNITY: 'Cộng đồng',
+  COMMUNITY: 'Tin tức & Cộng đồng',
   MHC: 'Hội MHC',
-  SYSTEM: 'Hệ thống',
+  SYSTEM: 'Phê duyệt & Hệ thống',
 }
 
 function categoryIcon(category: NotificationCategory): LucideIcon {
@@ -48,6 +51,7 @@ function categoryIcon(category: NotificationCategory): LucideIcon {
   if (category === 'CLUB') return Users
   if (category === 'MHC') return HeartPulse
   if (category === 'COMMUNITY') return Megaphone
+  if (category === 'SYSTEM') return ClipboardCheck
   return Bell
 }
 

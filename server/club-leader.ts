@@ -5,6 +5,7 @@ import { z } from 'zod'
 import { getAuth, requireAuth, requireRole } from './auth.js'
 import type { AppDatabase } from './data-store.js'
 import { canViewMhcSensitive, maskMhcReason } from './mhc-privacy.js'
+import { notifyUsers } from './notifications-helper.js'
 
 const ATTENDANCE_STATUSES = ['PRESENT', 'ABSENT', 'EXCUSED'] as const
 const SESSION_STATUSES = ['SCHEDULED', 'COMPLETED', 'CANCELLED'] as const
@@ -441,6 +442,21 @@ export function registerClubLeaderRoutes(app: Express, database: AppDatabase) {
       await audit(database, auth.id, 'CLUB_LEADER_CREATE_SESSION', 'club_session', id, {
         clubId,
       })
+      const memberRows = await database.all<{ user_id: string }>(
+        'SELECT user_id FROM club_memberships WHERE club_id=?',
+        [clubId],
+      )
+      await notifyUsers(
+        database,
+        memberRows.map((row) => row.user_id).filter((uid) => uid !== auth.id),
+        {
+          category: 'CLUB',
+          title: `Lịch sinh hoạt mới · ${club.name}`,
+          description: `${parsed.data.title} tại ${parsed.data.location}.`,
+          href: `/clubs/${clubId}`,
+          actionLabel: 'Xem lịch CLB',
+        },
+      )
       const row = await database.get<SessionRow>('SELECT * FROM club_sessions WHERE id=?', [id])
       response.status(201).json({ data: mapSession(row!) })
     }),

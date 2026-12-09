@@ -33,6 +33,7 @@ export function useNotifications(category?: NotificationCategory | 'UNREAD') {
   return useQuery({
     queryKey: [...engagementKeys.notifications(), category ?? 'ALL'],
     queryFn: () => engagementService.getNotifications(category),
+    refetchInterval: 20_000,
   })
 }
 

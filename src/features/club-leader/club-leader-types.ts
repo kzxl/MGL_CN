@@ -10,6 +10,8 @@ export interface LeaderClub {
   leaderUserId: string | null
   memberCount: number
   mhcEligible: boolean
+  imageUrl?: string | null
+  logoUrl?: string | null
   myRole?: 'LEADER' | 'DEPUTY'
   pendingRequestCount?: number
 }

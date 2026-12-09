@@ -30,6 +30,7 @@ const ACTION_MAP: Record<string, string> = {
   CLUB_JOIN_APPROVE: 'Duyệt thành viên vào CLB',
   CLUB_JOIN_REJECT: 'Từ chối yêu cầu vào CLB',
   CLUB_MEMBER_ROLE_UPDATE: 'Cập nhật Ban chủ nhiệm CLB',
+  CLUB_UPDATE_BRANDING: 'Cập nhật ảnh bìa / logo CLB',
 }
 
 const ROLE_NAME_VI: Record<string, string> = {
@@ -118,6 +119,11 @@ export function formatAuditEntry(log: AuditLogItem): { actionLabel: string; deta
           const targetName = (parsed.targetName as string) || 'thành viên'
           const nextRole = parsed.clubRole === 'DEPUTY' ? 'Phó CLB' : 'Thành viên'
           detailText = `Cập nhật vai trò của ${targetName} thành ${nextRole}.`
+          break
+        }
+        case 'CLUB_UPDATE_BRANDING': {
+          const clubName = (parsed.clubName as string) || 'câu lạc bộ'
+          detailText = `Cập nhật ảnh bìa / logo cho ${clubName}.`
           break
         }
         default: {

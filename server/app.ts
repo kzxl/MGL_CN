@@ -1603,6 +1603,14 @@ export function createApp(database: AppDatabase) {
       const existing = await database.get('SELECT id FROM clubs WHERE id=?', [clubId])
       if (!existing) return response.status(404).json({ error: 'CLUB_NOT_FOUND' })
       const input = parsed.data
+      const actor = getAuth(request)
+      const isAdmin = actor.roles.includes('ADMIN')
+      if ((input.imageUrl !== undefined || input.logoUrl !== undefined) && !isAdmin) {
+        return response.status(403).json({
+          error: 'FORBIDDEN',
+          message: 'Chỉ Trưởng CLB, Phó CLB hoặc Admin mới có quyền thay đổi ảnh bìa và logo CLB.',
+        })
+      }
       const columns: Array<[string, unknown]> = []
       if (input.name !== undefined) columns.push(['name', input.name])
       if (input.category !== undefined) columns.push(['category', input.category])

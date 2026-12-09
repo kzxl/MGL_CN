@@ -126,3 +126,15 @@ export async function updateClubMemberRole(
     body: JSON.stringify({ clubRole }),
   })
 }
+
+export async function updateMyClubBranding(
+  clubId: string,
+  input: { imageUrl?: string | null; logoUrl?: string | null },
+): Promise<LeaderClub> {
+  requireApiMode()
+  const response = await apiRequest<{ data: LeaderClub }>(`/my-clubs/${clubId}/branding`, {
+    method: 'PATCH',
+    body: JSON.stringify(input),
+  })
+  return response.data
+}

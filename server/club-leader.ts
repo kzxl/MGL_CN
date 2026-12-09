@@ -21,6 +21,8 @@ type ClubRow = {
   member_count: number
   status: string
   mhc_eligible: number | boolean
+  image_url?: string | null
+  logo_url?: string | null
   my_role?: string
   pending_request_count?: number
 }
@@ -131,6 +133,8 @@ function mapClub(row: ClubRow) {
     leaderUserId: row.leader_user_id,
     memberCount: Number(row.member_count),
     mhcEligible: truthy(row.mhc_eligible),
+    imageUrl: row.image_url ?? null,
+    logoUrl: row.logo_url ?? null,
     myRole: (row.my_role === 'DEPUTY' ? 'DEPUTY' : 'LEADER') as 'LEADER' | 'DEPUTY',
     pendingRequestCount: Number(row.pending_request_count ?? 0),
   }
@@ -307,6 +311,73 @@ export function registerClubLeaderRoutes(app: Express, database: AppDatabase) {
         data: clubs.map(mapClub),
         meta: { hasActiveClubs: Number(activeClubs?.count ?? 0) > 0 },
       })
+    }),
+  )
+
+  app.patch(
+    '/api/my-clubs/:clubId/branding',
+    requireAuth,
+    route(async (request, response) => {
+      const auth = getAuth(request)
+      const clubId = String(request.params.clubId)
+      const club = await database.get<ClubRow>('SELECT * FROM clubs WHERE id=?', [clubId])
+      if (!club) throw new ClubLeaderError(404, 'Không tìm thấy câu lạc bộ.', 'CLUB_NOT_FOUND')
+
+      const isAdmin = auth.roles.includes('ADMIN')
+      const isLeader = club.leader_user_id === auth.id
+      const deputyRow = await database.get<{ club_role: string }>(
+        "SELECT club_role FROM club_memberships WHERE club_id=? AND user_id=? AND club_role='DEPUTY'",
+        [clubId, auth.id],
+      )
+      const isDeputy = Boolean(deputyRow)
+
+      if (!isLeader && !isDeputy && !isAdmin) {
+        throw new ClubLeaderError(
+          403,
+          'Chỉ Trưởng CLB, Phó CLB hoặc Quản trị viên (Admin) mới có quyền đổi ảnh bìa và logo CLB.',
+          'FORBIDDEN',
+        )
+      }
+
+      const imageInput = z
+        .string()
+        .trim()
+        .refine(
+          (val) => !val || val.startsWith('/uploads/') || val.startsWith('/assets/'),
+          'Đường dẫn ảnh không hợp lệ.',
+        )
+      const parsed = z
+        .object({
+          imageUrl: imageInput.nullable().optional(),
+          logoUrl: imageInput.nullable().optional(),
+        })
+        .safeParse(request.body)
+      if (!parsed.success) {
+        throw new ClubLeaderError(400, 'Dữ liệu hình ảnh CLB không hợp lệ.', 'VALIDATION_ERROR')
+      }
+
+      const updates: string[] = []
+      const params: unknown[] = []
+      if (parsed.data.imageUrl !== undefined) {
+        updates.push('image_url=?')
+        params.push(parsed.data.imageUrl || null)
+      }
+      if (parsed.data.logoUrl !== undefined) {
+        updates.push('logo_url=?')
+        params.push(parsed.data.logoUrl || null)
+      }
+
+      if (updates.length > 0) {
+        params.push(clubId)
+        await database.run(`UPDATE clubs SET ${updates.join(',')} WHERE id=?`, params)
+        await audit(database, auth.id, 'CLUB_UPDATE_BRANDING', 'club', clubId, {
+          clubName: club.name,
+          updatedFields: Object.keys(parsed.data),
+        })
+      }
+
+      const updated = await database.get<ClubRow>('SELECT * FROM clubs WHERE id=?', [clubId])
+      response.json({ data: mapClub(updated!) })
     }),
   )
 

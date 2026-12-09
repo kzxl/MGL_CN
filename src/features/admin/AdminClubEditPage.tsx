@@ -14,6 +14,7 @@ import { Input } from '@/components/ui/Input'
 import { Select } from '@/components/ui/Select'
 import { Textarea } from '@/components/ui/Textarea'
 import { useToast } from '@/components/ui/toast-context'
+import { useAuth } from '@/features/auth/AuthContext'
 import { clubKeys, useClub } from '@/features/clubs/club-query'
 import { CLUB_CATEGORY_LABELS } from '@/features/clubs/mock-clubs-data'
 import type { ClubCategory, ClubItem } from '@/features/clubs/club-types'
@@ -37,6 +38,8 @@ export function AdminClubEditPage() {
 
 function AdminClubEditForm({ club }: { club: ClubItem }) {
   const { toast } = useToast()
+  const { user } = useAuth()
+  const isAdmin = Boolean(user?.roles.includes('ADMIN'))
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const [name, setName] = useState(club.name)
@@ -65,8 +68,7 @@ function AdminClubEditForm({ club }: { club: ClubItem }) {
         name: name.trim(),
         category,
         description: description.trim(),
-        imageUrl,
-        logoUrl,
+        ...(isAdmin ? { imageUrl, logoUrl } : {}),
       })
       await queryClient.invalidateQueries({ queryKey: clubKeys.all })
       toast('Đã cập nhật câu lạc bộ.', { variant: 'success' })
@@ -142,20 +144,28 @@ function AdminClubEditForm({ club }: { club: ClubItem }) {
           onChange={(event) => setDescription(event.target.value)}
           rows={5}
         />
-        <ImageUploadField
-          label="Ảnh bìa câu lạc bộ"
-          value={imageUrl}
-          onChange={setImageUrl}
-          disabled={saving || deleting}
-        />
-        <ImageUploadField
-          label="Logo câu lạc bộ"
-          value={logoUrl}
-          onChange={setLogoUrl}
-          hint="Ảnh vuông JPEG/PNG/WebP, tối đa 5 MB."
-          aspect="square"
-          disabled={saving || deleting}
-        />
+        {isAdmin ? (
+          <>
+            <ImageUploadField
+              label="Ảnh bìa câu lạc bộ"
+              value={imageUrl}
+              onChange={setImageUrl}
+              disabled={saving || deleting}
+            />
+            <ImageUploadField
+              label="Logo câu lạc bộ"
+              value={logoUrl}
+              onChange={setLogoUrl}
+              hint="Ảnh vuông JPEG/PNG/WebP, tối đa 5 MB."
+              aspect="square"
+              disabled={saving || deleting}
+            />
+          </>
+        ) : (
+          <p className="rounded-lg border border-border bg-background/60 px-3.5 py-2.5 text-xs text-text-muted">
+            Ảnh bìa và logo câu lạc bộ chỉ do Trưởng CLB, Phó CLB hoặc Quản trị viên (Admin) cập nhật.
+          </p>
+        )}
         {error && (
           <p role="alert" className="text-sm font-semibold text-error">
             {error}

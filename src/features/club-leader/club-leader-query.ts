@@ -17,6 +17,7 @@ import {
   markMyClubAttendance,
   reviewClubJoinRequest,
   updateClubMemberRole,
+  updateMyClubBranding,
   updateMyClubSession,
 } from './club-leader-service'
 import { clubKeys } from '@/features/clubs/club-query'
@@ -133,6 +134,19 @@ export function useUpdateClubMemberRole(clubId: string) {
   return useMutation({
     mutationFn: ({ userId, clubRole }: { userId: string; clubRole: 'DEPUTY' | 'MEMBER' }) =>
       updateClubMemberRole(clubId, userId, clubRole),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: clubLeaderKeys.all })
+      void queryClient.invalidateQueries({ queryKey: clubKeys.all })
+      void queryClient.invalidateQueries({ queryKey: clubKeys.details(clubId) })
+    },
+  })
+}
+
+export function useUpdateMyClubBranding(clubId: string) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (input: { imageUrl?: string | null; logoUrl?: string | null }) =>
+      updateMyClubBranding(clubId, input),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: clubLeaderKeys.all })
       void queryClient.invalidateQueries({ queryKey: clubKeys.all })

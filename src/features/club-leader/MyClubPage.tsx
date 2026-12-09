@@ -3,7 +3,9 @@ import {
   CalendarPlus,
   Check,
   ClipboardCheck,
+  ImagePlus,
   Pencil,
+  Save,
   Shield,
   UserCheck,
   UserMinus,
@@ -16,9 +18,12 @@ import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
 import { CenteredSpinner } from '@/components/ui/CenteredSpinner'
+import { Dialog, DialogContent } from '@/components/ui/Dialog'
 import { ErrorState } from '@/components/ui/ErrorState'
+import { ImageUploadField } from '@/components/ui/ImageUploadField'
 import { Select } from '@/components/ui/Select'
 import { useToast } from '@/components/ui/toast-context'
+import { useAuth } from '@/features/auth/AuthContext'
 import { CLUB_CATEGORY_LABELS } from '@/features/clubs/mock-clubs-data'
 import type { ClubCategory } from '@/features/clubs/club-types'
 import { formatFullDate, formatTimeRange } from '@/features/events/event-format'
@@ -33,6 +38,7 @@ import {
   useMyClubSessions,
   useReviewClubJoinRequest,
   useUpdateClubMemberRole,
+  useUpdateMyClubBranding,
 } from './club-leader-query'
 import { isApiMode } from '@/lib/api-client'
 
@@ -59,14 +65,19 @@ export function MyClubPage() {
     to ? toVietnamIso(`${to}T23:59:59`) : undefined,
   )
   const { toast } = useToast()
+  const { user } = useAuth()
   const membersQuery = useMyClubMembers(clubId)
   const joinRequestsQuery = useMyClubJoinRequests(clubId)
   const reviewMutation = useReviewClubJoinRequest(clubId)
   const roleMutation = useUpdateClubMemberRole(clubId)
+  const brandingMutation = useUpdateMyClubBranding(clubId)
   const [reviewNotes, setReviewNotes] = useState<Record<string, string>>({})
   const [sessionDialogOpen, setSessionDialogOpen] = useState(false)
   const [editing, setEditing] = useState<LeaderSession | null>(null)
   const [attendanceSession, setAttendanceSession] = useState<LeaderSession | null>(null)
+  const [brandingDialogOpen, setBrandingDialogOpen] = useState(false)
+  const [draftImageUrl, setDraftImageUrl] = useState<string | null>(null)
+  const [draftLogoUrl, setDraftLogoUrl] = useState<string | null>(null)
 
   const clubOptions = useMemo(
     () => clubs.map((item) => ({ value: item.id, label: item.name })),
@@ -110,6 +121,35 @@ export function MyClubPage() {
   const pendingRequests = allJoinRequests.filter((item) => item.status === 'PENDING')
   const recentReviewedRequests = allJoinRequests.filter((item) => item.status !== 'PENDING').slice(0, 5)
   const isLeader = club?.myRole !== 'DEPUTY'
+  const isAdmin = Boolean(user?.roles.includes('ADMIN'))
+  const canEditBranding = Boolean(
+    club && (isAdmin || club.leaderUserId === user?.id || club.myRole === 'DEPUTY'),
+  )
+
+  function openBrandingDialog() {
+    if (!club) return
+    setDraftImageUrl(club.imageUrl ?? null)
+    setDraftLogoUrl(club.logoUrl ?? null)
+    setBrandingDialogOpen(true)
+  }
+
+  function handleSaveBranding() {
+    brandingMutation.mutate(
+      { imageUrl: draftImageUrl, logoUrl: draftLogoUrl },
+      {
+        onSuccess: () => {
+          toast('Đã cập nhật ảnh bìa và logo câu lạc bộ.', { variant: 'success' })
+          setBrandingDialogOpen(false)
+        },
+        onError: (err) => {
+          toast(
+            err instanceof Error ? err.message : 'Không thể cập nhật ảnh bìa / logo CLB.',
+            { variant: 'error' },
+          )
+        },
+      },
+    )
+  }
 
   return (
     <div className="space-y-6">
@@ -135,36 +175,53 @@ export function MyClubPage() {
       {club && (
         <Card className="p-5">
           <div className="flex flex-wrap items-center justify-between gap-4">
-            <div>
-              <h2 className="font-heading text-2xl font-bold text-navy">{club.name}</h2>
-              <p className="mt-1 text-sm text-text-muted">{club.description}</p>
-              <div className="mt-3 flex flex-wrap gap-2">
-                <Badge variant="info">
-                  {CLUB_CATEGORY_LABELS[club.category as ClubCategory] ?? club.category}
-                </Badge>
-                <Badge variant="success">
-                  <Users aria-hidden="true" className="mr-1 size-3" /> {club.memberCount} thành viên
-                </Badge>
-                {club.mhcEligible && <Badge variant="primary">Đủ điều kiện MHC</Badge>}
-                <Badge variant="neutral">Trưởng CLB: {club.leaderName}</Badge>
-                <Badge variant={club.myRole === 'DEPUTY' ? 'info' : 'primary'}>
-                  <Shield aria-hidden="true" className="mr-1 size-3" />
-                  {club.myRole === 'DEPUTY' ? 'Vai trò của bạn: Phó CLB' : 'Vai trò của bạn: Trưởng CLB'}
-                </Badge>
-                {pendingRequests.length > 0 && (
-                  <Badge variant="warning">{pendingRequests.length} đơn xin gia nhập chờ duyệt</Badge>
-                )}
+            <div className="flex items-start gap-4">
+              {club.logoUrl && (
+                <img
+                  src={club.logoUrl}
+                  alt={`Logo ${club.name}`}
+                  className="size-16 shrink-0 rounded-2xl border border-border object-cover shadow-xs"
+                />
+              )}
+              <div>
+                <h2 className="font-heading text-2xl font-bold text-navy">{club.name}</h2>
+                <p className="mt-1 text-sm text-text-muted">{club.description}</p>
+                <div className="mt-3 flex flex-wrap gap-2">
+                  <Badge variant="info">
+                    {CLUB_CATEGORY_LABELS[club.category as ClubCategory] ?? club.category}
+                  </Badge>
+                  <Badge variant="success">
+                    <Users aria-hidden="true" className="mr-1 size-3" /> {club.memberCount} thành viên
+                  </Badge>
+                  {club.mhcEligible && <Badge variant="primary">Đủ điều kiện MHC</Badge>}
+                  <Badge variant="neutral">Trưởng CLB: {club.leaderName}</Badge>
+                  <Badge variant={club.myRole === 'DEPUTY' ? 'info' : 'primary'}>
+                    <Shield aria-hidden="true" className="mr-1 size-3" />
+                    {club.myRole === 'DEPUTY' ? 'Vai trò của bạn: Phó CLB' : 'Vai trò của bạn: Trưởng CLB'}
+                  </Badge>
+                  {pendingRequests.length > 0 && (
+                    <Badge variant="warning">{pendingRequests.length} đơn xin gia nhập chờ duyệt</Badge>
+                  )}
+                </div>
               </div>
             </div>
-            <Button
-              onClick={() => {
-                setEditing(null)
-                setSessionDialogOpen(true)
-              }}
-            >
-              <CalendarPlus aria-hidden="true" className="size-4" />
-              Tạo lịch thi đấu
-            </Button>
+            <div className="flex flex-wrap items-center gap-2">
+              {canEditBranding && (
+                <Button variant="secondary" onClick={openBrandingDialog}>
+                  <ImagePlus aria-hidden="true" className="size-4" />
+                  Đổi ảnh bìa / Logo
+                </Button>
+              )}
+              <Button
+                onClick={() => {
+                  setEditing(null)
+                  setSessionDialogOpen(true)
+                }}
+              >
+                <CalendarPlus aria-hidden="true" className="size-4" />
+                Tạo lịch thi đấu
+              </Button>
+            </div>
           </div>
         </Card>
       )}
@@ -633,6 +690,47 @@ export function MyClubPage() {
           session={attendanceSession}
         />
       )}
+
+      <Dialog open={brandingDialogOpen} onOpenChange={setBrandingDialogOpen}>
+        <DialogContent
+          title="Đổi ảnh bìa & Logo CLB"
+          description={`Cập nhật hình ảnh nhận diện cho ${club?.name ?? 'câu lạc bộ'}. Chỉ Trưởng CLB, Phó CLB và Quản trị viên (Admin) được phép thay đổi.`}
+        >
+          <div className="space-y-5">
+            <ImageUploadField
+              label="Ảnh bìa câu lạc bộ"
+              value={draftImageUrl}
+              onChange={setDraftImageUrl}
+              hint="Ảnh ngang (16:9) JPEG/PNG/WebP, tối đa 5 MB."
+              disabled={brandingMutation.isPending}
+            />
+            <ImageUploadField
+              label="Logo câu lạc bộ"
+              value={draftLogoUrl}
+              onChange={setDraftLogoUrl}
+              hint="Ảnh vuông JPEG/PNG/WebP, tối đa 5 MB."
+              aspect="square"
+              disabled={brandingMutation.isPending}
+            />
+            <div className="flex justify-end gap-2 pt-2">
+              <Button
+                variant="secondary"
+                disabled={brandingMutation.isPending}
+                onClick={() => setBrandingDialogOpen(false)}
+              >
+                Hủy
+              </Button>
+              <Button
+                loading={brandingMutation.isPending}
+                iconLeft={<Save className="size-4" />}
+                onClick={handleSaveBranding}
+              >
+                Lưu hình ảnh
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }

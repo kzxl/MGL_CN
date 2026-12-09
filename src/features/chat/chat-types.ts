@@ -111,6 +111,7 @@ export interface DirectChatUser {
   department: string
   company: string
   avatarUrl: string | null
+  sharedClubName?: string | null
 }
 
 export interface DirectThread {

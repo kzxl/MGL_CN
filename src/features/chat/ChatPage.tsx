@@ -46,6 +46,15 @@ import {
   useUpdateSupportThreadStatus,
 } from '@/features/chat/chat-query'
 import { uploadChatImage } from '@/features/chat/chat-service'
+import {
+  ChatEmojiStickerPicker,
+  StickerBubble,
+} from '@/features/chat/ChatEmojiStickerPicker'
+import {
+  encodeSticker,
+  formatChatPreview,
+  parseStickerMessage,
+} from '@/features/chat/chat-stickers'
 import type { ClubChatRoom, DirectThread, SupportThread } from '@/features/chat/chat-types'
 import { isApiMode } from '@/lib/api-client'
 import { extractPastedImageFile } from '@/lib/clipboard-image'
@@ -347,6 +356,21 @@ export function ChatPage() {
     void uploadImageFile(file)
   }
 
+  const handleSendSticker = (stickerId: string) => {
+    const content = encodeSticker(stickerId)
+    if (activeTarget?.kind === 'direct' && activeDirectThreadId) {
+      sendDirectMsg.mutate({ content, imageUrl: null })
+      return
+    }
+    if (activeTarget?.kind === 'support' && activeSupportThreadId) {
+      sendSupportMsg.mutate({ content, imageUrl: null })
+      return
+    }
+    if (activeTarget?.kind === 'club' && activeRoomId) {
+      sendMessage.mutate({ content, imageUrl: null })
+    }
+  }
+
   const handleSend = () => {
     const content = draft.trim()
     if (!content && !attachedImage) return
@@ -595,7 +619,9 @@ export function ChatPage() {
                             </div>
                             <div className="mt-0.5 flex items-center justify-between gap-2">
                               <p className="truncate text-xs text-text-muted">
-                                {thread.lastMessage ? thread.lastMessage.content : subtitle}
+                                {thread.lastMessage
+                                  ? formatChatPreview(thread.lastMessage.content, thread.lastMessage.hasImage)
+                                  : subtitle}
                               </p>
                               {thread.unreadCount > 0 && !isActive ? (
                                 <span className="inline-flex min-w-5 shrink-0 items-center justify-center rounded-full bg-primary px-1.5 py-0.5 text-[11px] font-bold text-white">
@@ -692,7 +718,7 @@ export function ChatPage() {
                             <div className="mt-0.5 flex items-center justify-between gap-2">
                               <p className="truncate text-xs text-text-muted">
                                 {thread.lastMessage
-                                  ? thread.lastMessage.content
+                                  ? formatChatPreview(thread.lastMessage.content, thread.lastMessage.hasImage)
                                   : thread.partnerDepartment}
                               </p>
                               {thread.unreadCount > 0 && !isActive && (
@@ -806,7 +832,7 @@ export function ChatPage() {
                                 <div className="mt-0.5 flex items-center justify-between gap-2">
                                   <p className="truncate text-xs text-text-muted">
                                     {room.lastMessage
-                                      ? `${room.lastMessage.senderName}: ${room.lastMessage.content}`
+                                      ? `${room.lastMessage.senderName}: ${formatChatPreview(room.lastMessage.content, room.lastMessage.hasImage)}`
                                       : 'Chưa có tin nhắn nào'}
                                   </p>
                                   {room.unreadCount > 0 && !isActive && (
@@ -940,39 +966,45 @@ export function ChatPage() {
                             msg.isMine ? 'items-end' : 'items-start',
                           )}
                         >
-                          <div
-                            className={cn(
-                              'rounded-2xl px-3.5 py-2.5 text-sm shadow-sm',
-                              msg.isMine
-                                ? 'rounded-tr-sm bg-primary text-white'
-                                : 'rounded-tl-sm border border-border bg-surface text-text',
-                            )}
-                          >
-                            {msg.imageUrl && (
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  setLightboxImage({
-                                    src: msg.imageUrl!,
-                                    title: `Ảnh từ ${msg.senderName}`,
-                                    subtitle: activeDirectMeta?.partnerName,
-                                  })
-                                }
-                                className="mb-2 block overflow-hidden rounded-lg"
+                          {(() => {
+                            const sticker = !msg.imageUrl ? parseStickerMessage(msg.content) : null
+                            if (sticker) return <StickerBubble sticker={sticker} />
+                            return (
+                              <div
+                                className={cn(
+                                  'rounded-2xl px-3.5 py-2.5 text-sm shadow-sm',
+                                  msg.isMine
+                                    ? 'rounded-tr-sm bg-primary text-white'
+                                    : 'rounded-tl-sm border border-border bg-surface text-text',
+                                )}
                               >
-                                <img
-                                  src={msg.imageUrl}
-                                  alt="Ảnh đính kèm trong chat"
-                                  className="max-h-60 max-w-full rounded-lg object-cover"
-                                />
-                              </button>
-                            )}
-                            {msg.content && (
-                              <p className="whitespace-pre-wrap break-words leading-relaxed">
-                                {msg.content}
-                              </p>
-                            )}
-                          </div>
+                                {msg.imageUrl && (
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      setLightboxImage({
+                                        src: msg.imageUrl!,
+                                        title: `Ảnh từ ${msg.senderName}`,
+                                        subtitle: activeDirectMeta?.partnerName,
+                                      })
+                                    }
+                                    className="mb-2 block overflow-hidden rounded-lg"
+                                  >
+                                    <img
+                                      src={msg.imageUrl}
+                                      alt="Ảnh đính kèm trong chat"
+                                      className="max-h-60 max-w-full rounded-lg object-cover"
+                                    />
+                                  </button>
+                                )}
+                                {msg.content && (
+                                  <p className="whitespace-pre-wrap break-words leading-relaxed">
+                                    {msg.content}
+                                  </p>
+                                )}
+                              </div>
+                            )
+                          })()}
                           <span className="px-1 text-[10px] text-text-muted">
                             {formatChatTime(msg.createdAt)}
                           </span>
@@ -1020,6 +1052,11 @@ export function ChatPage() {
                     >
                       <ImagePlus aria-hidden="true" className="size-5" />
                     </button>
+                    <ChatEmojiStickerPicker
+                      disabled={sendDirectMsg.isPending || uploadingImage}
+                      onSelectEmoji={(emoji) => setDraft((prev) => `${prev}${emoji}`)}
+                      onSelectSticker={(sticker) => handleSendSticker(sticker.id)}
+                    />
                     <textarea
                       rows={1}
                       value={draft}
@@ -1179,39 +1216,45 @@ export function ChatPage() {
                               </span>
                             </div>
                           )}
-                          <div
-                            className={cn(
-                              'rounded-2xl px-3.5 py-2.5 text-sm shadow-sm',
-                              msg.isMine
-                                ? 'rounded-tr-sm bg-teal text-white'
-                                : 'rounded-tl-sm border border-border bg-surface text-text',
-                            )}
-                          >
-                            {msg.imageUrl && (
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  setLightboxImage({
-                                    src: msg.imageUrl!,
-                                    title: `Ảnh từ ${msg.senderName}`,
-                                    subtitle: 'Hỗ trợ trực tiếp',
-                                  })
-                                }
-                                className="mb-2 block overflow-hidden rounded-lg"
+                          {(() => {
+                            const sticker = !msg.imageUrl ? parseStickerMessage(msg.content) : null
+                            if (sticker) return <StickerBubble sticker={sticker} />
+                            return (
+                              <div
+                                className={cn(
+                                  'rounded-2xl px-3.5 py-2.5 text-sm shadow-sm',
+                                  msg.isMine
+                                    ? 'rounded-tr-sm bg-teal text-white'
+                                    : 'rounded-tl-sm border border-border bg-surface text-text',
+                                )}
                               >
-                                <img
-                                  src={msg.imageUrl}
-                                  alt="Ảnh đính kèm hỗ trợ"
-                                  className="max-h-60 max-w-full rounded-lg object-cover"
-                                />
-                              </button>
-                            )}
-                            {msg.content && (
-                              <p className="whitespace-pre-wrap break-words leading-relaxed">
-                                {msg.content}
-                              </p>
-                            )}
-                          </div>
+                                {msg.imageUrl && (
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      setLightboxImage({
+                                        src: msg.imageUrl!,
+                                        title: `Ảnh từ ${msg.senderName}`,
+                                        subtitle: 'Hỗ trợ trực tiếp',
+                                      })
+                                    }
+                                    className="mb-2 block overflow-hidden rounded-lg"
+                                  >
+                                    <img
+                                      src={msg.imageUrl}
+                                      alt="Ảnh đính kèm hỗ trợ"
+                                      className="max-h-60 max-w-full rounded-lg object-cover"
+                                    />
+                                  </button>
+                                )}
+                                {msg.content && (
+                                  <p className="whitespace-pre-wrap break-words leading-relaxed">
+                                    {msg.content}
+                                  </p>
+                                )}
+                              </div>
+                            )
+                          })()}
                           <span className="px-1 text-[10px] text-text-muted">
                             {formatChatTime(msg.createdAt)}
                           </span>
@@ -1259,6 +1302,11 @@ export function ChatPage() {
                     >
                       <ImagePlus aria-hidden="true" className="size-5" />
                     </button>
+                    <ChatEmojiStickerPicker
+                      disabled={sendSupportMsg.isPending || uploadingImage}
+                      onSelectEmoji={(emoji) => setDraft((prev) => `${prev}${emoji}`)}
+                      onSelectSticker={(sticker) => handleSendSticker(sticker.id)}
+                    />
                     <textarea
                       rows={1}
                       value={draft}
@@ -1429,9 +1477,14 @@ export function ChatPage() {
                           >
                             {!msg.isMine && (
                               <div className="flex flex-wrap items-center gap-1.5 px-1">
-                                <span className="text-xs font-bold text-navy">
+                                <button
+                                  type="button"
+                                  onClick={() => handleStartDirectWithUser(msg.senderUserId)}
+                                  title={`Nhắn tin riêng cho ${msg.senderName}`}
+                                  className="text-xs font-bold text-navy hover:text-primary-strong hover:underline"
+                                >
                                   {msg.senderName}
-                                </span>
+                                </button>
                                 {msg.senderClubRole === 'LEADER' && (
                                   <span className="inline-flex items-center gap-0.5 rounded bg-primary/10 px-1.5 py-0.5 text-[10px] font-bold text-primary-strong">
                                     <Shield aria-hidden="true" className="size-2.5" /> Trưởng CLB
@@ -1478,47 +1531,56 @@ export function ChatPage() {
                                 </div>
                               )}
 
-                              <div
-                                className={cn(
-                                  'rounded-2xl px-3.5 py-2.5 text-sm shadow-sm',
-                                  msg.deletedAt
-                                    ? 'border border-dashed border-border bg-surface/60 italic text-text-muted'
-                                    : msg.isMine
-                                      ? 'rounded-tr-sm bg-primary text-white'
-                                      : 'rounded-tl-sm border border-border bg-surface text-text',
-                                )}
-                              >
-                                {msg.deletedAt ? (
-                                  <span>Tin nhắn đã được thu hồi</span>
-                                ) : (
-                                  <>
-                                    {msg.imageUrl && (
-                                      <button
-                                        type="button"
-                                        onClick={() =>
-                                          setLightboxImage({
-                                            src: msg.imageUrl!,
-                                            title: `Ảnh từ ${msg.senderName}`,
-                                            subtitle: activeRoomMeta?.name,
-                                          })
-                                        }
-                                        className="mb-2 block overflow-hidden rounded-lg"
-                                      >
-                                        <img
-                                          src={msg.imageUrl}
-                                          alt="Ảnh đính kèm trong chat"
-                                          className="max-h-60 max-w-full rounded-lg object-cover"
-                                        />
-                                      </button>
+                              {(() => {
+                                const sticker =
+                                  !msg.deletedAt && !msg.imageUrl
+                                    ? parseStickerMessage(msg.content)
+                                    : null
+                                if (sticker) return <StickerBubble sticker={sticker} />
+                                return (
+                                  <div
+                                    className={cn(
+                                      'rounded-2xl px-3.5 py-2.5 text-sm shadow-sm',
+                                      msg.deletedAt
+                                        ? 'border border-dashed border-border bg-surface/60 italic text-text-muted'
+                                        : msg.isMine
+                                          ? 'rounded-tr-sm bg-primary text-white'
+                                          : 'rounded-tl-sm border border-border bg-surface text-text',
                                     )}
-                                    {msg.content && (
-                                      <p className="whitespace-pre-wrap break-words leading-relaxed">
-                                        {msg.content}
-                                      </p>
+                                  >
+                                    {msg.deletedAt ? (
+                                      <span>Tin nhắn đã được thu hồi</span>
+                                    ) : (
+                                      <>
+                                        {msg.imageUrl && (
+                                          <button
+                                            type="button"
+                                            onClick={() =>
+                                              setLightboxImage({
+                                                src: msg.imageUrl!,
+                                                title: `Ảnh từ ${msg.senderName}`,
+                                                subtitle: activeRoomMeta?.name,
+                                              })
+                                            }
+                                            className="mb-2 block overflow-hidden rounded-lg"
+                                          >
+                                            <img
+                                              src={msg.imageUrl}
+                                              alt="Ảnh đính kèm trong chat"
+                                              className="max-h-60 max-w-full rounded-lg object-cover"
+                                            />
+                                          </button>
+                                        )}
+                                        {msg.content && (
+                                          <p className="whitespace-pre-wrap break-words leading-relaxed">
+                                            {msg.content}
+                                          </p>
+                                        )}
+                                      </>
                                     )}
-                                  </>
-                                )}
-                              </div>
+                                  </div>
+                                )
+                              })()}
 
                               {!msg.isMine && !msg.deletedAt && (
                                 <div className="flex items-center gap-1 opacity-0 transition-opacity group-hover:opacity-100">
@@ -1599,6 +1661,11 @@ export function ChatPage() {
                     >
                       <ImagePlus aria-hidden="true" className="size-5" />
                     </button>
+                    <ChatEmojiStickerPicker
+                      disabled={sendMessage.isPending || uploadingImage}
+                      onSelectEmoji={(emoji) => setDraft((prev) => `${prev}${emoji}`)}
+                      onSelectSticker={(sticker) => handleSendSticker(sticker.id)}
+                    />
 
                     <textarea
                       rows={1}
@@ -1707,7 +1774,14 @@ export function ChatPage() {
                       </span>
                     )}
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-bold text-navy">{colleague.fullName}</p>
+                      <div className="flex items-center gap-1.5">
+                        <p className="truncate text-sm font-bold text-navy">{colleague.fullName}</p>
+                        {colleague.sharedClubName && (
+                          <span className="shrink-0 rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-bold text-primary-strong">
+                            Cùng CLB · {colleague.sharedClubName}
+                          </span>
+                        )}
+                      </div>
                       <p className="truncate text-xs text-text-muted">
                         {colleague.employeeId} · {colleague.department}
                       </p>

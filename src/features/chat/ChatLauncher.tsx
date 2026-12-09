@@ -30,6 +30,15 @@ import {
   useSupportThreads,
 } from '@/features/chat/chat-query'
 import { uploadChatImage } from '@/features/chat/chat-service'
+import {
+  ChatEmojiStickerPicker,
+  StickerBubble,
+} from '@/features/chat/ChatEmojiStickerPicker'
+import {
+  encodeSticker,
+  formatChatPreview,
+  parseStickerMessage,
+} from '@/features/chat/chat-stickers'
 import type { ClubChatRoom, DirectThread, SupportThread } from '@/features/chat/chat-types'
 import { useNavigationItemVisible } from '@/features/navigation/navigation-config'
 import { extractPastedImageFile } from '@/lib/clipboard-image'
@@ -400,7 +409,16 @@ export function ChatLauncher({ className }: ChatLauncherProps) {
                         </span>
                       )}
                       <div className="min-w-0 flex-1">
-                        <p className="truncate text-sm font-bold text-navy">{colleague.fullName}</p>
+                        <div className="flex items-center gap-1.5">
+                          <p className="truncate text-sm font-bold text-navy">
+                            {colleague.fullName}
+                          </p>
+                          {colleague.sharedClubName && (
+                            <span className="shrink-0 rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-bold text-primary-strong">
+                              Cùng CLB · {colleague.sharedClubName}
+                            </span>
+                          )}
+                        </div>
                         <p className="truncate text-xs text-text-muted">
                           {colleague.employeeId} · {colleague.department}
                         </p>
@@ -493,7 +511,7 @@ function RoomRow({ room, onSelect }: { room: ClubChatRoom; onSelect: () => void 
         <p className="truncate text-xs font-semibold text-primary-strong">#{room.name}</p>
         <p className="mt-0.5 truncate text-xs text-text-muted">
           {room.lastMessage
-            ? `${room.lastMessage.senderName}: ${room.lastMessage.content || '[Hình ảnh]'}`
+            ? `${room.lastMessage.senderName}: ${formatChatPreview(room.lastMessage.content, room.lastMessage.hasImage)}`
             : 'Chưa có tin nhắn nào'}
         </p>
       </div>
@@ -531,7 +549,7 @@ function DirectThreadRow({ thread, onSelect }: { thread: DirectThread; onSelect:
         <p className="truncate text-[11px] text-text-muted">{thread.partnerDepartment}</p>
         <p className="mt-0.5 truncate text-xs text-text-muted">
           {thread.lastMessage
-            ? `${thread.lastMessage.senderName}: ${thread.lastMessage.content || '[Hình ảnh]'}`
+            ? `${thread.lastMessage.senderName}: ${formatChatPreview(thread.lastMessage.content, thread.lastMessage.hasImage)}`
             : 'Bắt đầu trò chuyện'}
         </p>
       </div>
@@ -577,7 +595,7 @@ function SupportThreadRow({
         </p>
         <p className="mt-0.5 truncate text-xs text-text-muted">
           {thread.lastMessage
-            ? `${thread.lastMessage.senderName}: ${thread.lastMessage.content || '[Hình ảnh]'}`
+            ? `${thread.lastMessage.senderName}: ${formatChatPreview(thread.lastMessage.content, thread.lastMessage.hasImage)}`
             : 'Chưa có tin nhắn nào'}
         </p>
       </div>
@@ -819,30 +837,40 @@ function InlineChatContainer({
                     )}
                   </div>
                 )}
-                <div
-                  className={cn(
-                    'inline-block rounded-2xl px-3 py-2 text-left text-sm leading-relaxed shadow-2xs',
-                    msg.isMine
-                      ? 'rounded-br-sm bg-primary text-white'
-                      : 'rounded-bl-sm border border-border bg-background text-navy',
-                  )}
-                >
-                  {msg.imageUrl && (
-                    <a
-                      href={msg.imageUrl}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="mb-1.5 block overflow-hidden rounded-lg"
+                {(() => {
+                  const sticker = !msg.imageUrl ? parseStickerMessage(msg.content) : null
+                  if (sticker) {
+                    return <StickerBubble sticker={sticker} />
+                  }
+                  return (
+                    <div
+                      className={cn(
+                        'inline-block rounded-2xl px-3 py-2 text-left text-sm leading-relaxed shadow-2xs',
+                        msg.isMine
+                          ? 'rounded-br-sm bg-primary text-white'
+                          : 'rounded-bl-sm border border-border bg-background text-navy',
+                      )}
                     >
-                      <img
-                        src={msg.imageUrl}
-                        alt="Ảnh đính kèm"
-                        className="max-h-48 w-full rounded-lg object-cover"
-                      />
-                    </a>
-                  )}
-                  {msg.content && <p className="whitespace-pre-wrap break-words">{msg.content}</p>}
-                </div>
+                      {msg.imageUrl && (
+                        <a
+                          href={msg.imageUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="mb-1.5 block overflow-hidden rounded-lg"
+                        >
+                          <img
+                            src={msg.imageUrl}
+                            alt="Ảnh đính kèm"
+                            className="max-h-48 w-full rounded-lg object-cover"
+                          />
+                        </a>
+                      )}
+                      {msg.content && (
+                        <p className="whitespace-pre-wrap break-words">{msg.content}</p>
+                      )}
+                    </div>
+                  )
+                })()}
                 <p className="px-1 text-[10px] text-text-muted">{formatChatTime(msg.createdAt)}</p>
               </div>
             </div>
@@ -889,6 +917,15 @@ function InlineChatContainer({
               <ImagePlus className="size-4" />
             )}
           </button>
+          <ChatEmojiStickerPicker
+            compact
+            disabled={sending || uploading}
+            onSelectEmoji={(emoji) => setDraft((prev) => `${prev}${emoji}`)}
+            onSelectSticker={(sticker) => {
+              if (sending || uploading) return
+              onSend(encodeSticker(sticker.id), null, () => {})
+            }}
+          />
           <input
             type="text"
             value={draft}

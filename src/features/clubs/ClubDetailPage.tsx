@@ -16,7 +16,7 @@ import {
   X,
   ZoomIn,
 } from 'lucide-react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 
 import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
@@ -25,6 +25,7 @@ import { ImageLightbox, type LightboxImage } from '@/components/ui/ImageLightbox
 import { Skeleton } from '@/components/ui/Skeleton'
 import { useToast } from '@/components/ui/toast-context'
 import { useAuth } from '@/features/auth/AuthContext'
+import { useStartDirectThread } from '@/features/chat/chat-query'
 import {
   useReviewClubJoinRequest,
   useUpdateClubMemberRole,
@@ -46,8 +47,10 @@ const CLUB_HIGHLIGHTS_BY_CATEGORY: Record<ClubCategory, [string, string, string]
 
 export function ClubDetailPage() {
   const { clubId } = useParams()
+  const navigate = useNavigate()
   const { user } = useAuth()
   const { toast } = useToast()
+  const startDirectMutation = useStartDirectThread()
   const [lightboxImage, setLightboxImage] = useState<LightboxImage | null>(null)
   const [showJoinForm, setShowJoinForm] = useState(false)
   const [joinNote, setJoinNote] = useState('')
@@ -594,52 +597,76 @@ export function ClubDetailPage() {
                             {member.department} · {member.company}
                           </p>
                         </div>
-                        {canAppointDeputy && member.clubRole !== 'LEADER' && (
-                          <div>
-                            {member.clubRole === 'DEPUTY' ? (
-                              <Button
-                                size="sm"
-                                variant="ghost"
-                                loading={roleMutation.isPending}
-                                onClick={() =>
-                                  roleMutation.mutate(
-                                    { userId: member.userId, clubRole: 'MEMBER' },
-                                    {
-                                      onSuccess: () =>
-                                        toast(`Đã gỡ quyền Phó CLB của ${member.name}.`, {
-                                          variant: 'info',
-                                        }),
-                                    },
-                                  )
-                                }
-                              >
-                                <UserMinus aria-hidden="true" className="size-4" />
-                                Gỡ Phó CLB
-                              </Button>
-                            ) : (
-                              <Button
-                                size="sm"
-                                variant="secondary"
-                                loading={roleMutation.isPending}
-                                onClick={() =>
-                                  roleMutation.mutate(
-                                    { userId: member.userId, clubRole: 'DEPUTY' },
-                                    {
-                                      onSuccess: () =>
-                                        toast(
-                                          `Đã bổ nhiệm ${member.name} làm Phó CLB (Ban chủ nhiệm).`,
-                                          { variant: 'success' },
-                                        ),
-                                    },
-                                  )
-                                }
-                              >
-                                <UserCheck aria-hidden="true" className="size-4" />
-                                Bổ nhiệm Phó CLB
-                              </Button>
-                            )}
-                          </div>
-                        )}
+                        <div className="flex flex-wrap items-center gap-2">
+                          {member.userId !== user?.id && (
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              loading={startDirectMutation.isPending}
+                              onClick={() =>
+                                startDirectMutation.mutate(member.userId, {
+                                  onSuccess: (thread) => void navigate(`/chat?dm=${thread.id}`),
+                                  onError: (err) =>
+                                    toast(
+                                      err instanceof Error
+                                        ? err.message
+                                        : 'Không thể mở cuộc trò chuyện.',
+                                      { variant: 'error' },
+                                    ),
+                                })
+                              }
+                            >
+                              <MessageSquare aria-hidden="true" className="size-4" />
+                              Nhắn riêng
+                            </Button>
+                          )}
+                          {canAppointDeputy && member.clubRole !== 'LEADER' && (
+                            <div>
+                              {member.clubRole === 'DEPUTY' ? (
+                                <Button
+                                  size="sm"
+                                  variant="ghost"
+                                  loading={roleMutation.isPending}
+                                  onClick={() =>
+                                    roleMutation.mutate(
+                                      { userId: member.userId, clubRole: 'MEMBER' },
+                                      {
+                                        onSuccess: () =>
+                                          toast(`Đã gỡ quyền Phó CLB của ${member.name}.`, {
+                                            variant: 'info',
+                                          }),
+                                      },
+                                    )
+                                  }
+                                >
+                                  <UserMinus aria-hidden="true" className="size-4" />
+                                  Gỡ Phó CLB
+                                </Button>
+                              ) : (
+                                <Button
+                                  size="sm"
+                                  variant="secondary"
+                                  loading={roleMutation.isPending}
+                                  onClick={() =>
+                                    roleMutation.mutate(
+                                      { userId: member.userId, clubRole: 'DEPUTY' },
+                                      {
+                                        onSuccess: () =>
+                                          toast(
+                                            `Đã bổ nhiệm ${member.name} làm Phó CLB (Ban chủ nhiệm).`,
+                                            { variant: 'success' },
+                                          ),
+                                      },
+                                    )
+                                  }
+                                >
+                                  <UserCheck aria-hidden="true" className="size-4" />
+                                  Bổ nhiệm Phó CLB
+                                </Button>
+                              )}
+                            </div>
+                          )}
+                        </div>
                       </div>
                     ))}
                   </div>

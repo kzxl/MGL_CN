@@ -47,7 +47,7 @@ export async function notifyAdminsAndHr(
   payload: NotificationPayload,
 ) {
   const rows = await database.all<{ id: string; roles: string }>(
-    "SELECT id, roles FROM users WHERE status='ACTIVE' AND (roles LIKE '%ADMIN%' OR roles LIKE '%HR%')",
+    "SELECT id, roles FROM users WHERE roles LIKE '%ADMIN%' OR roles LIKE '%HR%'",
   )
   const targetIds = rows
     .filter((row) => row.id !== excludeUserId)
@@ -70,9 +70,7 @@ export async function notifyAllActiveUsers(
   excludeUserId: string | null,
   payload: NotificationPayload,
 ) {
-  const rows = await database.all<{ id: string }>(
-    "SELECT id FROM users WHERE status='ACTIVE'",
-  )
+  const rows = await database.all<{ id: string }>('SELECT id FROM users')
   const targetIds = rows.map((row) => row.id).filter((id) => id !== excludeUserId)
   await notifyUsers(database, targetIds, payload)
 }

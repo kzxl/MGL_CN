@@ -38,6 +38,16 @@ function orderedPair(id1: string, id2: string): [string, string] {
   return id1 < id2 ? [id1, id2] : [id2, id1]
 }
 
+function normalizeVi(text: string): string {
+  return text
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/đ/g, 'd')
+    .replace(/Đ/g, 'D')
+    .toLowerCase()
+    .trim()
+}
+
 const sendDirectMessageInput = z
   .object({
     content: z.string().trim().max(2000).optional().default(''),
@@ -60,59 +70,71 @@ const startThreadInput = z.object({
 })
 
 export function registerDirectChatRoutes(app: Express, database: AppDatabase) {
-  // Tìm đồng nghiệp để bắt đầu chat riêng 1-1
+  // Tìm đồng nghiệp để bắt đầu chat riêng 1-1 (hỗ trợ tìm không dấu & ưu tiên thành viên cùng CLB)
   app.get(
     '/api/chat/direct/users',
     requireAuth,
     route(async (request, response) => {
       const auth = getAuth(request)
       const q = typeof request.query.q === 'string' ? request.query.q.trim() : ''
-      const like = `%${q}%`
-      const rows = q
-        ? await database.all<{
-            id: string
-            employee_id: string
-            full_name: string
-            department: string
-            company: string
-            avatar_url: string | null
-          }>(
-            `SELECT id, employee_id, full_name, department, company, avatar_url
-               FROM users
-              WHERE status='ACTIVE'
-                AND id <> ?
-                AND (full_name LIKE ? OR employee_id LIKE ? OR department LIKE ?)
-              ORDER BY full_name ASC
-              LIMIT 20`,
-            [auth.id, like, like, like],
-          )
-        : await database.all<{
-            id: string
-            employee_id: string
-            full_name: string
-            department: string
-            company: string
-            avatar_url: string | null
-          }>(
-            `SELECT id, employee_id, full_name, department, company, avatar_url
-               FROM users
-              WHERE status='ACTIVE'
-                AND id <> ?
-              ORDER BY full_name ASC
-              LIMIT 20`,
-            [auth.id],
-          )
+      const qNorm = normalizeVi(q)
 
-      response.json({
-        data: rows.map((u) => ({
-          id: u.id,
-          employeeId: u.employee_id,
-          fullName: u.full_name,
-          department: u.department,
-          company: u.company,
-          avatarUrl: u.avatar_url,
-        })),
-      })
+      const sharedClubRows = await database.all<{ user_id: string; club_name: string }>(
+        `SELECT m2.user_id, c.name AS club_name
+           FROM club_memberships m1
+           JOIN club_memberships m2 ON m2.club_id = m1.club_id AND m2.user_id <> ?
+           JOIN clubs c ON c.id = m1.club_id AND c.status = 'ACTIVE'
+          WHERE m1.user_id = ?`,
+        [auth.id, auth.id],
+      )
+      const sharedClubsByUser = new Map<string, string[]>()
+      for (const row of sharedClubRows) {
+        const list = sharedClubsByUser.get(row.user_id) ?? []
+        if (!list.includes(row.club_name)) list.push(row.club_name)
+        sharedClubsByUser.set(row.user_id, list)
+      }
+
+      const rows = await database.all<{
+        id: string
+        employee_id: string
+        full_name: string
+        department: string
+        company: string
+        avatar_url: string | null
+      }>(
+        `SELECT id, employee_id, full_name, department, company, avatar_url
+           FROM users
+          WHERE id <> ?
+          ORDER BY full_name ASC`,
+        [auth.id],
+      )
+
+      const filtered = rows
+        .map((u) => {
+          const sharedClubs = sharedClubsByUser.get(u.id) ?? []
+          return {
+            id: u.id,
+            employeeId: u.employee_id,
+            fullName: u.full_name,
+            department: u.department,
+            company: u.company,
+            avatarUrl: u.avatar_url,
+            sharedClubName: sharedClubs[0] ?? null,
+            _search: normalizeVi(
+              `${u.full_name} ${u.employee_id} ${u.department} ${u.company} ${sharedClubs.join(' ')}`,
+            ),
+          }
+        })
+        .filter((u) => !qNorm || u._search.includes(qNorm))
+        .sort((a, b) => {
+          if (a.sharedClubName && !b.sharedClubName) return -1
+          if (!a.sharedClubName && b.sharedClubName) return 1
+          return a.fullName.localeCompare(b.fullName, 'vi')
+        })
+        .slice(0, 30)
+        .map(({ _search: _unused, ...rest }) => rest)
+
+      response.json({ data: filtered })
     }),
   )
 
@@ -228,7 +250,7 @@ export function registerDirectChatRoutes(app: Express, database: AppDatabase) {
         company: string
         avatar_url: string | null
       }>(
-        "SELECT id, employee_id, full_name, department, company, avatar_url FROM users WHERE id=? AND status='ACTIVE'",
+        'SELECT id, employee_id, full_name, department, company, avatar_url FROM users WHERE id=?',
         [targetUserId],
       )
       if (!partner) {

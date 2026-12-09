@@ -736,13 +736,18 @@ export function registerTournamentRoutes(app: Express, database: AppDatabase) {
   app.get(
     '/api/tournaments',
     requireAuth,
-    route(async (_request, response) => {
+    route(async (request, response) => {
+      const auth = getAuth(request)
+      const isAdminOrHr = auth.roles.includes('ADMIN') || auth.roles.includes('HR') ? 1 : 0
       const rows = await database.all<TournamentRow>(
         `SELECT t.*, c.name AS club_name,
                 (SELECT COUNT(*) FROM tournament_sports s WHERE s.tournament_id=t.id) AS sport_count
            FROM tournaments t
            LEFT JOIN clubs c ON c.id=t.club_id
+          WHERE (t.club_id IS NULL OR ? = 1 OR COALESCE(c.visibility, 'PUBLIC') = 'PUBLIC' OR c.leader_user_id = ?
+                 OR EXISTS (SELECT 1 FROM club_memberships m WHERE m.club_id = c.id AND m.user_id = ?))
           ORDER BY t.starts_at DESC`,
+        [isAdminOrHr, auth.id, auth.id],
       )
       response.json({
         data: rows.map((row) => ({
@@ -761,6 +766,26 @@ export function registerTournamentRoutes(app: Express, database: AppDatabase) {
       const tournament = await loadTournament(database, String(request.params.id))
       if (!tournament)
         throw new TournamentError(404, 'Không tìm thấy giải đấu.', 'TOURNAMENT_NOT_FOUND')
+      if (tournament.club_id) {
+        const club = await database.get<{ visibility: string | null; leader_user_id: string | null }>(
+          'SELECT visibility, leader_user_id FROM clubs WHERE id=?',
+          [tournament.club_id],
+        )
+        const isAdminOrHr = auth.roles.includes('ADMIN') || auth.roles.includes('HR')
+        if (club && (club.visibility ?? 'PUBLIC') === 'PRIVATE' && !isAdminOrHr && club.leader_user_id !== auth.id) {
+          const isMember = await database.get(
+            'SELECT 1 AS found FROM club_memberships WHERE club_id=? AND user_id=?',
+            [tournament.club_id, auth.id],
+          )
+          if (!isMember) {
+            throw new TournamentError(
+              403,
+              'Giải đấu này thuộc CLB hoạt động riêng tư. Chỉ thành viên CLB mới có thể truy cập.',
+              'PRIVATE_CLUB',
+            )
+          }
+        }
+      }
       const access = await permissions(database, auth, tournament)
       const sports = await database.all<SportRow>(
         'SELECT * FROM tournament_sports WHERE tournament_id=? ORDER BY created_at ASC',

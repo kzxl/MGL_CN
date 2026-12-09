@@ -125,7 +125,14 @@ async function buildInternalContext(database: AppDatabase, userId: string): Prom
         [userId],
       ),
       database.all<{ title: string; author_name: string; created_at: string }>(
-        'SELECT title, author_name, created_at FROM community_posts ORDER BY created_at DESC LIMIT 5',
+        `SELECT p.title, p.author_name, p.created_at
+           FROM community_posts p
+           LEFT JOIN clubs c ON c.id = p.club_id
+          WHERE (p.club_id IS NULL OR COALESCE(c.visibility, 'PUBLIC') = 'PUBLIC'
+                 OR c.leader_user_id = ?
+                 OR EXISTS (SELECT 1 FROM club_memberships m WHERE m.club_id = c.id AND m.user_id = ?))
+          ORDER BY p.created_at DESC LIMIT 5`,
+        [userId, userId],
       ),
     ])
 

@@ -1194,22 +1194,35 @@ export function createApp(database: AppDatabase) {
     const normalized = query.toLocaleLowerCase('vi')
     const matches = (...values: Array<string | null | undefined>) =>
       values.join(' ').toLocaleLowerCase('vi').includes(normalized)
+    const auth = getAuth(request)
+    const currentUserId = auth.id
+    const isAdminOrHr = auth.roles.includes('ADMIN') || auth.roles.includes('HR') ? 1 : 0
     const [eventRows, clubRows, postRows, userRows] = await Promise.all([
       database.all<SearchEventRow>(
         `SELECT id,title,description,location,category,start_at,capacity,registered_count,status
            FROM events WHERE status<>'DRAFT' ORDER BY start_at ASC`,
       ),
       database.all<SearchClubRow>(
-        'SELECT id,name,description,category,member_count FROM clubs ORDER BY member_count DESC',
+        `SELECT c.id,c.name,c.description,c.category,c.member_count
+           FROM clubs c
+          WHERE (? = 1 OR COALESCE(c.visibility, 'PUBLIC') = 'PUBLIC' OR c.leader_user_id = ?
+                 OR EXISTS (SELECT 1 FROM club_memberships m WHERE m.club_id = c.id AND m.user_id = ?))
+          ORDER BY c.member_count DESC`,
+        [isAdminOrHr, currentUserId, currentUserId],
       ),
       database.all<SearchPostRow>(
-        'SELECT id,title,content,author_name,created_at FROM community_posts ORDER BY created_at DESC',
+        `SELECT p.id,p.title,p.content,p.author_name,p.created_at
+           FROM community_posts p
+           LEFT JOIN clubs c ON c.id = p.club_id
+          WHERE (p.club_id IS NULL OR ? = 1 OR COALESCE(c.visibility, 'PUBLIC') = 'PUBLIC' OR c.leader_user_id = ?
+                 OR EXISTS (SELECT 1 FROM club_memberships m WHERE m.club_id = c.id AND m.user_id = ?))
+          ORDER BY p.created_at DESC`,
+        [isAdminOrHr, currentUserId, currentUserId],
       ),
       database.all<SearchUserRow>(
         'SELECT id,employee_id,full_name,department,job_title,avatar_url FROM users ORDER BY full_name',
       ),
     ])
-    const currentUserId = getAuth(request).id
     return response.json({
       data: {
         events: eventRows
@@ -2133,13 +2146,19 @@ export function createApp(database: AppDatabase) {
   })
 
   app.get('/api/community/posts', requireAuth, async (request, response) => {
+    const auth = getAuth(request)
+    const isAdminOrHr = auth.roles.includes('ADMIN') || auth.roles.includes('HR') ? 1 : 0
     const data = await database.all(
       `SELECT p.*, MAX(u.avatar_url) AS author_avatar_url,
     COUNT(DISTINCT l.user_id) AS like_count, COUNT(DISTINCT c.id) AS comment_count,
     MAX(CASE WHEN l.user_id=? THEN 1 ELSE 0 END) AS liked_by_current_user FROM community_posts p
     LEFT JOIN users u ON u.id=p.author_user_id
-    LEFT JOIN community_likes l ON l.post_id=p.id LEFT JOIN community_comments c ON c.post_id=p.id GROUP BY p.id ORDER BY p.created_at DESC`,
-      [getAuth(request).id],
+    LEFT JOIN clubs cl ON cl.id=p.club_id
+    LEFT JOIN community_likes l ON l.post_id=p.id LEFT JOIN community_comments c ON c.post_id=p.id
+    WHERE (p.club_id IS NULL OR ? = 1 OR COALESCE(cl.visibility, 'PUBLIC') = 'PUBLIC' OR cl.leader_user_id = ?
+           OR EXISTS (SELECT 1 FROM club_memberships cm WHERE cm.club_id = cl.id AND cm.user_id = ?))
+    GROUP BY p.id ORDER BY p.created_at DESC`,
+      [auth.id, isAdminOrHr, auth.id, auth.id],
     )
     return response.json({
       data: await Promise.all(

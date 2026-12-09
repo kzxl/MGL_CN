@@ -1,6 +1,6 @@
 import type { Express, NextFunction, Request, Response } from 'express'
 
-import { requireAuth, requireRole } from './auth.js'
+import { getAuth, requireAuth, requireRole } from './auth.js'
 import type { AppDatabase } from './data-store.js'
 
 type ClubRow = {
@@ -69,9 +69,18 @@ export function registerClubActivityStatsRoutes(app: Express, database: AppDatab
     const to = isoOrUndefined(request.query.to) ?? now.toISOString()
     if (new Date(to) < new Date(from)) throw new StatsError(400, 'Khoảng thời gian không hợp lệ.')
 
+    const auth = getAuth(request)
+    const isAdminOrHr = auth.roles.includes('ADMIN') || auth.roles.includes('HR') ? 1 : 0
+
     const [clubs, sessions, attendance, memberships, mhcMembers, tournaments] = await Promise.all([
       database.all<ClubRow>(
-        "SELECT id,name,category,member_count,mhc_eligible FROM clubs WHERE status='ACTIVE' ORDER BY name",
+        `SELECT c.id,c.name,c.category,c.member_count,c.mhc_eligible
+           FROM clubs c
+          WHERE c.status='ACTIVE'
+            AND (? = 1 OR COALESCE(c.visibility, 'PUBLIC') = 'PUBLIC' OR c.leader_user_id = ?
+                 OR EXISTS (SELECT 1 FROM club_memberships m WHERE m.club_id = c.id AND m.user_id = ?))
+          ORDER BY c.name`,
+        [isAdminOrHr, auth.id, auth.id],
       ),
       database.all<SessionRow>(
         `SELECT id,club_id,starts_at,status FROM club_sessions
@@ -95,7 +104,13 @@ export function registerClubActivityStatsRoutes(app: Express, database: AppDatab
               GROUP BY a.club_id`,
       ),
       database.all<{ kind: string; status: string; count: number }>(
-        'SELECT kind,status,COUNT(*) AS count FROM tournaments GROUP BY kind,status',
+        `SELECT t.kind,t.status,COUNT(*) AS count
+           FROM tournaments t
+           LEFT JOIN clubs c ON c.id = t.club_id
+          WHERE (t.club_id IS NULL OR ? = 1 OR COALESCE(c.visibility, 'PUBLIC') = 'PUBLIC' OR c.leader_user_id = ?
+                 OR EXISTS (SELECT 1 FROM club_memberships m WHERE m.club_id = c.id AND m.user_id = ?))
+          GROUP BY t.kind,t.status`,
+        [isAdminOrHr, auth.id, auth.id],
       ),
     ])
 

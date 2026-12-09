@@ -12,6 +12,7 @@ export interface LeaderClub {
   mhcEligible: boolean
   imageUrl?: string | null
   logoUrl?: string | null
+  visibility?: 'PUBLIC' | 'PRIVATE'
   myRole?: 'LEADER' | 'DEPUTY'
   pendingRequestCount?: number
 }

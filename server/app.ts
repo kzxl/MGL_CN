@@ -1366,7 +1366,9 @@ export function createApp(database: AppDatabase) {
     )
 
   app.get('/api/clubs', requireAuth, async (request, response) => {
-    const userId = getAuth(request).id
+    const auth = getAuth(request)
+    const userId = auth.id
+    const isAdminOrHr = auth.roles.includes('ADMIN') || auth.roles.includes('HR')
     const data = await database.all(
       `SELECT c.*,
               (SELECT COUNT(*) FROM club_memberships cm WHERE cm.club_id = c.id) AS member_count,
@@ -1382,8 +1384,9 @@ export function createApp(database: AppDatabase) {
        FROM clubs c
        LEFT JOIN club_memberships m ON m.club_id = c.id AND m.user_id = ?
        LEFT JOIN club_join_requests jr ON jr.club_id = c.id AND jr.user_id = ? AND jr.status = 'PENDING'
+       WHERE (? = 1 OR COALESCE(c.visibility, 'PUBLIC') = 'PUBLIC' OR c.leader_user_id = ? OR m.user_id IS NOT NULL)
        ORDER BY member_count DESC, c.name ASC`,
-      [userId, userId, userId],
+      [userId, userId, userId, isAdminOrHr ? 1 : 0, userId],
     )
     return response.json({ data })
   })
@@ -1396,7 +1399,8 @@ export function createApp(database: AppDatabase) {
       name: string
       leader_user_id: string | null
       leader_name: string
-    }>('SELECT id,name,leader_user_id,leader_name FROM clubs WHERE id=?', [clubId])
+      visibility?: string | null
+    }>('SELECT id,name,leader_user_id,leader_name,visibility FROM clubs WHERE id=?', [clubId])
     if (!club) return response.status(404).json({ error: 'CLUB_NOT_FOUND' })
 
     const membership = await database.get<{ club_role: string }>(
@@ -1408,6 +1412,12 @@ export function createApp(database: AppDatabase) {
     const isDeputy = membership?.club_role === 'DEPUTY'
     const isJoined = Boolean(membership) || isLeader
     const canViewInternal = isJoined || isAdminOrHr
+    if ((club.visibility ?? 'PUBLIC') === 'PRIVATE' && !canViewInternal) {
+      return response.status(403).json({
+        error: 'PRIVATE_CLUB',
+        message: 'Đây là CLB hoạt động riêng tư. Chỉ thành viên được mời mới có thể truy cập.',
+      })
+    }
     const canManage = isLeader || isDeputy || isAdminOrHr
     const canAppointDeputy = isLeader || isAdminOrHr
 
@@ -1618,6 +1628,7 @@ export function createApp(database: AppDatabase) {
           description: z.string().trim().min(10).max(1000).optional(),
           imageUrl: imageUrlInput.nullable().optional(),
           logoUrl: imageUrlInput.nullable().optional(),
+          visibility: z.enum(['PUBLIC', 'PRIVATE']).optional(),
         })
         .safeParse(request.body)
       if (!parsed.success)
@@ -1643,6 +1654,7 @@ export function createApp(database: AppDatabase) {
       if (input.description !== undefined) columns.push(['description', input.description])
       if (input.imageUrl !== undefined) columns.push(['image_url', input.imageUrl])
       if (input.logoUrl !== undefined) columns.push(['logo_url', input.logoUrl])
+      if (input.visibility !== undefined) columns.push(['visibility', input.visibility])
       if (columns.length > 0)
         await database.run(
           `UPDATE clubs SET ${columns.map(([column]) => `${column}=?`).join(',')} WHERE id=?`,
@@ -1806,16 +1818,25 @@ export function createApp(database: AppDatabase) {
       .safeParse(request.body ?? {})
     const note = body.success ? body.data.note?.trim() || null : null
 
-    const club = await database.get<{ id: string; name: string; leader_user_id: string | null }>(
-      'SELECT id,name,leader_user_id FROM clubs WHERE id=?',
-      [clubId],
-    )
+    const club = await database.get<{
+      id: string
+      name: string
+      leader_user_id: string | null
+      visibility?: string | null
+    }>('SELECT id,name,leader_user_id,visibility FROM clubs WHERE id=?', [clubId])
     if (!club) return response.status(404).json({ error: 'CLUB_NOT_FOUND' })
 
     const existing = await database.get<{ club_id: string; club_role: string }>(
       'SELECT club_id, club_role FROM club_memberships WHERE club_id=? AND user_id=?',
       [clubId, userId],
     )
+
+    if (!existing && (club.visibility ?? 'PUBLIC') === 'PRIVATE') {
+      return response.status(403).json({
+        error: 'PRIVATE_CLUB',
+        message: 'CLB riêng tư chỉ tiếp nhận thành viên do Trưởng/Phó CLB mời trực tiếp.',
+      })
+    }
 
     if (existing) {
       if (club.leader_user_id === userId) {

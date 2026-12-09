@@ -3,12 +3,16 @@ import {
   CalendarPlus,
   Check,
   ClipboardCheck,
+  Globe,
   ImagePlus,
+  Lock,
   Pencil,
   Save,
+  Search,
   Shield,
   UserCheck,
   UserMinus,
+  UserPlus,
   Users,
   X,
 } from 'lucide-react'
@@ -24,6 +28,7 @@ import { ImageUploadField } from '@/components/ui/ImageUploadField'
 import { Select } from '@/components/ui/Select'
 import { useToast } from '@/components/ui/toast-context'
 import { useAuth } from '@/features/auth/AuthContext'
+import { useDirectChatUsers } from '@/features/chat/chat-query'
 import { CLUB_CATEGORY_LABELS } from '@/features/clubs/mock-clubs-data'
 import type { ClubCategory } from '@/features/clubs/club-types'
 import { formatFullDate, formatTimeRange } from '@/features/events/event-format'
@@ -32,6 +37,7 @@ import type { LeaderSession } from './club-leader-types'
 import { ClubLeaderAttendanceDialog } from './ClubLeaderAttendanceDialog'
 import { ClubLeaderSessionDialog } from './ClubLeaderSessionDialog'
 import {
+  useAddMyClubMember,
   useMyClubJoinRequests,
   useMyClubMembers,
   useMyClubs,
@@ -39,6 +45,7 @@ import {
   useReviewClubJoinRequest,
   useUpdateClubMemberRole,
   useUpdateMyClubBranding,
+  useUpdateMyClubVisibility,
 } from './club-leader-query'
 import { isApiMode } from '@/lib/api-client'
 
@@ -71,6 +78,8 @@ export function MyClubPage() {
   const reviewMutation = useReviewClubJoinRequest(clubId)
   const roleMutation = useUpdateClubMemberRole(clubId)
   const brandingMutation = useUpdateMyClubBranding(clubId)
+  const visibilityMutation = useUpdateMyClubVisibility(clubId)
+  const addMemberMutation = useAddMyClubMember(clubId)
   const [reviewNotes, setReviewNotes] = useState<Record<string, string>>({})
   const [sessionDialogOpen, setSessionDialogOpen] = useState(false)
   const [editing, setEditing] = useState<LeaderSession | null>(null)
@@ -78,6 +87,9 @@ export function MyClubPage() {
   const [brandingDialogOpen, setBrandingDialogOpen] = useState(false)
   const [draftImageUrl, setDraftImageUrl] = useState<string | null>(null)
   const [draftLogoUrl, setDraftLogoUrl] = useState<string | null>(null)
+  const [inviteDialogOpen, setInviteDialogOpen] = useState(false)
+  const [inviteSearch, setInviteSearch] = useState('')
+  const inviteUsersQuery = useDirectChatUsers(inviteSearch, inviteDialogOpen)
 
   const clubOptions = useMemo(
     () => clubs.map((item) => ({ value: item.id, label: item.name })),
@@ -131,6 +143,27 @@ export function MyClubPage() {
     setDraftImageUrl(club.imageUrl ?? null)
     setDraftLogoUrl(club.logoUrl ?? null)
     setBrandingDialogOpen(true)
+  }
+
+  function handleToggleVisibility() {
+    if (!club) return
+    const nextMode = club.visibility === 'PRIVATE' ? 'PUBLIC' : 'PRIVATE'
+    visibilityMutation.mutate(nextMode, {
+      onSuccess: () => {
+        toast(
+          nextMode === 'PRIVATE'
+            ? `Đã chuyển ${club.name} sang chế độ Riêng tư (chỉ thành viên trong nhóm thấy).`
+            : `Đã chuyển ${club.name} sang chế độ Công khai (hiển thị với toàn thể nhân viên).`,
+          { variant: 'success' },
+        )
+      },
+      onError: (err) => {
+        toast(
+          err instanceof Error ? err.message : 'Không thể đổi chế độ hoạt động CLB.',
+          { variant: 'error' },
+        )
+      },
+    })
   }
 
   function handleSaveBranding() {
@@ -193,6 +226,17 @@ export function MyClubPage() {
                   <Badge variant="success">
                     <Users aria-hidden="true" className="mr-1 size-3" /> {club.memberCount} thành viên
                   </Badge>
+                  <Badge variant={club.visibility === 'PRIVATE' ? 'warning' : 'neutral'}>
+                    {club.visibility === 'PRIVATE' ? (
+                      <>
+                        <Lock aria-hidden="true" className="mr-1 size-3" /> Riêng tư (nội bộ nhóm)
+                      </>
+                    ) : (
+                      <>
+                        <Globe aria-hidden="true" className="mr-1 size-3" /> Công khai
+                      </>
+                    )}
+                  </Badge>
                   {club.mhcEligible && <Badge variant="primary">Đủ điều kiện MHC</Badge>}
                   <Badge variant="neutral">Trưởng CLB: {club.leaderName}</Badge>
                   <Badge variant={club.myRole === 'DEPUTY' ? 'info' : 'primary'}>
@@ -207,10 +251,34 @@ export function MyClubPage() {
             </div>
             <div className="flex flex-wrap items-center gap-2">
               {canEditBranding && (
-                <Button variant="secondary" onClick={openBrandingDialog}>
-                  <ImagePlus aria-hidden="true" className="size-4" />
-                  Đổi ảnh bìa / Logo
-                </Button>
+                <>
+                  <Button
+                    variant="secondary"
+                    loading={visibilityMutation.isPending}
+                    onClick={handleToggleVisibility}
+                    title={
+                      club.visibility === 'PRIVATE'
+                        ? 'Chuyển sang Công khai để toàn thể nhân viên nhìn thấy CLB'
+                        : 'Chuyển sang Riêng tư để ẩn CLB khỏi người ngoài nhóm'
+                    }
+                  >
+                    {club.visibility === 'PRIVATE' ? (
+                      <>
+                        <Globe aria-hidden="true" className="size-4" />
+                        Chuyển Công khai
+                      </>
+                    ) : (
+                      <>
+                        <Lock aria-hidden="true" className="size-4" />
+                        Chuyển Riêng tư
+                      </>
+                    )}
+                  </Button>
+                  <Button variant="secondary" onClick={openBrandingDialog}>
+                    <ImagePlus aria-hidden="true" className="size-4" />
+                    Đổi ảnh bìa / Logo
+                  </Button>
+                </>
               )}
               <Button
                 onClick={() => {
@@ -533,7 +601,20 @@ export function MyClubPage() {
                 : 'Danh sách thành viên chính thức và Ban chủ nhiệm CLB.'}
             </p>
           </div>
-          <Badge variant="neutral">{members.length} thành viên</Badge>
+          <div className="flex items-center gap-2">
+            <Badge variant="neutral">{members.length} thành viên</Badge>
+            <Button
+              size="sm"
+              variant="secondary"
+              onClick={() => {
+                setInviteSearch('')
+                setInviteDialogOpen(true)
+              }}
+            >
+              <UserPlus aria-hidden="true" className="size-4" />
+              Mời / Thêm thành viên
+            </Button>
+          </div>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full min-w-[780px] text-left text-sm">
@@ -690,6 +771,82 @@ export function MyClubPage() {
           session={attendanceSession}
         />
       )}
+
+      <Dialog open={inviteDialogOpen} onOpenChange={setInviteDialogOpen}>
+        <DialogContent
+          title="Mời / Thêm thành viên vào CLB"
+          description={`Tìm nhân viên theo tên, mã NV hoặc phòng ban để thêm trực tiếp vào ${club?.name ?? 'CLB'} (đặc biệt hữu ích cho CLB Riêng tư).`}
+        >
+          <div className="space-y-3">
+            <div className="relative">
+              <Search
+                aria-hidden="true"
+                className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-text-muted"
+              />
+              <input
+                type="text"
+                autoFocus
+                value={inviteSearch}
+                onChange={(e) => setInviteSearch(e.target.value)}
+                placeholder="Nhập tên, mã NV hoặc phòng ban…"
+                className="h-10 w-full rounded-lg border border-border bg-background pl-9 pr-3 text-sm outline-none focus:border-primary"
+              />
+            </div>
+            <div className="max-h-72 space-y-1 overflow-y-auto">
+              {inviteUsersQuery.isLoading ? (
+                <p className="py-6 text-center text-xs text-text-muted">Đang tìm nhân viên…</p>
+              ) : (inviteUsersQuery.data ?? []).length === 0 ? (
+                <p className="py-6 text-center text-xs text-text-muted">
+                  Không tìm thấy nhân viên phù hợp.
+                </p>
+              ) : (
+                (inviteUsersQuery.data ?? []).map((colleague) => {
+                  const alreadyInClub = members.some((m) => m.userId === colleague.id)
+                  return (
+                    <div
+                      key={colleague.id}
+                      className="flex items-center justify-between gap-3 rounded-lg border border-transparent px-2.5 py-2 hover:border-border hover:bg-background"
+                    >
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-bold text-navy">{colleague.fullName}</p>
+                        <p className="truncate text-xs text-text-muted">
+                          {colleague.employeeId} · {colleague.department}
+                        </p>
+                      </div>
+                      {alreadyInClub ? (
+                        <Badge variant="success">Đã tham gia</Badge>
+                      ) : (
+                        <Button
+                          size="sm"
+                          loading={addMemberMutation.isPending}
+                          onClick={() =>
+                            addMemberMutation.mutate(colleague.id, {
+                              onSuccess: () =>
+                                toast(`Đã thêm ${colleague.fullName} vào ${club?.name ?? 'CLB'}.`, {
+                                  variant: 'success',
+                                }),
+                              onError: (err) =>
+                                toast(
+                                  err instanceof Error
+                                    ? err.message
+                                    : 'Không thể thêm thành viên.',
+                                  { variant: 'error' },
+                                ),
+                            })
+                          }
+                        >
+                          <UserPlus aria-hidden="true" className="size-3.5" />
+                          Thêm
+                        </Button>
+                      )}
+                    </div>
+                  )
+                })
+              )}
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
 
       <Dialog open={brandingDialogOpen} onOpenChange={setBrandingDialogOpen}>
         <DialogContent

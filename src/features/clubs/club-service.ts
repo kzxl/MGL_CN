@@ -127,6 +127,7 @@ interface ApiClub {
   mhc_eligible: number
   image_url?: string | null
   logo_url?: string | null
+  visibility?: 'PUBLIC' | 'PRIVATE' | null
 }
 function mapApiClub(item: ApiClub): ClubItem {
   return {
@@ -148,6 +149,7 @@ function mapApiClub(item: ApiClub): ClubItem {
     tags: [],
     imageUrl: item.image_url || '/assets/brand/club-default.webp',
     logoUrl: item.logo_url ?? null,
+    visibility: item.visibility === 'PRIVATE' ? 'PRIVATE' : 'PUBLIC',
     mhcEligible: Boolean(item.mhc_eligible),
   }
 }

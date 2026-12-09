@@ -24,6 +24,7 @@ type ClubRow = {
   mhc_eligible: number | boolean
   image_url?: string | null
   logo_url?: string | null
+  visibility?: string | null
   my_role?: string
   pending_request_count?: number
 }
@@ -136,6 +137,7 @@ function mapClub(row: ClubRow) {
     mhcEligible: truthy(row.mhc_eligible),
     imageUrl: row.image_url ?? null,
     logoUrl: row.logo_url ?? null,
+    visibility: (row.visibility === 'PRIVATE' ? 'PRIVATE' : 'PUBLIC') as 'PUBLIC' | 'PRIVATE',
     myRole: (row.my_role === 'DEPUTY' ? 'DEPUTY' : 'LEADER') as 'LEADER' | 'DEPUTY',
     pendingRequestCount: Number(row.pending_request_count ?? 0),
   }
@@ -903,6 +905,115 @@ export function registerClubLeaderRoutes(app: Express, database: AppDatabase) {
           status: parsed.data.status,
           reason: maskMhcReason(parsed.data.reason, sensitive),
           recordedAt: now,
+        },
+      })
+    }),
+  )
+
+  app.patch(
+    '/api/my-clubs/:clubId/visibility',
+    requireAuth,
+    route(async (request, response) => {
+      const auth = getAuth(request)
+      const clubId = String(request.params.clubId)
+      const club = await assertClubAccess(database, auth, clubId)
+      const isLeader = club.leader_user_id === auth.id
+      const isAdmin = auth.roles.includes('ADMIN')
+      const deputyRow = await database.get<{ club_role: string }>(
+        "SELECT club_role FROM club_memberships WHERE club_id=? AND user_id=? AND club_role='DEPUTY'",
+        [clubId, auth.id],
+      )
+      if (!isLeader && !deputyRow && !isAdmin) {
+        throw new ClubLeaderError(
+          403,
+          'Chỉ Trưởng CLB, Phó CLB hoặc Quản trị viên mới được đổi chế độ hoạt động CLB.',
+          'FORBIDDEN',
+        )
+      }
+      const parsed = z
+        .object({ visibility: z.enum(['PUBLIC', 'PRIVATE']) })
+        .safeParse(request.body)
+      if (!parsed.success) {
+        throw new ClubLeaderError(400, 'Chế độ hoạt động không hợp lệ.', 'VALIDATION_ERROR')
+      }
+      await database.run('UPDATE clubs SET visibility=? WHERE id=?', [
+        parsed.data.visibility,
+        clubId,
+      ])
+      await audit(database, auth.id, 'CLUB_VISIBILITY_UPDATE', 'club', clubId, {
+        clubName: club.name,
+        visibility: parsed.data.visibility,
+      })
+      response.json({ data: { id: clubId, visibility: parsed.data.visibility } })
+    }),
+  )
+
+  app.post(
+    '/api/my-clubs/:clubId/members',
+    requireAuth,
+    route(async (request, response) => {
+      const auth = getAuth(request)
+      const clubId = String(request.params.clubId)
+      const club = await assertClubAccess(database, auth, clubId)
+      const parsed = z.object({ userId: z.string().trim().min(1) }).safeParse(request.body)
+      if (!parsed.success) {
+        throw new ClubLeaderError(400, 'Vui lòng chọn nhân viên cần thêm.', 'VALIDATION_ERROR')
+      }
+      const target = await database.get<{
+        id: string
+        employee_id: string
+        full_name: string
+        department: string
+        company: string
+      }>('SELECT id,employee_id,full_name,department,company FROM users WHERE id=?', [
+        parsed.data.userId,
+      ])
+      if (!target) {
+        throw new ClubLeaderError(404, 'Không tìm thấy nhân viên này.', 'USER_NOT_FOUND')
+      }
+      const existing = await database.get(
+        'SELECT club_id FROM club_memberships WHERE club_id=? AND user_id=?',
+        [clubId, target.id],
+      )
+      if (existing) {
+        throw new ClubLeaderError(
+          409,
+          `${target.full_name} đã là thành viên của ${club.name}.`,
+          'ALREADY_MEMBER',
+        )
+      }
+      const now = nowIso()
+      await database.transaction(async (tx) => {
+        await tx.run(
+          "INSERT INTO club_memberships (club_id, user_id, joined_at, source, club_role) VALUES (?, ?, ?, 'INVITED', 'MEMBER')",
+          [clubId, target.id, now],
+        )
+        await tx.run('UPDATE clubs SET member_count = member_count + 1 WHERE id=?', [clubId])
+        await tx.run(
+          "UPDATE club_join_requests SET status='APPROVED', reviewed_by=?, reviewed_at=? WHERE club_id=? AND user_id=? AND status='PENDING'",
+          [auth.id, now, clubId, target.id],
+        )
+      })
+      await notifyUsers(database, [target.id], {
+        category: 'CLUB',
+        title: `Bạn đã được thêm vào ${club.name}`,
+        description: `Ban chủ nhiệm ${club.name} đã mời bạn tham gia câu lạc bộ.`,
+        href: `/clubs/${clubId}`,
+        actionLabel: 'Xem CLB',
+      })
+      await audit(database, auth.id, 'CLUB_MEMBER_ADD', 'club', clubId, {
+        clubName: club.name,
+        targetName: target.full_name,
+        targetEmployeeId: target.employee_id,
+      })
+      response.status(201).json({
+        data: {
+          userId: target.id,
+          employeeId: target.employee_id,
+          name: target.full_name,
+          department: target.department,
+          company: target.company,
+          clubRole: 'MEMBER',
         },
       })
     }),

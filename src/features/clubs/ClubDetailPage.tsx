@@ -176,9 +176,16 @@ export function ClubDetailPage() {
             aria-hidden="true"
             className="absolute inset-0 bg-gradient-to-t from-navy/85 via-navy/30 to-transparent"
           />
-          <span className="absolute right-4 top-4 inline-flex items-center gap-1.5 rounded-full bg-surface/95 px-3 py-1.5 text-xs font-bold text-teal shadow-xs backdrop-blur-xs">
-            <ShieldCheck aria-hidden="true" className="size-4" /> CLB chính thức
-          </span>
+          <div className="absolute right-4 top-4 flex items-center gap-2">
+            {club.visibility === 'PRIVATE' && (
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-navy/85 px-3 py-1.5 text-xs font-bold text-white shadow-xs backdrop-blur-xs">
+                <Lock aria-hidden="true" className="size-3.5" /> Nhóm riêng tư
+              </span>
+            )}
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-surface/95 px-3 py-1.5 text-xs font-bold text-teal shadow-xs backdrop-blur-xs">
+              <ShieldCheck aria-hidden="true" className="size-4" /> CLB chính thức
+            </span>
+          </div>
           <div className="absolute inset-x-0 bottom-0 p-5 text-white sm:p-7">
             <div className="flex items-center gap-4">
               {club.logoUrl && (

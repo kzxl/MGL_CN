@@ -20,6 +20,7 @@ export interface ClubItem {
   tags: string[]
   imageUrl: string
   logoUrl?: string | null
+  visibility?: 'PUBLIC' | 'PRIVATE'
   /** CLB đủ điều kiện để hội viên MHC chọn làm CLB rèn luyện chính thức. */
   mhcEligible: boolean
 }

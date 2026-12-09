@@ -45,6 +45,7 @@ function AdminClubEditForm({ club }: { club: ClubItem }) {
   const [name, setName] = useState(club.name)
   const [category, setCategory] = useState<ClubCategory>(club.category)
   const [description, setDescription] = useState(club.description)
+  const [visibility, setVisibility] = useState<'PUBLIC' | 'PRIVATE'>(club.visibility ?? 'PUBLIC')
   const [imageUrl, setImageUrl] = useState<string | null>(club.imageUrl)
   const [logoUrl, setLogoUrl] = useState<string | null>(club.logoUrl ?? null)
   const [saving, setSaving] = useState(false)
@@ -68,6 +69,7 @@ function AdminClubEditForm({ club }: { club: ClubItem }) {
         name: name.trim(),
         category,
         description: description.trim(),
+        visibility,
         ...(isAdmin ? { imageUrl, logoUrl } : {}),
       })
       await queryClient.invalidateQueries({ queryKey: clubKeys.all })
@@ -136,6 +138,15 @@ function AdminClubEditForm({ club }: { club: ClubItem }) {
             value,
             label,
           }))}
+        />
+        <Select
+          label="Chế độ hoạt động"
+          value={visibility}
+          onChange={(event) => setVisibility(event.target.value as 'PUBLIC' | 'PRIVATE')}
+          options={[
+            { value: 'PUBLIC', label: 'Công khai — Hiển thị với toàn thể nhân viên' },
+            { value: 'PRIVATE', label: 'Riêng tư — Chỉ hiển thị với thành viên trong nhóm' },
+          ]}
         />
         <Textarea
           required

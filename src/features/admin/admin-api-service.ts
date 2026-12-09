@@ -172,6 +172,7 @@ export interface UpdateClubInput {
   description?: string
   imageUrl?: string | null
   logoUrl?: string | null
+  visibility?: 'PUBLIC' | 'PRIVATE'
 }
 
 export async function updateApiClub(id: string, input: UpdateClubInput): Promise<ApiAdminClub> {

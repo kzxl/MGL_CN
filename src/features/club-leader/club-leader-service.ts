@@ -138,3 +138,26 @@ export async function updateMyClubBranding(
   })
   return response.data
 }
+
+export async function updateMyClubVisibility(
+  clubId: string,
+  visibility: 'PUBLIC' | 'PRIVATE',
+): Promise<{ id: string; visibility: 'PUBLIC' | 'PRIVATE' }> {
+  requireApiMode()
+  const response = await apiRequest<{ data: { id: string; visibility: 'PUBLIC' | 'PRIVATE' } }>(
+    `/my-clubs/${clubId}/visibility`,
+    {
+      method: 'PATCH',
+      body: JSON.stringify({ visibility }),
+    },
+  )
+  return response.data
+}
+
+export async function addMyClubMember(clubId: string, userId: string): Promise<void> {
+  requireApiMode()
+  await apiRequest(`/my-clubs/${clubId}/members`, {
+    method: 'POST',
+    body: JSON.stringify({ userId }),
+  })
+}

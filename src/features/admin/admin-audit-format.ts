@@ -31,6 +31,8 @@ const ACTION_MAP: Record<string, string> = {
   CLUB_JOIN_REJECT: 'Từ chối yêu cầu vào CLB',
   CLUB_MEMBER_ROLE_UPDATE: 'Cập nhật Ban chủ nhiệm CLB',
   CLUB_UPDATE_BRANDING: 'Cập nhật ảnh bìa / logo CLB',
+  CLUB_VISIBILITY_UPDATE: 'Đổi chế độ Công khai / Riêng tư CLB',
+  CLUB_MEMBER_ADD: 'Thêm thành viên vào CLB',
 }
 
 const ROLE_NAME_VI: Record<string, string> = {
@@ -124,6 +126,18 @@ export function formatAuditEntry(log: AuditLogItem): { actionLabel: string; deta
         case 'CLUB_UPDATE_BRANDING': {
           const clubName = (parsed.clubName as string) || 'câu lạc bộ'
           detailText = `Cập nhật ảnh bìa / logo cho ${clubName}.`
+          break
+        }
+        case 'CLUB_VISIBILITY_UPDATE': {
+          const clubName = (parsed.clubName as string) || 'câu lạc bộ'
+          const mode = parsed.visibility === 'PRIVATE' ? 'Riêng tư (nội bộ nhóm)' : 'Công khai'
+          detailText = `Chuyển ${clubName} sang chế độ ${mode}.`
+          break
+        }
+        case 'CLUB_MEMBER_ADD': {
+          const clubName = (parsed.clubName as string) || 'câu lạc bộ'
+          const targetName = (parsed.targetName as string) || 'nhân viên'
+          detailText = `Mời và thêm ${targetName} vào ${clubName}.`
           break
         }
         default: {

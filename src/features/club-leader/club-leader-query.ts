@@ -8,6 +8,7 @@ import type {
   LeaderSessionUpdateInput,
 } from './club-leader-types'
 import {
+  addMyClubMember,
   createMyClubSession,
   getMyClubAttendance,
   getMyClubJoinRequests,
@@ -19,6 +20,7 @@ import {
   updateClubMemberRole,
   updateMyClubBranding,
   updateMyClubSession,
+  updateMyClubVisibility,
 } from './club-leader-service'
 import { clubKeys } from '@/features/clubs/club-query'
 
@@ -147,6 +149,30 @@ export function useUpdateMyClubBranding(clubId: string) {
   return useMutation({
     mutationFn: (input: { imageUrl?: string | null; logoUrl?: string | null }) =>
       updateMyClubBranding(clubId, input),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: clubLeaderKeys.all })
+      void queryClient.invalidateQueries({ queryKey: clubKeys.all })
+      void queryClient.invalidateQueries({ queryKey: clubKeys.details(clubId) })
+    },
+  })
+}
+
+export function useUpdateMyClubVisibility(clubId: string) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (visibility: 'PUBLIC' | 'PRIVATE') => updateMyClubVisibility(clubId, visibility),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: clubLeaderKeys.all })
+      void queryClient.invalidateQueries({ queryKey: clubKeys.all })
+      void queryClient.invalidateQueries({ queryKey: clubKeys.details(clubId) })
+    },
+  })
+}
+
+export function useAddMyClubMember(clubId: string) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (userId: string) => addMyClubMember(clubId, userId),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: clubLeaderKeys.all })
       void queryClient.invalidateQueries({ queryKey: clubKeys.all })

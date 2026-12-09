@@ -637,6 +637,11 @@ export function createSqliteDatabase(options: DatabaseOptions = {}) {
   database
     .prepare('INSERT OR IGNORE INTO schema_migrations (version,name,applied_at) VALUES (19,?,?)')
     .run('club_logo_image', new Date().toISOString())
+  if (!clubLogoColumns.some((column) => column.name === 'visibility'))
+    database.exec("ALTER TABLE clubs ADD COLUMN visibility TEXT NOT NULL DEFAULT 'PUBLIC'")
+  database
+    .prepare('INSERT OR IGNORE INTO schema_migrations (version,name,applied_at) VALUES (20,?,?)')
+    .run('club_visibility', new Date().toISOString())
 
   const settingsColumns = database.prepare('PRAGMA table_info(admin_settings)').all() as Array<{
     name: string

@@ -82,7 +82,7 @@ async function buildInternalContext(database: AppDatabase, userId: string): Prom
         `SELECT c.id, c.name, c.category, c.description, c.leader_name, c.mhc_eligible,
                 (SELECT COUNT(*) FROM club_memberships cm WHERE cm.club_id = c.id) AS member_count
          FROM clubs c
-         WHERE c.status='ACTIVE'
+         WHERE c.status='ACTIVE' AND COALESCE(c.visibility, 'PUBLIC') = 'PUBLIC'
          ORDER BY member_count DESC, c.name ASC LIMIT 30`,
       ),
       database.all<{ club_id: string; name: string; club_role: string; is_leader: number }>(

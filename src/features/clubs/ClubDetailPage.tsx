@@ -171,13 +171,13 @@ export function ClubDetailPage() {
           />
           <div
             aria-hidden="true"
-            className="absolute inset-0 bg-gradient-to-t from-navy/90 via-navy/20 to-transparent"
+            className="absolute inset-0 bg-gradient-to-t from-navy/85 via-navy/30 to-transparent"
           />
-          <span className="absolute right-4 top-4 inline-flex items-center gap-1.5 rounded-full bg-surface/90 px-3 py-1.5 text-xs font-bold text-teal">
+          <span className="absolute right-4 top-4 inline-flex items-center gap-1.5 rounded-full bg-surface/95 px-3 py-1.5 text-xs font-bold text-teal shadow-xs backdrop-blur-xs">
             <ShieldCheck aria-hidden="true" className="size-4" /> CLB chính thức
           </span>
           <div className="absolute inset-x-0 bottom-0 p-5 text-white sm:p-7">
-            <div className="flex items-end gap-4">
+            <div className="flex items-center gap-4">
               {club.logoUrl && (
                 <div
                   onClick={(e) => {
@@ -188,13 +188,13 @@ export function ClubDetailPage() {
                       subtitle: CLUB_CATEGORY_LABELS[club.category],
                     })
                   }}
-                  className="group/logo relative cursor-pointer"
+                  className="group/logo relative shrink-0 cursor-pointer"
                   title="Bấm để xem logo CLB"
                 >
                   <img
                     src={club.logoUrl}
                     alt={`Logo ${club.name}`}
-                    className="size-16 shrink-0 rounded-xl border-2 border-white/80 bg-white object-cover transition-transform duration-200 group-hover/logo:scale-105 sm:size-20"
+                    className="size-16 shrink-0 rounded-xl border-2 border-white/90 bg-white object-cover shadow-md transition-transform duration-200 group-hover/logo:scale-105 sm:size-20"
                   />
                   <span className="absolute inset-0 flex items-center justify-center rounded-xl bg-navy/30 opacity-0 transition-opacity group-hover/logo:opacity-100">
                     <ZoomIn className="size-5 text-white" />
@@ -202,11 +202,12 @@ export function ClubDetailPage() {
                 </div>
               )}
               <div className="min-w-0 flex-1">
-                <p className="text-xs font-bold uppercase tracking-wide text-white/75">
+                <span className="inline-block rounded-full bg-navy/65 px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider text-white/95 backdrop-blur-xs">
                   {CLUB_CATEGORY_LABELS[club.category]}
-                </p>
-                <h1 className="mt-1 font-heading text-3xl font-bold sm:text-4xl">{club.name}</h1>
-                <p className="mt-2 max-w-2xl text-sm text-white/85 sm:text-base">{club.tagline}</p>
+                </span>
+                <h1 className="mt-1.5 font-heading text-2xl font-bold text-white drop-shadow-sm sm:text-4xl">
+                  {club.name}
+                </h1>
               </div>
             </div>
           </div>

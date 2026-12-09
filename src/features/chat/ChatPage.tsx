@@ -14,6 +14,7 @@ import {
   Send,
   Shield,
   Trash2,
+  UserPlus,
   Users,
   X,
 } from 'lucide-react'
@@ -32,16 +33,22 @@ import {
   useCreateClubChatRoom,
   useDeleteChatMessage,
   useDeleteClubChatRoom,
+  useDirectChatUsers,
+  useDirectMessages,
+  useDirectThreads,
   useSendChatMessage,
+  useSendDirectMessage,
   useSendSupportMessage,
+  useStartDirectThread,
   useSupportMessages,
   useSupportThreads,
   useTogglePinChatMessage,
   useUpdateSupportThreadStatus,
 } from '@/features/chat/chat-query'
 import { uploadChatImage } from '@/features/chat/chat-service'
-import type { ClubChatRoom, SupportThread } from '@/features/chat/chat-types'
+import type { ClubChatRoom, DirectThread, SupportThread } from '@/features/chat/chat-types'
 import { isApiMode } from '@/lib/api-client'
+import { extractPastedImageFile } from '@/lib/clipboard-image'
 import { cn } from '@/lib/cn'
 
 function formatChatTime(iso: string) {
@@ -67,6 +74,7 @@ function getInitials(name: string) {
 
 type ActiveTarget =
   | { kind: 'club'; roomId: string }
+  | { kind: 'direct'; threadId: string }
   | { kind: 'support'; threadId: string }
   | null
 
@@ -77,9 +85,13 @@ export function ChatPage() {
   const requestedClubId = searchParams.get('club') ?? ''
   const requestedRoomId = searchParams.get('room') ?? ''
   const requestedSupport = searchParams.get('support') ?? ''
+  const requestedDm = searchParams.get('dm') ?? ''
 
   const [search, setSearch] = useState('')
   const [selectedTarget, setSelectedTarget] = useState<ActiveTarget>(() => {
+    if (requestedDm) {
+      return { kind: 'direct', threadId: requestedDm }
+    }
     if (requestedSupport && requestedSupport !== '1') {
       return { kind: 'support', threadId: requestedSupport }
     }
@@ -89,7 +101,7 @@ export function ChatPage() {
     return null
   })
   const [mobileShowThread, setMobileShowThread] = useState(
-    Boolean(requestedRoomId || requestedClubId || requestedSupport),
+    Boolean(requestedRoomId || requestedClubId || requestedSupport || requestedDm),
   )
   const [draft, setDraft] = useState('')
   const [attachedImage, setAttachedImage] = useState<string | null>(null)
@@ -98,14 +110,23 @@ export function ChatPage() {
   const [creatingForClub, setCreatingForClub] = useState<{ id: string; name: string } | null>(null)
   const [newRoomName, setNewRoomName] = useState('')
   const [newRoomDesc, setNewRoomDesc] = useState('')
+  const [newDmOpen, setNewDmOpen] = useState(false)
+  const [dmUserSearch, setDmUserSearch] = useState('')
   const [brokenAvatars, setBrokenAvatars] = useState<Record<string, boolean>>({})
 
   const fileInputRef = useRef<HTMLInputElement>(null)
   const messagesEndRef = useRef<HTMLDivElement>(null)
 
   const roomsQuery = useChatRooms()
+  const directThreadsQuery = useDirectThreads()
   const supportThreadsQuery = useSupportThreads()
+  const dmUsersQuery = useDirectChatUsers(dmUserSearch, newDmOpen)
+  const startDirectMutation = useStartDirectThread()
   const rooms = useMemo(() => roomsQuery.data?.rooms ?? [], [roomsQuery.data])
+  const directThreads = useMemo(
+    () => directThreadsQuery.data?.threads ?? [],
+    [directThreadsQuery.data],
+  )
   const supportThreads = useMemo(
     () => supportThreadsQuery.data?.threads ?? [],
     [supportThreadsQuery.data],
@@ -117,6 +138,9 @@ export function ChatPage() {
       if (selectedTarget.kind === 'club' && rooms.some((r) => r.id === selectedTarget.roomId)) {
         return selectedTarget
       }
+      if (selectedTarget.kind === 'direct') {
+        return selectedTarget
+      }
       if (
         selectedTarget.kind === 'support' &&
         (supportThreads.some((t) => t.id === selectedTarget.threadId) ||
@@ -124,6 +148,9 @@ export function ChatPage() {
       ) {
         return selectedTarget
       }
+    }
+    if (requestedDm) {
+      return { kind: 'direct', threadId: requestedDm }
     }
     if (requestedSupport) {
       if (requestedSupport !== '1' && supportThreads.some((t) => t.id === requestedSupport)) {
@@ -145,18 +172,32 @@ export function ChatPage() {
         rooms.find((r) => r.clubId === requestedClubId)
       if (clubDefault) return { kind: 'club', roomId: clubDefault.id }
     }
+    if (directThreads[0]) return { kind: 'direct', threadId: directThreads[0].id }
     if (rooms[0]) return { kind: 'club', roomId: rooms[0].id }
     if (supportThreads[0]) return { kind: 'support', threadId: supportThreads[0].id }
     return null
-  }, [selectedTarget, requestedSupport, requestedRoomId, requestedClubId, rooms, supportThreads, user])
+  }, [
+    selectedTarget,
+    requestedDm,
+    requestedSupport,
+    requestedRoomId,
+    requestedClubId,
+    directThreads,
+    rooms,
+    supportThreads,
+    user,
+  ])
 
   const activeRoomId = activeTarget?.kind === 'club' ? activeTarget.roomId : null
+  const activeDirectThreadId = activeTarget?.kind === 'direct' ? activeTarget.threadId : null
   const activeSupportThreadId = activeTarget?.kind === 'support' ? activeTarget.threadId : null
 
   const messagesQuery = useChatMessages(activeRoomId)
+  const directMessagesQuery = useDirectMessages(activeDirectThreadId)
   const supportMessagesQuery = useSupportMessages(activeSupportThreadId)
 
   const sendMessage = useSendChatMessage(activeRoomId ?? '')
+  const sendDirectMsg = useSendDirectMessage(activeDirectThreadId ?? '')
   const sendSupportMsg = useSendSupportMessage(activeSupportThreadId ?? '')
   const updateSupportStatus = useUpdateSupportThreadStatus(activeSupportThreadId ?? '')
   const togglePin = useTogglePinChatMessage(activeRoomId ?? '')
@@ -173,6 +214,16 @@ export function ChatPage() {
         .includes(q),
     )
   }, [supportThreads, search])
+
+  const filteredDirectThreads = useMemo(() => {
+    const q = search.trim().toLocaleLowerCase('vi')
+    if (!q) return directThreads
+    return directThreads.filter((t) =>
+      `${t.partnerName} ${t.partnerEmployeeId} ${t.partnerDepartment}`
+        .toLocaleLowerCase('vi')
+        .includes(q),
+    )
+  }, [directThreads, search])
 
   const groupedByClub = useMemo(() => {
     const q = search.trim().toLocaleLowerCase('vi')
@@ -212,6 +263,8 @@ export function ChatPage() {
 
   const activeClubMessages = messagesQuery.data?.messages ?? []
   const activeRoomMeta = messagesQuery.data?.room ?? null
+  const activeDirectMessages = directMessagesQuery.data?.messages ?? []
+  const activeDirectMeta = directMessagesQuery.data?.thread ?? null
   const activeSupportMessages = supportMessagesQuery.data?.messages ?? []
   const activeSupportMeta = supportMessagesQuery.data?.thread ?? null
 
@@ -221,16 +274,45 @@ export function ChatPage() {
   )
 
   const totalUnread =
-    (roomsQuery.data?.totalUnread ?? 0) + (supportThreadsQuery.data?.totalUnread ?? 0)
+    (roomsQuery.data?.totalUnread ?? 0) +
+    (directThreadsQuery.data?.totalUnread ?? 0) +
+    (supportThreadsQuery.data?.totalUnread ?? 0)
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' })
-  }, [activeClubMessages.length, activeSupportMessages.length, activeRoomId, activeSupportThreadId])
+  }, [
+    activeClubMessages.length,
+    activeDirectMessages.length,
+    activeSupportMessages.length,
+    activeRoomId,
+    activeDirectThreadId,
+    activeSupportThreadId,
+  ])
 
   const handleSelectClubRoom = (room: ClubChatRoom) => {
     setSelectedTarget({ kind: 'club', roomId: room.id })
     setMobileShowThread(true)
     setSearchParams({ club: room.clubId, room: room.id }, { replace: true })
+  }
+
+  const handleSelectDirectThread = (thread: DirectThread) => {
+    setSelectedTarget({ kind: 'direct', threadId: thread.id })
+    setMobileShowThread(true)
+    setSearchParams({ dm: thread.id }, { replace: true })
+  }
+
+  const handleStartDirectWithUser = (targetUserId: string) => {
+    startDirectMutation.mutate(targetUserId, {
+      onSuccess: (thread) => {
+        setNewDmOpen(false)
+        setDmUserSearch('')
+        handleSelectDirectThread(thread)
+      },
+      onError: (err) =>
+        toast(err instanceof Error ? err.message : 'Không thể mở cuộc trò chuyện.', {
+          variant: 'error',
+        }),
+    })
   }
 
   const handleSelectSupportThread = (thread: SupportThread) => {
@@ -239,10 +321,7 @@ export function ChatPage() {
     setSearchParams({ support: thread.id }, { replace: true })
   }
 
-  const handlePickImage = async (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0]
-    event.target.value = ''
-    if (!file) return
+  const uploadImageFile = async (file: File) => {
     setUploadingImage(true)
     try {
       const url = await uploadChatImage(file)
@@ -254,9 +333,40 @@ export function ChatPage() {
     }
   }
 
+  const handlePickImage = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0]
+    event.target.value = ''
+    if (!file) return
+    await uploadImageFile(file)
+  }
+
+  const handlePasteImage = (event: React.ClipboardEvent) => {
+    const file = extractPastedImageFile(event)
+    if (!file) return
+    event.preventDefault()
+    void uploadImageFile(file)
+  }
+
   const handleSend = () => {
     const content = draft.trim()
     if (!content && !attachedImage) return
+
+    if (activeTarget?.kind === 'direct' && activeDirectThreadId) {
+      sendDirectMsg.mutate(
+        { content, imageUrl: attachedImage },
+        {
+          onSuccess: () => {
+            setDraft('')
+            setAttachedImage(null)
+          },
+          onError: (err) =>
+            toast(err instanceof Error ? err.message : 'Không thể gửi tin nhắn.', {
+              variant: 'error',
+            }),
+        },
+      )
+      return
+    }
 
     if (activeTarget?.kind === 'support' && activeSupportThreadId) {
       sendSupportMsg.mutate(
@@ -512,6 +622,93 @@ export function ChatPage() {
                 )}
               </div>
 
+              {/* Khối Tin nhắn riêng 1-1 giữa nhân viên */}
+              <div className="space-y-1.5 border-t border-border pt-4">
+                <div className="flex items-center justify-between gap-2 px-1.5">
+                  <div className="flex items-center gap-1.5">
+                    <MessageSquare aria-hidden="true" className="size-4 text-navy" />
+                    <span className="text-xs font-bold uppercase tracking-wide text-navy">
+                      Tin nhắn riêng (1-1)
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setNewDmOpen(true)}
+                    className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2.5 py-0.5 text-[11px] font-bold text-primary-strong transition-colors hover:bg-primary/20"
+                  >
+                    <UserPlus aria-hidden="true" className="size-3" />
+                    Nhắn mới
+                  </button>
+                </div>
+
+                {filteredDirectThreads.length === 0 ? (
+                  <button
+                    type="button"
+                    onClick={() => setNewDmOpen(true)}
+                    className="flex w-full items-center gap-2 rounded-lg border border-dashed border-border bg-surface/60 px-2.5 py-2 text-left text-xs text-text-muted transition-colors hover:border-primary/40 hover:text-navy"
+                  >
+                    <UserPlus aria-hidden="true" className="size-4 shrink-0 text-primary" />
+                    <span>Tìm đồng nghiệp để nhắn tin riêng 1-1</span>
+                  </button>
+                ) : (
+                  <div className="space-y-1">
+                    {filteredDirectThreads.map((thread) => {
+                      const isActive = activeDirectThreadId === thread.id
+                      return (
+                        <button
+                          key={thread.id}
+                          type="button"
+                          onClick={() => handleSelectDirectThread(thread)}
+                          className={cn(
+                            'flex w-full items-start gap-2.5 rounded-lg px-2.5 py-2 text-left transition-colors',
+                            isActive ? 'bg-primary/10 text-navy' : 'hover:bg-surface text-text',
+                          )}
+                        >
+                          {thread.partnerAvatarUrl && !brokenAvatars[thread.partnerId] ? (
+                            <img
+                              src={thread.partnerAvatarUrl}
+                              alt=""
+                              onError={() =>
+                                setBrokenAvatars((prev) => ({ ...prev, [thread.partnerId]: true }))
+                              }
+                              className="mt-0.5 size-8 shrink-0 rounded-full border border-border object-cover"
+                            />
+                          ) : (
+                            <span className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-full bg-navy/10 text-[11px] font-bold text-navy">
+                              {getInitials(thread.partnerName)}
+                            </span>
+                          )}
+                          <div className="min-w-0 flex-1">
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="truncate text-sm font-bold text-navy">
+                                {thread.partnerName}
+                              </span>
+                              {thread.lastMessage && (
+                                <span className="shrink-0 text-[11px] text-text-muted">
+                                  {formatChatTime(thread.lastMessage.createdAt)}
+                                </span>
+                              )}
+                            </div>
+                            <div className="mt-0.5 flex items-center justify-between gap-2">
+                              <p className="truncate text-xs text-text-muted">
+                                {thread.lastMessage
+                                  ? thread.lastMessage.content
+                                  : thread.partnerDepartment}
+                              </p>
+                              {thread.unreadCount > 0 && !isActive && (
+                                <span className="inline-flex min-w-5 shrink-0 items-center justify-center rounded-full bg-primary px-1.5 py-0.5 text-[11px] font-bold text-white">
+                                  {thread.unreadCount > 99 ? '99+' : thread.unreadCount}
+                                </span>
+                              )}
+                            </div>
+                          </div>
+                        </button>
+                      )
+                    })}
+                  </div>
+                )}
+              </div>
+
               {/* Khối Nhóm chat CLB */}
               <div className="space-y-4 border-t border-border pt-4">
                 {groupedByClub.length === 0 ? (
@@ -632,6 +829,7 @@ export function ChatPage() {
 
           {/* Khung hội thoại bên phải */}
           <section
+            onPaste={handlePasteImage}
             className={cn(
               'flex min-h-0 flex-col bg-surface',
               mobileShowThread ? 'flex' : 'hidden lg:flex',
@@ -653,6 +851,200 @@ export function ChatPage() {
                     : 'Chọn Hộp thư Hỗ trợ trực tiếp hoặc một nhóm chat CLB ở cột bên trái.'}
                 </p>
               </div>
+            ) : activeTarget.kind === 'direct' ? (
+              /* ===== KHUNG CHAT RIÊNG 1-1 GIỮA NHÂN VIÊN ===== */
+              <>
+                <div className="flex shrink-0 items-center justify-between gap-3 border-b border-border px-4 py-3">
+                  <div className="flex min-w-0 items-center gap-2.5">
+                    <button
+                      type="button"
+                      onClick={() => setMobileShowThread(false)}
+                      aria-label="Quay lại danh sách"
+                      className="inline-flex size-9 shrink-0 items-center justify-center rounded-lg border border-border text-navy lg:hidden"
+                    >
+                      <ArrowLeft aria-hidden="true" className="size-4" />
+                    </button>
+                    {activeDirectMeta?.partnerAvatarUrl &&
+                    !brokenAvatars[activeDirectMeta.partnerId] ? (
+                      <img
+                        src={activeDirectMeta.partnerAvatarUrl}
+                        alt=""
+                        onError={() =>
+                          setBrokenAvatars((prev) => ({
+                            ...prev,
+                            [activeDirectMeta.partnerId]: true,
+                          }))
+                        }
+                        className="size-10 shrink-0 rounded-full border border-border object-cover"
+                      />
+                    ) : (
+                      <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-navy/10 text-sm font-bold text-navy">
+                        {getInitials(activeDirectMeta?.partnerName ?? 'NV')}
+                      </span>
+                    )}
+                    <div className="min-w-0">
+                      <h2 className="truncate font-heading text-base font-bold text-navy">
+                        {activeDirectMeta?.partnerName ?? 'Tin nhắn riêng'}
+                      </h2>
+                      <p className="truncate text-xs text-text-muted">
+                        {activeDirectMeta
+                          ? `${activeDirectMeta.partnerEmployeeId} · ${activeDirectMeta.partnerDepartment} · ${activeDirectMeta.partnerCompany}`
+                          : 'Trò chuyện riêng 1-1 giữa nhân viên Mỹ Lan'}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="min-h-0 flex-1 space-y-3 overflow-y-auto bg-background/30 p-4">
+                  {directMessagesQuery.isLoading ? (
+                    <div className="flex h-full items-center justify-center">
+                      <Spinner size="md" label="Đang tải tin nhắn…" />
+                    </div>
+                  ) : activeDirectMessages.length === 0 ? (
+                    <div className="flex h-full flex-col items-center justify-center text-center text-sm text-text-muted">
+                      <MessageSquare aria-hidden="true" className="size-9 text-primary/50" />
+                      <p className="mt-2 font-semibold text-navy">
+                        Bắt đầu trò chuyện với {activeDirectMeta?.partnerName ?? 'đồng nghiệp'}
+                      </p>
+                      <p className="mt-1 max-w-sm text-xs">
+                        Gửi tin nhắn hoặc nhấn Ctrl+V để dán nhanh ảnh chụp màn hình vào khung chat.
+                      </p>
+                    </div>
+                  ) : (
+                    activeDirectMessages.map((msg) => (
+                      <div
+                        key={msg.id}
+                        className={cn(
+                          'flex items-end gap-2.5',
+                          msg.isMine ? 'flex-row-reverse' : 'flex-row',
+                        )}
+                      >
+                        {!msg.isMine &&
+                          (msg.senderAvatarUrl && !brokenAvatars[msg.senderUserId] ? (
+                            <img
+                              src={msg.senderAvatarUrl}
+                              alt=""
+                              onError={() =>
+                                setBrokenAvatars((prev) => ({ ...prev, [msg.senderUserId]: true }))
+                              }
+                              className="size-8 shrink-0 rounded-full border border-border object-cover"
+                            />
+                          ) : (
+                            <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-navy/10 text-[11px] font-bold text-navy">
+                              {getInitials(msg.senderName)}
+                            </span>
+                          ))}
+                        <div
+                          className={cn(
+                            'flex max-w-[75%] flex-col gap-1',
+                            msg.isMine ? 'items-end' : 'items-start',
+                          )}
+                        >
+                          <div
+                            className={cn(
+                              'rounded-2xl px-3.5 py-2.5 text-sm shadow-sm',
+                              msg.isMine
+                                ? 'rounded-tr-sm bg-primary text-white'
+                                : 'rounded-tl-sm border border-border bg-surface text-text',
+                            )}
+                          >
+                            {msg.imageUrl && (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setLightboxImage({
+                                    src: msg.imageUrl!,
+                                    title: `Ảnh từ ${msg.senderName}`,
+                                    subtitle: activeDirectMeta?.partnerName,
+                                  })
+                                }
+                                className="mb-2 block overflow-hidden rounded-lg"
+                              >
+                                <img
+                                  src={msg.imageUrl}
+                                  alt="Ảnh đính kèm trong chat"
+                                  className="max-h-60 max-w-full rounded-lg object-cover"
+                                />
+                              </button>
+                            )}
+                            {msg.content && (
+                              <p className="whitespace-pre-wrap break-words leading-relaxed">
+                                {msg.content}
+                              </p>
+                            )}
+                          </div>
+                          <span className="px-1 text-[10px] text-text-muted">
+                            {formatChatTime(msg.createdAt)}
+                          </span>
+                        </div>
+                      </div>
+                    ))
+                  )}
+                  <div ref={messagesEndRef} />
+                </div>
+
+                {/* Thanh soạn tin riêng 1-1 */}
+                <div className="shrink-0 border-t border-border bg-surface p-3">
+                  {attachedImage && (
+                    <div className="mb-2 inline-flex items-center gap-2 rounded-lg border border-border bg-background p-1.5">
+                      <img
+                        src={attachedImage}
+                        alt="Ảnh chờ gửi"
+                        className="size-14 rounded-md object-cover"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setAttachedImage(null)}
+                        aria-label="Gỡ ảnh đính kèm"
+                        className="inline-flex size-7 items-center justify-center rounded-full bg-surface text-text-muted hover:text-error"
+                      >
+                        <X className="size-4" />
+                      </button>
+                    </div>
+                  )}
+                  <div className="flex items-end gap-2">
+                    <input
+                      ref={fileInputRef}
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp"
+                      onChange={(e) => void handlePickImage(e)}
+                      className="hidden"
+                    />
+                    <button
+                      type="button"
+                      disabled={uploadingImage}
+                      onClick={() => fileInputRef.current?.click()}
+                      title="Đính kèm hình ảnh (hoặc dán Ctrl+V)"
+                      aria-label="Đính kèm hình ảnh"
+                      className="inline-flex size-11 shrink-0 items-center justify-center rounded-lg border border-border bg-background text-navy transition-colors hover:border-primary/40 hover:text-primary-strong disabled:opacity-50"
+                    >
+                      <ImagePlus aria-hidden="true" className="size-5" />
+                    </button>
+                    <textarea
+                      rows={1}
+                      value={draft}
+                      onChange={(e) => setDraft(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' && !e.shiftKey) {
+                          e.preventDefault()
+                          handleSend()
+                        }
+                      }}
+                      placeholder={`Nhắn tin tới ${activeDirectMeta?.partnerName ?? 'đồng nghiệp'}… (Enter gửi · Ctrl+V dán ảnh)`}
+                      className="max-h-32 min-h-11 flex-1 resize-none rounded-lg border border-border bg-background px-3.5 py-2.5 text-sm outline-none focus:border-primary"
+                    />
+                    <Button
+                      loading={sendDirectMsg.isPending || uploadingImage}
+                      disabled={!draft.trim() && !attachedImage}
+                      onClick={handleSend}
+                      className="h-11 shrink-0 px-4"
+                    >
+                      <Send aria-hidden="true" className="size-4" />
+                      <span className="hidden sm:inline">Gửi</span>
+                    </Button>
+                  </div>
+                </div>
+              </>
             ) : activeTarget.kind === 'support' ? (
               /* ===== KHUNG CHAT HỖ TRỢ TRỰC TIẾP ===== */
               <>
@@ -879,8 +1271,8 @@ export function ChatPage() {
                       }}
                       placeholder={
                         activeSupportMeta?.canManage
-                          ? `Phản hồi cho ${activeSupportMeta.employeeName}… (Enter để gửi)`
-                          : 'Nhập nội dung cần Quản trị viên hỗ trợ… (Enter để gửi)'
+                          ? `Phản hồi cho ${activeSupportMeta.employeeName}… (Enter gửi · Ctrl+V dán ảnh)`
+                          : 'Nhập nội dung cần Quản trị viên hỗ trợ… (Enter gửi · Ctrl+V dán ảnh)'
                       }
                       className="max-h-32 min-h-11 flex-1 resize-none rounded-lg border border-border bg-background px-3.5 py-2.5 text-sm outline-none focus:border-teal"
                     />
@@ -1218,7 +1610,7 @@ export function ChatPage() {
                           handleSend()
                         }
                       }}
-                      placeholder={`Nhắn tin tới ${activeRoomMeta?.name ?? 'nhóm'}… (Enter để gửi)`}
+                      placeholder={`Nhắn tin tới ${activeRoomMeta?.name ?? 'nhóm'}… (Enter gửi · Ctrl+V dán ảnh)`}
                       className="max-h-32 min-h-11 flex-1 resize-none rounded-lg border border-border bg-background px-3.5 py-2.5 text-sm outline-none focus:border-primary"
                     />
 
@@ -1237,6 +1629,95 @@ export function ChatPage() {
             )}
           </section>
         </Card>
+      )}
+
+      {newDmOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="new-dm-title"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-overlay/50 p-4 backdrop-blur-[1px]"
+        >
+          <Card className="w-full max-w-md p-5 shadow-overlay">
+            <div className="flex items-start justify-between gap-2">
+              <div>
+                <h2 id="new-dm-title" className="font-heading text-lg font-bold text-navy">
+                  Nhắn tin riêng với đồng nghiệp
+                </h2>
+                <p className="text-xs text-text-muted">
+                  Tìm theo họ tên, mã nhân viên hoặc phòng ban
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setNewDmOpen(false)
+                  setDmUserSearch('')
+                }}
+                aria-label="Đóng"
+                className="rounded-lg p-1 text-text-muted hover:bg-background hover:text-navy"
+              >
+                <X className="size-5" />
+              </button>
+            </div>
+            <div className="relative mt-4">
+              <Search
+                aria-hidden="true"
+                className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-text-muted"
+              />
+              <input
+                type="text"
+                autoFocus
+                value={dmUserSearch}
+                onChange={(e) => setDmUserSearch(e.target.value)}
+                placeholder="Nhập tên, mã NV hoặc phòng ban…"
+                className="h-10 w-full rounded-lg border border-border bg-background pl-9 pr-3 text-sm outline-none focus:border-primary"
+              />
+            </div>
+            <div className="mt-3 max-h-72 space-y-1 overflow-y-auto">
+              {dmUsersQuery.isLoading ? (
+                <div className="flex items-center justify-center py-8">
+                  <Spinner size="sm" label="Đang tìm đồng nghiệp…" />
+                </div>
+              ) : (dmUsersQuery.data ?? []).length === 0 ? (
+                <p className="py-8 text-center text-xs text-text-muted">
+                  Không tìm thấy nhân viên phù hợp.
+                </p>
+              ) : (
+                (dmUsersQuery.data ?? []).map((colleague) => (
+                  <button
+                    key={colleague.id}
+                    type="button"
+                    disabled={startDirectMutation.isPending}
+                    onClick={() => handleStartDirectWithUser(colleague.id)}
+                    className="flex w-full items-center gap-3 rounded-lg p-2 text-left transition-colors hover:bg-background disabled:opacity-60"
+                  >
+                    {colleague.avatarUrl && !brokenAvatars[colleague.id] ? (
+                      <img
+                        src={colleague.avatarUrl}
+                        alt=""
+                        onError={() =>
+                          setBrokenAvatars((prev) => ({ ...prev, [colleague.id]: true }))
+                        }
+                        className="size-9 shrink-0 rounded-full border border-border object-cover"
+                      />
+                    ) : (
+                      <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-navy/10 text-xs font-bold text-navy">
+                        {getInitials(colleague.fullName)}
+                      </span>
+                    )}
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm font-bold text-navy">{colleague.fullName}</p>
+                      <p className="truncate text-xs text-text-muted">
+                        {colleague.employeeId} · {colleague.department}
+                      </p>
+                    </div>
+                  </button>
+                ))
+              )}
+            </div>
+          </Card>
+        </div>
       )}
 
       {creatingForClub && (

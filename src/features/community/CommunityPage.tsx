@@ -13,6 +13,7 @@ import { CommunityPostCard } from '@/features/community/CommunityPostCard'
 import { useCommunityActions, useCommunityPosts } from '@/features/community/community-query'
 import { uploadCommunityMedia } from '@/features/community/community-service'
 import type { CommunityPost, CommunityPostKind } from '@/features/community/community-types'
+import { extractPastedImageFile } from '@/lib/clipboard-image'
 import { cn } from '@/lib/cn'
 
 const MAX_MEDIA_BYTES = 25 * 1024 * 1024
@@ -198,6 +199,13 @@ export function CommunityPage() {
             {composerOpen && (
               <form
                 className="mt-4 flex flex-col gap-3 border-t border-border pt-4"
+                onPaste={(event) => {
+                  const file = extractPastedImageFile(event)
+                  if (!file) return
+                  event.preventDefault()
+                  selectMedia(file)
+                  toast('Đã dán ảnh từ clipboard.', { variant: 'info' })
+                }}
                 onSubmit={(event) => {
                   event.preventDefault()
                   void publishPost()
@@ -216,7 +224,7 @@ export function CommunityPage() {
                   rows={4}
                   maxLength={1000}
                   autoFocus
-                  placeholder="Bạn đang nghĩ gì?"
+                  placeholder="Bạn đang nghĩ gì? (Có thể nhấn Ctrl+V để dán nhanh ảnh)"
                   className="resize-none rounded-lg border border-border bg-background px-4 py-3 text-sm outline-none focus:border-primary"
                 />
                 {mediaPreview && (

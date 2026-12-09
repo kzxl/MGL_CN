@@ -168,6 +168,31 @@ export function createSqliteDatabase(options: DatabaseOptions = {}) {
       last_read_at TEXT NOT NULL,
       PRIMARY KEY (thread_id, user_id)
     );
+    CREATE TABLE IF NOT EXISTS direct_threads (
+      id TEXT PRIMARY KEY,
+      user_a_id TEXT NOT NULL REFERENCES users(id),
+      user_b_id TEXT NOT NULL REFERENCES users(id),
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL,
+      UNIQUE (user_a_id, user_b_id)
+    );
+    CREATE INDEX IF NOT EXISTS idx_direct_threads_a ON direct_threads(user_a_id, updated_at);
+    CREATE INDEX IF NOT EXISTS idx_direct_threads_b ON direct_threads(user_b_id, updated_at);
+    CREATE TABLE IF NOT EXISTS direct_messages (
+      id TEXT PRIMARY KEY,
+      thread_id TEXT NOT NULL REFERENCES direct_threads(id),
+      sender_user_id TEXT NOT NULL REFERENCES users(id),
+      content TEXT NOT NULL,
+      image_url TEXT,
+      created_at TEXT NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS idx_direct_messages_thread_time ON direct_messages(thread_id, created_at);
+    CREATE TABLE IF NOT EXISTS direct_reads (
+      thread_id TEXT NOT NULL REFERENCES direct_threads(id),
+      user_id TEXT NOT NULL REFERENCES users(id),
+      last_read_at TEXT NOT NULL,
+      PRIMARY KEY (thread_id, user_id)
+    );
     CREATE TABLE IF NOT EXISTS community_posts (
       id TEXT PRIMARY KEY, kind TEXT NOT NULL, author_name TEXT NOT NULL,
       author_department TEXT NOT NULL, author_user_id TEXT REFERENCES users(id),

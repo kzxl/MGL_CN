@@ -2,6 +2,7 @@ import { ImagePlus, LoaderCircle, Trash2 } from 'lucide-react'
 import { useRef, useState } from 'react'
 
 import { Button } from '@/components/ui/Button'
+import { extractPastedImageFile } from '@/lib/clipboard-image'
 import { ENTITY_IMAGE_ACCEPT, uploadEntityImage } from '@/lib/upload-image'
 
 export interface ImageUploadFieldProps {
@@ -18,7 +19,7 @@ export function ImageUploadField({
   label,
   value,
   onChange,
-  hint = 'JPEG, PNG hoặc WebP · tối đa 5 MB',
+  hint = 'JPEG, PNG hoặc WebP · tối đa 5 MB · Hỗ trợ dán nhanh Ctrl+V',
   disabled = false,
   aspect = 'video',
 }: ImageUploadFieldProps) {
@@ -40,11 +41,21 @@ export function ImageUploadField({
     }
   }
 
+  function handlePaste(event: React.ClipboardEvent) {
+    if (disabled || uploading) return
+    const file = extractPastedImageFile(event)
+    if (!file) return
+    event.preventDefault()
+    void choose(file)
+  }
+
   return (
-    <div>
+    <div onPaste={handlePaste}>
       <p className="mb-2 text-sm font-bold text-navy">{label}</p>
       <div
-        className={`relative overflow-hidden rounded-xl border border-dashed border-border bg-background ${
+        tabIndex={disabled ? -1 : 0}
+        title="Bấm vào khung rồi nhấn Ctrl+V để dán nhanh ảnh từ clipboard"
+        className={`relative overflow-hidden rounded-xl border border-dashed border-border bg-background outline-none transition-colors focus:border-primary focus:ring-2 focus:ring-primary/20 ${
           aspect === 'square' ? 'aspect-square max-w-[240px]' : 'aspect-[16/9]'
         }`}
       >
@@ -57,8 +68,8 @@ export function ImageUploadField({
         ) : (
           <div className="flex size-full flex-col items-center justify-center gap-2 px-4 text-center text-text-muted">
             <ImagePlus aria-hidden="true" className="size-8" />
-            <p className="text-sm font-semibold">Chưa có ảnh bìa</p>
-            <p className="text-xs">Dùng ảnh ngang 16:9 để hiển thị đẹp hơn.</p>
+            <p className="text-sm font-semibold">Chưa có ảnh</p>
+            <p className="text-xs">Chọn ảnh tải lên hoặc bấm vào đây rồi nhấn Ctrl+V để dán nhanh.</p>
           </div>
         )}
         {uploading && (

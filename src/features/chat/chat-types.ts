@@ -103,3 +103,52 @@ export interface SupportMessagesResponse {
   }
   messages: SupportMessage[]
 }
+
+export interface DirectChatUser {
+  id: string
+  employeeId: string
+  fullName: string
+  department: string
+  company: string
+  avatarUrl: string | null
+}
+
+export interface DirectThread {
+  id: string
+  partnerId: string
+  partnerEmployeeId: string
+  partnerName: string
+  partnerDepartment: string
+  partnerCompany: string
+  partnerAvatarUrl: string | null
+  unreadCount: number
+  createdAt: string
+  updatedAt: string
+  lastMessage: ChatRoomLastMessage | null
+}
+
+export interface DirectMessage {
+  id: string
+  threadId: string
+  senderUserId: string
+  senderName: string
+  senderDepartment: string
+  senderAvatarUrl: string | null
+  content: string
+  imageUrl: string | null
+  createdAt: string
+  isMine: boolean
+}
+
+export interface DirectMessagesResponse {
+  thread: {
+    id: string
+    partnerId: string
+    partnerEmployeeId: string
+    partnerName: string
+    partnerDepartment: string
+    partnerCompany: string
+    partnerAvatarUrl: string | null
+  }
+  messages: DirectMessage[]
+}

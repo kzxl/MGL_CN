@@ -6,7 +6,9 @@ import {
   ImagePlus,
   Loader2,
   MessageSquare,
+  Search,
   Send,
+  UserPlus,
   Users,
   X,
 } from 'lucide-react'
@@ -17,14 +19,20 @@ import { useToast } from '@/components/ui/toast-context'
 import {
   useChatMessages,
   useChatRooms,
+  useDirectChatUsers,
+  useDirectMessages,
+  useDirectThreads,
   useSendChatMessage,
+  useSendDirectMessage,
   useSendSupportMessage,
+  useStartDirectThread,
   useSupportMessages,
   useSupportThreads,
 } from '@/features/chat/chat-query'
 import { uploadChatImage } from '@/features/chat/chat-service'
-import type { ClubChatRoom, SupportThread } from '@/features/chat/chat-types'
+import type { ClubChatRoom, DirectThread, SupportThread } from '@/features/chat/chat-types'
 import { useNavigationItemVisible } from '@/features/navigation/navigation-config'
+import { extractPastedImageFile } from '@/lib/clipboard-image'
 import { cn } from '@/lib/cn'
 
 export interface ChatLauncherProps {
@@ -34,7 +42,9 @@ export interface ChatLauncherProps {
 type DrawerView =
   | { type: 'list' }
   | { type: 'support-list' }
+  | { type: 'new-direct' }
   | { type: 'club'; roomId: string }
+  | { type: 'direct'; threadId: string; partnerName?: string; partnerDepartment?: string }
   | { type: 'support'; threadId: string }
 
 function formatChatTime(iso: string) {
@@ -57,25 +67,36 @@ function initials(name: string) {
 }
 
 /**
- * Nút Nhóm chat CLB & Hỗ trợ trên header và drawer trò chuyện trực tiếp bên phải.
+ * Nút Nhóm chat CLB, Tin nhắn riêng (1-1) & Hỗ trợ trên header và drawer trò chuyện trực tiếp bên phải.
  */
 export function ChatLauncher({ className }: ChatLauncherProps) {
   const [open, setOpen] = useState(false)
   const [view, setView] = useState<DrawerView>({ type: 'list' })
+  const [userSearch, setUserSearch] = useState('')
+  const { toast } = useToast()
   const visible = useNavigationItemVisible('chat')
   const roomsQuery = useChatRooms()
+  const directQuery = useDirectThreads()
   const supportQuery = useSupportThreads()
+  const startDirectMutation = useStartDirectThread()
+  const directUsersQuery = useDirectChatUsers(userSearch, open && view.type === 'new-direct')
 
   if (!visible) return null
 
   const rooms = roomsQuery.data?.rooms ?? []
+  const directThreads = directQuery.data?.threads ?? []
   const supportThreads = supportQuery.data?.threads ?? []
+  const directUnread = directQuery.data?.totalUnread ?? 0
   const supportUnread = supportQuery.data?.totalUnread ?? 0
   const isAdminSupport = supportQuery.data?.isAdminView ?? false
-  const totalUnread = (roomsQuery.data?.totalUnread ?? 0) + supportUnread
+  const totalUnread = (roomsQuery.data?.totalUnread ?? 0) + directUnread + supportUnread
 
   const activeRoom =
     view.type === 'club' ? rooms.find((item) => item.id === view.roomId) ?? null : null
+  const activeDirectThread =
+    view.type === 'direct'
+      ? directThreads.find((item) => item.id === view.threadId) ?? null
+      : null
   const activeSupportThread =
     view.type === 'support'
       ? supportThreads.find((item) => item.id === view.threadId) ?? null
@@ -84,11 +105,13 @@ export function ChatLauncher({ className }: ChatLauncherProps) {
   const fullPageHref =
     view.type === 'club' && activeRoom
       ? `/chat?club=${activeRoom.clubId}&room=${activeRoom.id}`
-      : view.type === 'support'
-        ? `/chat?support=1&thread=${view.threadId}`
-        : view.type === 'support-list'
-          ? '/chat?support=1'
-          : '/chat'
+      : view.type === 'direct'
+        ? `/chat?dm=${view.threadId}`
+        : view.type === 'support'
+          ? `/chat?support=1&thread=${view.threadId}`
+          : view.type === 'support-list'
+            ? '/chat?support=1'
+            : '/chat'
 
   function handleOpenSupport() {
     if (isAdminSupport) {
@@ -100,19 +123,41 @@ export function ChatLauncher({ className }: ChatLauncherProps) {
     }
   }
 
+  function handleStartDirect(userId: string) {
+    startDirectMutation.mutate(userId, {
+      onSuccess: (thread) => {
+        setUserSearch('')
+        setView({
+          type: 'direct',
+          threadId: thread.id,
+          partnerName: thread.partnerName,
+          partnerDepartment: thread.partnerDepartment,
+        })
+      },
+      onError: (err) => {
+        toast(err instanceof Error ? err.message : 'Không thể bắt đầu cuộc trò chuyện.', {
+          variant: 'error',
+        })
+      },
+    })
+  }
+
   return (
     <DialogPrimitive.Root
       open={open}
       onOpenChange={(next) => {
         setOpen(next)
-        if (!next) setView({ type: 'list' })
+        if (!next) {
+          setView({ type: 'list' })
+          setUserSearch('')
+        }
       }}
     >
       <DialogPrimitive.Trigger asChild>
         <button
           type="button"
           aria-label="MLG Chat"
-          title="Nhóm chat CLB & Hỗ trợ"
+          title="Trò chuyện CLB, Tin nhắn riêng & Hỗ trợ"
           className={cn(
             'relative inline-flex size-11 items-center justify-center rounded-full text-navy transition-colors hover:bg-navy/5',
             'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary',
@@ -159,24 +204,34 @@ export function ChatLauncher({ className }: ChatLauncherProps) {
                 <DialogPrimitive.Title className="truncate font-heading text-base font-bold text-navy sm:text-lg">
                   {view.type === 'club' && activeRoom
                     ? activeRoom.clubName
-                    : view.type === 'support'
-                      ? isAdminSupport
-                        ? activeSupportThread?.employeeName ?? 'Hỗ trợ nhân viên'
-                        : 'Hỗ trợ trực tiếp (Admin)'
-                      : view.type === 'support-list'
-                        ? 'Hộp thư Hỗ trợ nhân viên'
-                        : 'Nhóm chat CLB & Hỗ trợ'}
+                    : view.type === 'direct'
+                      ? activeDirectThread?.partnerName ?? view.partnerName ?? 'Tin nhắn riêng'
+                      : view.type === 'new-direct'
+                        ? 'Nhắn tin riêng với đồng nghiệp'
+                        : view.type === 'support'
+                          ? isAdminSupport
+                            ? activeSupportThread?.employeeName ?? 'Hỗ trợ nhân viên'
+                            : 'Hỗ trợ trực tiếp (Admin)'
+                          : view.type === 'support-list'
+                            ? 'Hộp thư Hỗ trợ nhân viên'
+                            : 'MLG Chat & Hỗ trợ'}
                 </DialogPrimitive.Title>
                 <DialogPrimitive.Description className="truncate text-xs text-text-muted">
                   {view.type === 'club' && activeRoom
                     ? `#${activeRoom.name} · ${activeRoom.memberCount} thành viên`
-                    : view.type === 'support'
-                      ? isAdminSupport
-                        ? `${activeSupportThread?.department ?? ''} · ${activeSupportThread?.employeeId ?? ''}`
-                        : 'Nhắn trực tiếp cho Quản trị viên'
-                      : view.type === 'support-list'
-                        ? `${supportThreads.length} cuộc hội thoại hỗ trợ`
-                        : 'Trò chuyện CLB & kết nối trực tiếp Quản trị viên'}
+                    : view.type === 'direct'
+                      ? activeDirectThread
+                        ? `${activeDirectThread.partnerEmployeeId} · ${activeDirectThread.partnerDepartment}`
+                        : view.partnerDepartment || 'Trò chuyện riêng 1-1'
+                      : view.type === 'new-direct'
+                        ? 'Tìm theo tên, mã nhân viên hoặc phòng ban'
+                        : view.type === 'support'
+                          ? isAdminSupport
+                            ? `${activeSupportThread?.department ?? ''} · ${activeSupportThread?.employeeId ?? ''}`
+                            : 'Nhắn trực tiếp cho Quản trị viên'
+                          : view.type === 'support-list'
+                            ? `${supportThreads.length} cuộc hội thoại hỗ trợ`
+                            : 'Chat riêng 1-1, nhóm CLB & hỗ trợ nhân viên'}
                 </DialogPrimitive.Description>
               </div>
             </div>
@@ -190,7 +245,8 @@ export function ChatLauncher({ className }: ChatLauncherProps) {
 
           {/* Body */}
           {view.type === 'list' && (
-            <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-3">
+            <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-3">
+              {/* Hỗ trợ trực tiếp */}
               <button
                 type="button"
                 onClick={handleOpenSupport}
@@ -220,20 +276,63 @@ export function ChatLauncher({ className }: ChatLauncherProps) {
                 </div>
               </button>
 
-              {rooms.length === 0 ? (
-                <div className="flex flex-col items-center justify-center px-4 py-8 text-center">
-                  <Users aria-hidden="true" className="size-8 text-text-muted/60" />
-                  <p className="mt-2.5 text-sm font-bold text-navy">Chưa có nhóm chat CLB nào</p>
-                  <p className="mt-1 text-xs text-text-muted">
-                    Hãy tham gia một Câu lạc bộ để mở khóa nhóm chat chung với các thành viên.
+              {/* Tin nhắn riêng 1-1 */}
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between px-1">
+                  <p className="text-[11px] font-bold uppercase tracking-wide text-text-muted">
+                    Tin nhắn riêng (1-1)
                   </p>
-                  <Link
-                    to="/clubs"
-                    onClick={() => setOpen(false)}
-                    className="mt-4 inline-flex min-h-10 items-center rounded-lg bg-primary px-4 text-xs font-bold text-white hover:bg-primary-strong"
+                  <button
+                    type="button"
+                    onClick={() => setView({ type: 'new-direct' })}
+                    className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2.5 py-1 text-[11px] font-bold text-primary-strong transition-colors hover:bg-primary/20"
                   >
-                    Khám phá CLB
-                  </Link>
+                    <UserPlus aria-hidden="true" className="size-3.5" />
+                    Nhắn tin mới
+                  </button>
+                </div>
+                {directThreads.length === 0 ? (
+                  <button
+                    type="button"
+                    onClick={() => setView({ type: 'new-direct' })}
+                    className="flex w-full items-center gap-3 rounded-xl border border-dashed border-border bg-background/50 p-3 text-left transition-colors hover:border-primary/40 hover:bg-background"
+                  >
+                    <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
+                      <UserPlus aria-hidden="true" className="size-4" />
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <p className="text-xs font-bold text-navy">Tìm đồng nghiệp để nhắn tin</p>
+                      <p className="text-[11px] text-text-muted">
+                        Trao đổi công việc và gửi ảnh nhanh 1-1 với nhân viên Mỹ Lan
+                      </p>
+                    </div>
+                  </button>
+                ) : (
+                  directThreads.map((thread) => (
+                    <DirectThreadRow
+                      key={thread.id}
+                      thread={thread}
+                      onSelect={() =>
+                        setView({
+                          type: 'direct',
+                          threadId: thread.id,
+                          partnerName: thread.partnerName,
+                          partnerDepartment: thread.partnerDepartment,
+                        })
+                      }
+                    />
+                  ))
+                )}
+              </div>
+
+              {/* Nhóm chat Câu lạc bộ */}
+              {rooms.length === 0 ? (
+                <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-border px-4 py-6 text-center">
+                  <Users aria-hidden="true" className="size-7 text-text-muted/60" />
+                  <p className="mt-2 text-xs font-bold text-navy">Chưa có nhóm chat CLB nào</p>
+                  <p className="mt-0.5 text-[11px] text-text-muted">
+                    Tham gia một Câu lạc bộ để mở khóa nhóm chat chung.
+                  </p>
                 </div>
               ) : (
                 <div className="space-y-1.5">
@@ -249,6 +348,67 @@ export function ChatLauncher({ className }: ChatLauncherProps) {
                   ))}
                 </div>
               )}
+            </div>
+          )}
+
+          {view.type === 'new-direct' && (
+            <div className="flex min-h-0 flex-1 flex-col">
+              <div className="shrink-0 border-b border-border p-3">
+                <div className="relative">
+                  <Search
+                    aria-hidden="true"
+                    className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-text-muted"
+                  />
+                  <input
+                    type="text"
+                    autoFocus
+                    value={userSearch}
+                    onChange={(e) => setUserSearch(e.target.value)}
+                    placeholder="Nhập tên, mã NV hoặc phòng ban…"
+                    className="h-10 w-full rounded-xl border border-border bg-background pl-9 pr-3 text-sm text-navy outline-none focus:border-primary"
+                  />
+                </div>
+              </div>
+              <div className="min-h-0 flex-1 space-y-1 overflow-y-auto p-3">
+                {directUsersQuery.isLoading ? (
+                  <div className="flex items-center justify-center py-10 text-xs text-text-muted">
+                    <Loader2 aria-hidden="true" className="mr-2 size-4 animate-spin" />
+                    Đang tìm đồng nghiệp…
+                  </div>
+                ) : (directUsersQuery.data ?? []).length === 0 ? (
+                  <p className="py-10 text-center text-xs text-text-muted">
+                    Không tìm thấy nhân viên phù hợp.
+                  </p>
+                ) : (
+                  (directUsersQuery.data ?? []).map((colleague) => (
+                    <button
+                      key={colleague.id}
+                      type="button"
+                      disabled={startDirectMutation.isPending}
+                      onClick={() => handleStartDirect(colleague.id)}
+                      className="flex w-full items-center gap-3 rounded-xl p-2.5 text-left transition-colors hover:bg-background disabled:opacity-60"
+                    >
+                      {colleague.avatarUrl ? (
+                        <img
+                          src={colleague.avatarUrl}
+                          alt=""
+                          className="size-10 shrink-0 rounded-full border border-border object-cover"
+                        />
+                      ) : (
+                        <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-navy/10 text-xs font-bold text-navy">
+                          {initials(colleague.fullName)}
+                        </span>
+                      )}
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-sm font-bold text-navy">{colleague.fullName}</p>
+                        <p className="truncate text-xs text-text-muted">
+                          {colleague.employeeId} · {colleague.department}
+                        </p>
+                      </div>
+                    </button>
+                  ))
+                )}
+              </div>
             </div>
           )}
 
@@ -275,6 +435,8 @@ export function ChatLauncher({ className }: ChatLauncherProps) {
           )}
 
           {view.type === 'club' && <InlineClubChat roomId={view.roomId} />}
+
+          {view.type === 'direct' && <InlineDirectChat threadId={view.threadId} />}
 
           {view.type === 'support' && <InlineSupportChat threadId={view.threadId} />}
 
@@ -333,6 +495,44 @@ function RoomRow({ room, onSelect }: { room: ClubChatRoom; onSelect: () => void 
           {room.lastMessage
             ? `${room.lastMessage.senderName}: ${room.lastMessage.content || '[Hình ảnh]'}`
             : 'Chưa có tin nhắn nào'}
+        </p>
+      </div>
+    </button>
+  )
+}
+
+function DirectThreadRow({ thread, onSelect }: { thread: DirectThread; onSelect: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onSelect}
+      className="flex w-full items-start gap-3 rounded-xl border border-transparent p-2.5 text-left transition-colors hover:border-border hover:bg-background"
+    >
+      {thread.partnerAvatarUrl ? (
+        <img
+          src={thread.partnerAvatarUrl}
+          alt=""
+          className="size-10 shrink-0 rounded-full border border-border object-cover"
+        />
+      ) : (
+        <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-navy/10 text-xs font-bold text-navy">
+          {initials(thread.partnerName)}
+        </span>
+      )}
+      <div className="min-w-0 flex-1">
+        <div className="flex items-center justify-between gap-2">
+          <p className="truncate text-sm font-bold text-navy">{thread.partnerName}</p>
+          {thread.unreadCount > 0 && (
+            <span className="inline-flex min-w-5 shrink-0 items-center justify-center rounded-full bg-primary px-1.5 py-0.5 text-[11px] font-bold text-white">
+              {thread.unreadCount > 99 ? '99+' : thread.unreadCount}
+            </span>
+          )}
+        </div>
+        <p className="truncate text-[11px] text-text-muted">{thread.partnerDepartment}</p>
+        <p className="mt-0.5 truncate text-xs text-text-muted">
+          {thread.lastMessage
+            ? `${thread.lastMessage.senderName}: ${thread.lastMessage.content || '[Hình ảnh]'}`
+            : 'Bắt đầu trò chuyện'}
         </p>
       </div>
     </button>
@@ -427,6 +627,43 @@ function InlineClubChat({ roomId }: { roomId: string }) {
   )
 }
 
+function InlineDirectChat({ threadId }: { threadId: string }) {
+  const { toast } = useToast()
+  const messagesQuery = useDirectMessages(threadId)
+  const sendMutation = useSendDirectMessage(threadId)
+  const messages = messagesQuery.data?.messages ?? []
+
+  return (
+    <InlineChatContainer
+      loading={messagesQuery.isLoading}
+      sending={sendMutation.isPending}
+      emptyText="Hãy gửi tin nhắn đầu tiên để bắt đầu trò chuyện riêng!"
+      messages={messages.map((m) => ({
+        id: m.id,
+        senderName: m.senderName,
+        senderAvatarUrl: m.senderAvatarUrl,
+        senderBadge: null,
+        content: m.content,
+        imageUrl: m.imageUrl,
+        createdAt: m.createdAt,
+        isMine: m.isMine,
+      }))}
+      onSend={(content, imageUrl, onDone) => {
+        sendMutation.mutate(
+          { content, imageUrl },
+          {
+            onSuccess: onDone,
+            onError: (err) =>
+              toast(err instanceof Error ? err.message : 'Không thể gửi tin nhắn.', {
+                variant: 'error',
+              }),
+          },
+        )
+      }}
+    />
+  )
+}
+
 function InlineSupportChat({ threadId }: { threadId: string }) {
   const { toast } = useToast()
   const messagesQuery = useSupportMessages(threadId)
@@ -499,10 +736,7 @@ function InlineChatContainer({
     endRef.current?.scrollIntoView({ behavior: 'smooth' })
   }, [messages.length])
 
-  async function handleFileChange(event: React.ChangeEvent<HTMLInputElement>) {
-    const file = event.target.files?.[0]
-    event.target.value = ''
-    if (!file) return
+  async function uploadImageFile(file: File) {
     setUploading(true)
     try {
       const url = await uploadChatImage(file)
@@ -512,6 +746,20 @@ function InlineChatContainer({
     } finally {
       setUploading(false)
     }
+  }
+
+  async function handleFileChange(event: React.ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0]
+    event.target.value = ''
+    if (!file) return
+    await uploadImageFile(file)
+  }
+
+  function handlePaste(event: React.ClipboardEvent) {
+    const file = extractPastedImageFile(event)
+    if (!file) return
+    event.preventDefault()
+    void uploadImageFile(file)
   }
 
   function submit(event?: React.FormEvent) {
@@ -526,7 +774,7 @@ function InlineChatContainer({
   }
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col">
+    <div className="flex min-h-0 flex-1 flex-col" onPaste={handlePaste}>
       <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-3.5 py-3">
         {loading ? (
           <div className="flex h-full items-center justify-center py-10 text-xs text-text-muted">
@@ -631,7 +879,7 @@ function InlineChatContainer({
             type="button"
             disabled={uploading || sending}
             onClick={() => fileInputRef.current?.click()}
-            title="Gửi hình ảnh"
+            title="Gửi hình ảnh (hoặc dán Ctrl+V)"
             aria-label="Gửi hình ảnh"
             className="inline-flex size-9 shrink-0 items-center justify-center rounded-full text-text-muted transition-colors hover:bg-surface hover:text-navy disabled:opacity-50"
           >
@@ -645,7 +893,7 @@ function InlineChatContainer({
             type="text"
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
-            placeholder="Nhập tin nhắn…"
+            placeholder="Nhập tin nhắn hoặc Ctrl+V dán ảnh…"
             disabled={sending}
             className="h-9 min-w-0 flex-1 rounded-full border border-border bg-surface px-3.5 text-sm text-navy outline-none focus:border-primary"
           />

@@ -3,6 +3,10 @@ import type {
   ClubChatMessage,
   ClubChatMessagesResponse,
   ClubChatRoom,
+  DirectChatUser,
+  DirectMessage,
+  DirectMessagesResponse,
+  DirectThread,
   SupportMessage,
   SupportMessagesResponse,
   SupportThread,
@@ -133,4 +137,55 @@ export async function updateSupportThreadStatus(
     method: 'PATCH',
     body: JSON.stringify({ status }),
   })
+}
+
+export async function searchDirectChatUsers(q: string): Promise<DirectChatUser[]> {
+  if (!isApiMode()) return []
+  const qs = q.trim() ? `?q=${encodeURIComponent(q.trim())}` : ''
+  const response = await apiRequest<{ data: DirectChatUser[] }>(`/chat/direct/users${qs}`)
+  return response.data
+}
+
+export async function getDirectThreads(): Promise<{
+  threads: DirectThread[]
+  totalUnread: number
+}> {
+  if (!isApiMode()) return { threads: [], totalUnread: 0 }
+  const response = await apiRequest<{
+    data: DirectThread[]
+    meta?: { totalUnread?: number }
+  }>('/chat/direct/threads')
+  return {
+    threads: response.data,
+    totalUnread: response.meta?.totalUnread ?? 0,
+  }
+}
+
+export async function startDirectThread(targetUserId: string): Promise<DirectThread> {
+  const response = await apiRequest<{ data: DirectThread }>('/chat/direct/threads', {
+    method: 'POST',
+    body: JSON.stringify({ targetUserId }),
+  })
+  return response.data
+}
+
+export async function getDirectMessages(threadId: string): Promise<DirectMessagesResponse> {
+  const response = await apiRequest<{ data: DirectMessagesResponse }>(
+    `/chat/direct/threads/${threadId}/messages`,
+  )
+  return response.data
+}
+
+export async function sendDirectMessage(
+  threadId: string,
+  input: { content: string; imageUrl?: string | null },
+): Promise<DirectMessage> {
+  const response = await apiRequest<{ data: DirectMessage }>(
+    `/chat/direct/threads/${threadId}/messages`,
+    {
+      method: 'POST',
+      body: JSON.stringify(input),
+    },
+  )
+  return response.data
 }

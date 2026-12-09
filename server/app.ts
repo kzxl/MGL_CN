@@ -21,6 +21,7 @@ import { buildReportCsv, computeAdminMetrics, computeAdminReport } from './insig
 import { provisionClubFromApproval, type ClubApprovalRow } from './club-provisioning.js'
 import { registerAiAssistantRoutes } from './ai-assistant.js'
 import { registerClubChatRoutes } from './club-chat.js'
+import { registerDirectChatRoutes } from './direct-chat.js'
 import { registerClubLeaderRoutes } from './club-leader.js'
 import { registerSupportChatRoutes } from './support-chat.js'
 import { registerClubActivityStatsRoutes } from './club-activity-stats.js'
@@ -2557,6 +2558,7 @@ export function createApp(database: AppDatabase) {
   registerNavigationRoutes(app, database)
   registerClubLeaderRoutes(app, database)
   registerClubChatRoutes(app, database)
+  registerDirectChatRoutes(app, database)
   registerSupportChatRoutes(app, database)
   registerAiAssistantRoutes(app, database)
   registerClubActivityStatsRoutes(app, database)

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Headset, RotateCcw, Send, Sparkles, X } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 
@@ -8,12 +8,19 @@ import { cn } from '@/lib/cn'
 
 const MASCOT_WAVE_SRC = '/assets/brand/ai-mascot-wave.webp'
 const MASCOT_THINK_SRC = '/assets/brand/ai-mascot-think.webp'
+const MASCOT_POS_KEY = 'mylan-connect:ai-mascot-pos:v1'
+const DRAG_THRESHOLD_PX = 6
 
 interface AssistantMessage {
   id: string
   role: 'user' | 'assistant'
   content: string
   error?: boolean
+}
+
+interface MascotPos {
+  x: number
+  y: number
 }
 
 const QUICK_PROMPTS = [
@@ -23,8 +30,49 @@ const QUICK_PROMPTS = [
   'Hướng dẫn tham gia & chat CLB',
 ]
 
+function getMascotSize() {
+  if (typeof window === 'undefined') return 88
+  return window.innerWidth >= 640 ? 88 : 72
+}
+
+function getDefaultPos(): MascotPos {
+  if (typeof window === 'undefined') return { x: 16, y: 16 }
+  const size = getMascotSize()
+  const rightMargin = window.innerWidth >= 1024 ? 24 : 12
+  const bottomMargin = window.innerWidth >= 1024 ? 20 : 84
+  return {
+    x: Math.max(8, window.innerWidth - size - rightMargin),
+    y: Math.max(8, window.innerHeight - size - bottomMargin),
+  }
+}
+
+function clampPos(pos: MascotPos): MascotPos {
+  if (typeof window === 'undefined') return pos
+  const size = getMascotSize()
+  const maxX = Math.max(8, window.innerWidth - size - 8)
+  const maxY = Math.max(8, window.innerHeight - size - (window.innerWidth >= 1024 ? 8 : 68))
+  return {
+    x: Math.min(Math.max(8, pos.x), maxX),
+    y: Math.min(Math.max(8, pos.y), maxY),
+  }
+}
+
+function readSavedPos(): MascotPos {
+  try {
+    const raw = window.localStorage.getItem(MASCOT_POS_KEY)
+    if (!raw) return getDefaultPos()
+    const parsed = JSON.parse(raw) as Partial<MascotPos>
+    if (typeof parsed.x === 'number' && typeof parsed.y === 'number') {
+      return clampPos({ x: parsed.x, y: parsed.y })
+    }
+  } catch {
+    // Bỏ qua nếu localStorage không khả dụng
+  }
+  return getDefaultPos()
+}
+
 /**
- * Cửa sổ Trợ lý AI nổi góc dưới phải — chỉ tra cứu thông tin nội bộ trên cổng Mỹ Lan Connect.
+ * Cửa sổ Trợ lý AI nổi có thể kéo thả tự do — chỉ tra cứu thông tin nội bộ trên cổng Mỹ Lan Connect.
  */
 export function AiAssistantWidget() {
   const { user } = useAuth()
@@ -33,13 +81,32 @@ export function AiAssistantWidget() {
   const [messages, setMessages] = useState<AssistantMessage[]>([])
   const [input, setInput] = useState('')
   const [loading, setLoading] = useState(false)
+  const [pos, setPos] = useState<MascotPos>(() => readSavedPos())
+  const [dragging, setDragging] = useState(false)
+
   const bottomRef = useRef<HTMLDivElement>(null)
   const inputRef = useRef<HTMLInputElement>(null)
+  const dragStateRef = useRef<{
+    pointerId: number
+    startX: number
+    startY: number
+    originX: number
+    originY: number
+    moved: boolean
+  } | null>(null)
+  const suppressClickRef = useRef(false)
 
   useEffect(() => {
-    // Preload animation suy nghĩ để chuyển trạng thái tức thì không bị chớp
     const img = new Image()
     img.src = MASCOT_THINK_SRC
+  }, [])
+
+  useEffect(() => {
+    const onResize = () => {
+      setPos((current) => clampPos(current))
+    }
+    window.addEventListener('resize', onResize)
+    return () => window.removeEventListener('resize', onResize)
   }, [])
 
   useEffect(() => {
@@ -53,6 +120,62 @@ export function AiAssistantWidget() {
       setTimeout(() => inputRef.current?.focus(), 100)
     }
   }, [open])
+
+  const handlePointerDown = useCallback(
+    (event: React.PointerEvent<HTMLButtonElement>) => {
+      if (event.button !== 0 && event.pointerType === 'mouse') return
+      event.currentTarget.setPointerCapture(event.pointerId)
+      dragStateRef.current = {
+        pointerId: event.pointerId,
+        startX: event.clientX,
+        startY: event.clientY,
+        originX: pos.x,
+        originY: pos.y,
+        moved: false,
+      }
+    },
+    [pos.x, pos.y],
+  )
+
+  const handlePointerMove = useCallback((event: React.PointerEvent<HTMLButtonElement>) => {
+    const state = dragStateRef.current
+    if (!state || state.pointerId !== event.pointerId) return
+    const dx = event.clientX - state.startX
+    const dy = event.clientY - state.startY
+    if (!state.moved && Math.hypot(dx, dy) >= DRAG_THRESHOLD_PX) {
+      state.moved = true
+      setDragging(true)
+    }
+    if (state.moved) {
+      const next = clampPos({ x: state.originX + dx, y: state.originY + dy })
+      setPos(next)
+    }
+  }, [])
+
+  const finishDrag = useCallback((event: React.PointerEvent<HTMLButtonElement>) => {
+    const state = dragStateRef.current
+    if (!state || state.pointerId !== event.pointerId) return
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+      event.currentTarget.releasePointerCapture(event.pointerId)
+    }
+    if (state.moved) {
+      suppressClickRef.current = true
+      const dx = event.clientX - state.startX
+      const dy = event.clientY - state.startY
+      const finalPos = clampPos({ x: state.originX + dx, y: state.originY + dy })
+      setPos(finalPos)
+      try {
+        window.localStorage.setItem(MASCOT_POS_KEY, JSON.stringify(finalPos))
+      } catch {
+        // Bỏ qua nếu localStorage không khả dụng
+      }
+      setTimeout(() => {
+        suppressClickRef.current = false
+      }, 60)
+    }
+    dragStateRef.current = null
+    setDragging(false)
+  }, [])
 
   if (!user || !isApiMode()) return null
 
@@ -110,17 +233,36 @@ export function AiAssistantWidget() {
     void sendQuestion(input)
   }
 
+  // Tính vị trí cửa sổ chat nổi thông minh theo vị trí hiện tại của linh vật
+  const vw = typeof window !== 'undefined' ? window.innerWidth : 1280
+  const vh = typeof window !== 'undefined' ? window.innerHeight : 800
+  const mascotSize = getMascotSize()
+  const dialogWidth = Math.min(390, vw - 24)
+  const dialogHeight = Math.min(540, vh - 120)
+  const dialogLeft = Math.min(
+    Math.max(12, pos.x + mascotSize / 2 > vw / 2 ? pos.x + mascotSize - dialogWidth : pos.x),
+    Math.max(12, vw - dialogWidth - 12),
+  )
+  const spaceAbove = pos.y - 12
+  const dialogTop =
+    spaceAbove >= dialogHeight
+      ? pos.y - dialogHeight - 10
+      : Math.min(Math.max(12, pos.y + mascotSize + 10), Math.max(12, vh - dialogHeight - 12))
+
   return (
     <>
-      {/* Phiên chat nổi với Trợ lý AI */}
+      {/* Phiên chat nổi với Trợ lý AI — tự căn vị trí đẹp cạnh linh vật */}
       {open && (
         <div
           role="dialog"
           aria-label="Trợ lý AI Mỹ Lan Connect"
-          className={cn(
-            'animate-mascot-pop-in fixed bottom-36 right-3 z-50 flex h-[min(540px,calc(100dvh-10rem))] w-[min(390px,calc(100vw-1.5rem))] flex-col overflow-hidden rounded-2xl border border-border bg-surface shadow-overlay',
-            'lg:bottom-28 lg:right-6',
-          )}
+          style={{
+            left: `${dialogLeft}px`,
+            top: `${dialogTop}px`,
+            width: `${dialogWidth}px`,
+            height: `${dialogHeight}px`,
+          }}
+          className="animate-mascot-pop-in fixed z-50 flex flex-col overflow-hidden rounded-2xl border border-border bg-surface shadow-overlay"
         >
           {/* Header */}
           <div className="flex shrink-0 items-center justify-between gap-2 bg-gradient-to-r from-navy via-navy to-[#22476b] px-4 py-3 text-white">
@@ -263,9 +405,7 @@ export function AiAssistantWidget() {
               </button>
             </div>
             <div className="mt-1.5 flex items-center justify-between gap-2 px-0.5">
-              <p className="text-[10px] text-text-muted">
-                AI nội bộ · Tra cứu Mỹ Lan Connect
-              </p>
+              <p className="text-[10px] text-text-muted">AI nội bộ · Tra cứu Mỹ Lan Connect</p>
               <button
                 type="button"
                 onClick={() => {
@@ -282,19 +422,31 @@ export function AiAssistantWidget() {
         </div>
       )}
 
-      {/* Linh vật Trợ lý AI 3D chuyển động thật (vẫy tay / suy nghĩ) ở góc dưới phải */}
+      {/* Linh vật Trợ lý AI 3D kéo thả tự do mọi vị trí trên màn hình */}
       <button
         type="button"
-        onClick={() => setOpen((prev) => !prev)}
+        onPointerDown={handlePointerDown}
+        onPointerMove={handlePointerMove}
+        onPointerUp={finishDrag}
+        onPointerCancel={finishDrag}
+        onClick={() => {
+          if (suppressClickRef.current) return
+          setOpen((prev) => !prev)
+        }}
+        style={{
+          left: `${pos.x}px`,
+          top: `${pos.y}px`,
+          touchAction: 'none',
+        }}
         aria-label={open ? 'Đóng Trợ lý AI Mỹ Lan Connect' : 'Mở Trợ lý AI Mỹ Lan Connect'}
-        title="Trợ lý AI Mỹ Lan Connect"
+        title="Bấm để trò chuyện · Kéo để dời vị trí"
         className={cn(
-          'group fixed bottom-20 right-3 z-50 flex flex-col items-center focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary',
-          'lg:bottom-5 lg:right-6',
+          'group fixed z-50 flex select-none flex-col items-center focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary',
+          dragging ? 'cursor-grabbing' : 'cursor-grab',
         )}
       >
-        {!open && (
-          <span className="pointer-events-none mb-1 hidden translate-y-1 whitespace-nowrap rounded-full border border-border bg-surface px-3 py-1 text-[11px] font-bold text-navy opacity-0 shadow-card transition-all duration-200 group-hover:translate-y-0 group-hover:opacity-100 sm:block">
+        {!open && !dragging && (
+          <span className="pointer-events-none absolute -top-9 hidden translate-y-1 whitespace-nowrap rounded-full border border-border bg-surface px-3 py-1 text-[11px] font-bold text-navy opacity-0 shadow-card transition-all duration-200 group-hover:translate-y-0 group-hover:opacity-100 sm:block">
             Cần mình giúp gì không? ✨
           </span>
         )}
@@ -302,9 +454,10 @@ export function AiAssistantWidget() {
           <img
             src={loading ? MASCOT_THINK_SRC : MASCOT_WAVE_SRC}
             alt="Trợ lý AI Mỹ Lan Connect"
+            draggable={false}
             className={cn(
-              'size-[72px] select-none object-contain drop-shadow-md transition-transform duration-200 sm:size-[88px]',
-              open ? 'scale-95' : 'group-hover:scale-110',
+              'pointer-events-none size-[72px] select-none object-contain drop-shadow-md transition-transform duration-150 sm:size-[88px]',
+              dragging ? 'scale-110 drop-shadow-xl' : open ? 'scale-95' : 'group-hover:scale-110',
             )}
           />
           {open && (

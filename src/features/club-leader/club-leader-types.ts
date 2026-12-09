@@ -13,6 +13,7 @@ export interface LeaderClub {
   imageUrl?: string | null
   logoUrl?: string | null
   visibility?: 'PUBLIC' | 'PRIVATE'
+  inviteCode?: string | null
   myRole?: 'LEADER' | 'DEPUTY'
   pendingRequestCount?: number
 }

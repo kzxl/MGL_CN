@@ -1391,6 +1391,126 @@ export function createApp(database: AppDatabase) {
     return response.json({ data })
   })
 
+  app.get('/api/clubs/invite/:code', requireAuth, async (request, response) => {
+    const code = String(request.params.code).trim()
+    const auth = getAuth(request)
+    if (!code) return response.status(404).json({ error: 'INVITE_NOT_FOUND' })
+    const club = await database.get<{
+      id: string
+      name: string
+      category: string
+      description: string
+      leader_name: string
+      leader_user_id: string | null
+      image_url: string | null
+      logo_url: string | null
+      visibility: string | null
+      member_count: number
+      is_joined: number
+    }>(
+      `SELECT c.id, c.name, c.category, c.description, c.leader_name, c.leader_user_id,
+              c.image_url, c.logo_url, c.visibility,
+              (SELECT COUNT(*) FROM club_memberships cm WHERE cm.club_id = c.id) AS member_count,
+              CASE WHEN m.user_id IS NOT NULL OR c.leader_user_id = ? THEN 1 ELSE 0 END AS is_joined
+       FROM clubs c
+       LEFT JOIN club_memberships m ON m.club_id = c.id AND m.user_id = ?
+       WHERE c.invite_code = ? AND c.status = 'ACTIVE'`,
+      [auth.id, auth.id, code],
+    )
+    if (!club) {
+      return response.status(404).json({
+        error: 'INVITE_NOT_FOUND',
+        message: 'Link mời không hợp lệ hoặc đã bị thu hồi.',
+      })
+    }
+    return response.json({
+      data: {
+        id: club.id,
+        name: club.name,
+        category: club.category,
+        description: club.description,
+        leaderName: club.leader_name,
+        imageUrl: club.image_url || '/assets/brand/club-default.webp',
+        logoUrl: club.logo_url ?? null,
+        visibility: club.visibility === 'PRIVATE' ? 'PRIVATE' : 'PUBLIC',
+        memberCount: Number(club.member_count),
+        isJoined: Boolean(club.is_joined),
+      },
+    })
+  })
+
+  app.post('/api/clubs/invite/:code/join', requireAuth, async (request, response) => {
+    const code = String(request.params.code).trim()
+    const auth = getAuth(request)
+    const club = await database.get<{
+      id: string
+      name: string
+      leader_user_id: string | null
+    }>("SELECT id, name, leader_user_id FROM clubs WHERE invite_code = ? AND status = 'ACTIVE'", [
+      code,
+    ])
+    if (!club) {
+      return response.status(404).json({
+        error: 'INVITE_NOT_FOUND',
+        message: 'Link mời không hợp lệ hoặc đã bị thu hồi.',
+      })
+    }
+    const existing = await database.get(
+      'SELECT club_id FROM club_memberships WHERE club_id=? AND user_id=?',
+      [club.id, auth.id],
+    )
+    if (existing || club.leader_user_id === auth.id) {
+      return response.json({ data: { clubId: club.id, clubName: club.name, alreadyMember: true } })
+    }
+    const now = new Date().toISOString()
+    await database.transaction(async (tx) => {
+      await tx.run(
+        "INSERT INTO club_memberships (club_id, user_id, joined_at, source, club_role) VALUES (?, ?, ?, 'INVITE_LINK', 'MEMBER')",
+        [club.id, auth.id, now],
+      )
+      await tx.run('UPDATE clubs SET member_count = member_count + 1 WHERE id=?', [club.id])
+      await tx.run(
+        "UPDATE club_join_requests SET status='APPROVED', reviewed_at=? WHERE club_id=? AND user_id=? AND status='PENDING'",
+        [now, club.id, auth.id],
+      )
+      await tx.run(
+        'INSERT INTO audit_logs (id,actor_id,action,entity_type,entity_id,detail,created_at) VALUES (?,?,?,?,?,?,?)',
+        [
+          `audit-${randomUUID()}`,
+          auth.id,
+          'CLUB_JOIN_VIA_INVITE',
+          'club',
+          club.id,
+          JSON.stringify({ clubName: club.name }),
+          now,
+        ],
+      )
+    })
+    const joiner = await database.get<{ full_name: string }>('SELECT full_name FROM users WHERE id=?', [
+      auth.id,
+    ])
+    const approverRows = await database.all<{ user_id: string }>(
+      `SELECT leader_user_id AS user_id FROM clubs WHERE id=? AND leader_user_id IS NOT NULL
+       UNION
+       SELECT user_id FROM club_memberships WHERE club_id=? AND club_role='DEPUTY'`,
+      [club.id, club.id],
+    )
+    await notifyUsers(
+      database,
+      approverRows.map((r) => r.user_id).filter((uid) => uid !== auth.id),
+      {
+        category: 'CLUB',
+        title: `Thành viên mới tham gia ${club.name}`,
+        description: `${joiner?.full_name ?? auth.employeeId} vừa tham gia ${club.name} qua link mời.`,
+        href: `/clubs/${club.id}`,
+        actionLabel: 'Xem CLB',
+      },
+    )
+    return response.status(201).json({
+      data: { clubId: club.id, clubName: club.name, alreadyMember: false },
+    })
+  })
+
   app.get('/api/clubs/:id/details', requireAuth, async (request, response) => {
     const clubId = String(request.params.id)
     const auth = getAuth(request)

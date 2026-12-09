@@ -642,6 +642,11 @@ export function createSqliteDatabase(options: DatabaseOptions = {}) {
   database
     .prepare('INSERT OR IGNORE INTO schema_migrations (version,name,applied_at) VALUES (20,?,?)')
     .run('club_visibility', new Date().toISOString())
+  if (!clubLogoColumns.some((column) => column.name === 'invite_code'))
+    database.exec('ALTER TABLE clubs ADD COLUMN invite_code TEXT')
+  database
+    .prepare('INSERT OR IGNORE INTO schema_migrations (version,name,applied_at) VALUES (21,?,?)')
+    .run('club_invite_code', new Date().toISOString())
 
   const settingsColumns = database.prepare('PRAGMA table_info(admin_settings)').all() as Array<{
     name: string

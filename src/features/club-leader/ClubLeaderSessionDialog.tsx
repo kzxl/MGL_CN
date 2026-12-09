@@ -117,8 +117,9 @@ export function ClubLeaderSessionDialog({ open, onOpenChange, clubId, session }:
           }}
         >
           <label className="block text-sm font-semibold text-text">
-            Tên buổi tập
+            Tên buổi tập <span className="text-error" aria-hidden="true">*</span>
             <input
+              required
               value={form.title}
               onChange={(event) =>
                 setForm((current) => ({ ...current, title: event.target.value }))
@@ -130,8 +131,9 @@ export function ClubLeaderSessionDialog({ open, onOpenChange, clubId, session }:
           </label>
           <div className="grid gap-4 sm:grid-cols-2">
             <label className="block text-sm font-semibold text-text">
-              Bắt đầu
+              Bắt đầu <span className="text-error" aria-hidden="true">*</span>
               <input
+                required
                 type="datetime-local"
                 value={form.startsAt}
                 onChange={(event) =>
@@ -141,8 +143,9 @@ export function ClubLeaderSessionDialog({ open, onOpenChange, clubId, session }:
               />
             </label>
             <label className="block text-sm font-semibold text-text">
-              Kết thúc
+              Kết thúc <span className="text-error" aria-hidden="true">*</span>
               <input
+                required
                 type="datetime-local"
                 value={form.endsAt}
                 onChange={(event) =>
@@ -153,8 +156,9 @@ export function ClubLeaderSessionDialog({ open, onOpenChange, clubId, session }:
             </label>
           </div>
           <label className="block text-sm font-semibold text-text">
-            Địa điểm
+            Địa điểm <span className="text-error" aria-hidden="true">*</span>
             <input
+              required
               value={form.location}
               onChange={(event) =>
                 setForm((current) => ({ ...current, location: event.target.value }))

@@ -161,3 +161,14 @@ export async function addMyClubMember(clubId: string, userId: string): Promise<v
     body: JSON.stringify({ userId }),
   })
 }
+
+export async function generateMyClubInviteLink(
+  clubId: string,
+): Promise<{ id: string; inviteCode: string }> {
+  requireApiMode()
+  const response = await apiRequest<{ data: { id: string; inviteCode: string } }>(
+    `/my-clubs/${clubId}/invite-link`,
+    { method: 'POST' },
+  )
+  return response.data
+}

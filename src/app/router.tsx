@@ -57,6 +57,9 @@ const TicketDetailPage = lazy(() =>
   import('@/features/tickets/TicketDetailPage').then((m) => ({ default: m.TicketDetailPage })),
 )
 
+const ClubInvitePage = lazy(() =>
+  import('@/features/clubs/ClubInvitePage').then((m) => ({ default: m.ClubInvitePage })),
+)
 const CommunityPage = lazy(() =>
   import('@/features/community/CommunityPage').then((m) => ({ default: m.CommunityPage })),
 )
@@ -306,6 +309,14 @@ export function AppRoutes() {
           element={
             <Suspense fallback={<CenteredSpinner label="Đang tải biểu mẫu đề xuất…" />}>
               <ClubProposalPage />
+            </Suspense>
+          }
+        />
+        <Route
+          path="/clubs/invite/:code"
+          element={
+            <Suspense fallback={<CenteredSpinner label="Đang kiểm tra link mời CLB…" />}>
+              <ClubInvitePage />
             </Suspense>
           }
         />

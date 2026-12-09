@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto'
+import { randomBytes, randomUUID } from 'node:crypto'
 import type { Express, NextFunction, Request, Response } from 'express'
 import { z } from 'zod'
 
@@ -25,6 +25,7 @@ type ClubRow = {
   image_url?: string | null
   logo_url?: string | null
   visibility?: string | null
+  invite_code?: string | null
   my_role?: string
   pending_request_count?: number
 }
@@ -138,6 +139,7 @@ function mapClub(row: ClubRow) {
     imageUrl: row.image_url ?? null,
     logoUrl: row.logo_url ?? null,
     visibility: (row.visibility === 'PRIVATE' ? 'PRIVATE' : 'PUBLIC') as 'PUBLIC' | 'PRIVATE',
+    inviteCode: row.invite_code ?? null,
     myRole: (row.my_role === 'DEPUTY' ? 'DEPUTY' : 'LEADER') as 'LEADER' | 'DEPUTY',
     pendingRequestCount: Number(row.pending_request_count ?? 0),
   }
@@ -1016,6 +1018,22 @@ export function registerClubLeaderRoutes(app: Express, database: AppDatabase) {
           clubRole: 'MEMBER',
         },
       })
+    }),
+  )
+
+  app.post(
+    '/api/my-clubs/:clubId/invite-link',
+    requireAuth,
+    route(async (request, response) => {
+      const auth = getAuth(request)
+      const clubId = String(request.params.clubId)
+      const club = await assertClubAccess(database, auth, clubId)
+      const inviteCode = randomBytes(9).toString('base64url')
+      await database.run('UPDATE clubs SET invite_code=? WHERE id=?', [inviteCode, clubId])
+      await audit(database, auth.id, 'CLUB_INVITE_LINK_GENERATE', 'club', clubId, {
+        clubName: club.name,
+      })
+      response.json({ data: { id: clubId, inviteCode } })
     }),
   )
 }

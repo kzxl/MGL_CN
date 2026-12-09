@@ -33,6 +33,8 @@ const ACTION_MAP: Record<string, string> = {
   CLUB_UPDATE_BRANDING: 'Cập nhật ảnh bìa / logo CLB',
   CLUB_VISIBILITY_UPDATE: 'Đổi chế độ Công khai / Riêng tư CLB',
   CLUB_MEMBER_ADD: 'Thêm thành viên vào CLB',
+  CLUB_INVITE_LINK_GENERATE: 'Tạo / Đổi link mời CLB',
+  CLUB_JOIN_VIA_INVITE: 'Tham gia CLB qua link mời',
 }
 
 const ROLE_NAME_VI: Record<string, string> = {
@@ -138,6 +140,16 @@ export function formatAuditEntry(log: AuditLogItem): { actionLabel: string; deta
           const clubName = (parsed.clubName as string) || 'câu lạc bộ'
           const targetName = (parsed.targetName as string) || 'nhân viên'
           detailText = `Mời và thêm ${targetName} vào ${clubName}.`
+          break
+        }
+        case 'CLUB_INVITE_LINK_GENERATE': {
+          const clubName = (parsed.clubName as string) || 'câu lạc bộ'
+          detailText = `Tạo mới link mời tham gia cho ${clubName}.`
+          break
+        }
+        case 'CLUB_JOIN_VIA_INVITE': {
+          const clubName = (parsed.clubName as string) || 'câu lạc bộ'
+          detailText = `Tham gia ${clubName} thông qua link mời.`
           break
         }
         default: {

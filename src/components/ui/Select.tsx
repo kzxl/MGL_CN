@@ -27,6 +27,11 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(
         {label && (
           <label htmlFor={selectId} className="text-sm font-semibold leading-5 text-text">
             {label}
+            {rest.required && (
+              <span className="ml-0.5 text-error" aria-hidden="true">
+                *
+              </span>
+            )}
           </label>
         )}
         <div className="relative">

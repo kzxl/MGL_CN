@@ -3,10 +3,13 @@ import {
   CalendarPlus,
   Check,
   ClipboardCheck,
+  Copy,
   Globe,
   ImagePlus,
+  Link2,
   Lock,
   Pencil,
+  RefreshCw,
   Save,
   Search,
   Shield,
@@ -38,6 +41,7 @@ import { ClubLeaderAttendanceDialog } from './ClubLeaderAttendanceDialog'
 import { ClubLeaderSessionDialog } from './ClubLeaderSessionDialog'
 import {
   useAddMyClubMember,
+  useGenerateMyClubInviteLink,
   useMyClubJoinRequests,
   useMyClubMembers,
   useMyClubs,
@@ -80,6 +84,7 @@ export function MyClubPage() {
   const brandingMutation = useUpdateMyClubBranding(clubId)
   const visibilityMutation = useUpdateMyClubVisibility(clubId)
   const addMemberMutation = useAddMyClubMember(clubId)
+  const inviteLinkMutation = useGenerateMyClubInviteLink(clubId)
   const [reviewNotes, setReviewNotes] = useState<Record<string, string>>({})
   const [sessionDialogOpen, setSessionDialogOpen] = useState(false)
   const [editing, setEditing] = useState<LeaderSession | null>(null)
@@ -89,6 +94,8 @@ export function MyClubPage() {
   const [draftLogoUrl, setDraftLogoUrl] = useState<string | null>(null)
   const [inviteDialogOpen, setInviteDialogOpen] = useState(false)
   const [inviteSearch, setInviteSearch] = useState('')
+  const [inviteLinkDialogOpen, setInviteLinkDialogOpen] = useState(false)
+  const [copiedLink, setCopiedLink] = useState(false)
   const inviteUsersQuery = useDirectChatUsers(inviteSearch, inviteDialogOpen)
 
   const clubOptions = useMemo(
@@ -163,6 +170,29 @@ export function MyClubPage() {
           { variant: 'error' },
         )
       },
+    })
+  }
+
+  function openInviteLinkDialog() {
+    setCopiedLink(false)
+    setInviteLinkDialogOpen(true)
+    if (club && !club.inviteCode) {
+      inviteLinkMutation.mutate(undefined, {
+        onError: (err) =>
+          toast(err instanceof Error ? err.message : 'Không thể tạo link mời.', {
+            variant: 'error',
+          }),
+      })
+    }
+  }
+
+  function handleCopyInviteLink() {
+    if (!club?.inviteCode) return
+    const url = `${window.location.origin}/clubs/invite/${club.inviteCode}`
+    void navigator.clipboard.writeText(url).then(() => {
+      setCopiedLink(true)
+      toast('Đã sao chép link mời CLB!', { variant: 'success' })
+      window.setTimeout(() => setCopiedLink(false), 2000)
     })
   }
 
@@ -601,8 +631,12 @@ export function MyClubPage() {
                 : 'Danh sách thành viên chính thức và Ban chủ nhiệm CLB.'}
             </p>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <Badge variant="neutral">{members.length} thành viên</Badge>
+            <Button size="sm" variant="secondary" onClick={openInviteLinkDialog}>
+              <Link2 aria-hidden="true" className="size-4" />
+              Link mời
+            </Button>
             <Button
               size="sm"
               variant="secondary"
@@ -771,6 +805,69 @@ export function MyClubPage() {
           session={attendanceSession}
         />
       )}
+
+      <Dialog open={inviteLinkDialogOpen} onOpenChange={setInviteLinkDialogOpen}>
+        <DialogContent
+          title="Link mời tham gia CLB"
+          description={`Gửi link này cho đồng nghiệp để họ có thể tham gia trực tiếp vào ${club?.name ?? 'CLB'} (kể cả khi CLB đang ở chế độ Riêng tư).`}
+        >
+          <div className="space-y-4">
+            {club?.inviteCode ? (
+              <>
+                <div className="flex items-center gap-2">
+                  <input
+                    type="text"
+                    readOnly
+                    value={`${window.location.origin}/clubs/invite/${club.inviteCode}`}
+                    onFocus={(e) => e.currentTarget.select()}
+                    className="h-10 min-w-0 flex-1 rounded-lg border border-border bg-background px-3 text-xs font-medium text-navy outline-none"
+                  />
+                  <Button size="sm" onClick={handleCopyInviteLink}>
+                    {copiedLink ? (
+                      <>
+                        <Check aria-hidden="true" className="size-4" />
+                        Đã chép
+                      </>
+                    ) : (
+                      <>
+                        <Copy aria-hidden="true" className="size-4" />
+                        Sao chép
+                      </>
+                    )}
+                  </Button>
+                </div>
+                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3">
+                  <p className="text-xs text-text-muted">
+                    Đổi link mới sẽ tự động vô hiệu hóa link cũ.
+                  </p>
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    loading={inviteLinkMutation.isPending}
+                    onClick={() =>
+                      inviteLinkMutation.mutate(undefined, {
+                        onSuccess: () =>
+                          toast('Đã tạo link mời mới (link cũ đã bị hủy).', { variant: 'success' }),
+                        onError: (err) =>
+                          toast(err instanceof Error ? err.message : 'Không thể đổi link mời.', {
+                            variant: 'error',
+                          }),
+                      })
+                    }
+                  >
+                    <RefreshCw aria-hidden="true" className="size-3.5" />
+                    Đổi link mới
+                  </Button>
+                </div>
+              </>
+            ) : (
+              <p className="py-4 text-center text-xs text-text-muted">
+                Đang khởi tạo link mời…
+              </p>
+            )}
+          </div>
+        </DialogContent>
+      </Dialog>
 
       <Dialog open={inviteDialogOpen} onOpenChange={setInviteDialogOpen}>
         <DialogContent

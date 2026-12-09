@@ -3,8 +3,8 @@ import { createHash } from 'node:crypto'
 import { normalizeMlgImage } from './mlg-avatar.js'
 
 const DEFAULT_BASE_URL = 'https://mlgauth.mylanhosting.com'
-const LOGIN_TIMEOUT_MS = 15_000
-const PROFILE_TIMEOUT_MS = 10_000
+const LOGIN_TIMEOUT_MS = 45_000
+const PROFILE_TIMEOUT_MS = 15_000
 const DEVICE_ID_HEADER = 'mylan-connect|server|server|0cpu'
 
 export interface MlgEntitlements {

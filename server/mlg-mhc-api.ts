@@ -18,6 +18,7 @@ export interface MlgApiTokenPair {
   refreshExpiresAt?: string
   employeeId?: number
   employeeCode?: string
+  fullName?: string
 }
 
 export interface MlgApiSession {
@@ -174,6 +175,9 @@ export async function loginMlgApi(
       : {}),
     ...(asNumber(nhanVien?.id) !== undefined ? { employeeId: asNumber(nhanVien?.id) } : {}),
     employeeCode: asString(nhanVien?.maNhanVien) ?? employeeCode.trim().toUpperCase(),
+    ...(asString(nhanVien?.hoTen) ?? asString(nhanVien?.fullName)
+      ? { fullName: asString(nhanVien?.hoTen) ?? asString(nhanVien?.fullName) }
+      : {}),
   }
 }
 

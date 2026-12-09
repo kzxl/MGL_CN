@@ -7,6 +7,7 @@ import {
   Clock,
   Lock,
   MapPin,
+  MessageSquare,
   Shield,
   ShieldCheck,
   UserCheck,
@@ -225,6 +226,15 @@ export function ClubDetailPage() {
             </span>
           </div>
           <div className="flex flex-wrap items-center gap-2">
+            {canViewInternal && (
+              <Link
+                to={`/chat?club=${club.id}`}
+                className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-navy px-4 text-sm font-bold text-white transition-colors hover:bg-navy/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy"
+              >
+                <MessageSquare aria-hidden="true" className="size-4" />
+                Nhóm chat CLB
+              </Link>
+            )}
             {canOpenMyClub && (
               <Link
                 to={`/my-club?club=${club.id}`}

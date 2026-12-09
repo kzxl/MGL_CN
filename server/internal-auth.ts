@@ -222,12 +222,13 @@ async function finishLogin(
       isTwoFactorEnabled: false,
     },
   )
-  try {
-    const mlgApiToken = await loginMlgApi(session.employeeCode, password)
-    if (mlgApiToken) await saveMlgApiSession(database, String(user.id), mlgApiToken)
-  } catch {
-    // Đăng nhập ứng dụng vẫn thành công; token mlgapi sẽ được lấy lại ở lần đăng nhập sau.
-  }
+  void loginMlgApi(session.employeeCode, password)
+    .then((mlgApiToken) => {
+      if (mlgApiToken) return saveMlgApiSession(database, String(user.id), mlgApiToken)
+    })
+    .catch(() => {
+      // Đăng nhập ứng dụng vẫn thành công; token mlgapi sẽ được lấy lại ở lần đăng nhập sau.
+    })
   return response.json(await issueSession(user, response))
 }
 
@@ -270,6 +271,40 @@ export function registerInternalAuthRoutes(
         message: 'Vui lòng nhập mã nhân viên và mật khẩu.',
         issues: parsed.error.flatten(),
       })
+
+    // Ưu tiên xác thực trực tiếp qua MLG API (nhanh ~250ms, không bị treo chờ RTVN khi VPN RTVN chậm)
+    if (process.env.MLG_DIRECT_LOGIN_FIRST !== 'false') {
+      try {
+        const directToken = await loginMlgApi(parsed.data.employeeCode, parsed.data.password)
+        if (directToken) {
+          const code = normalizeEmployeeCode(directToken.employeeCode || parsed.data.employeeCode)
+          const existing = await database.get<Record<string, unknown>>(
+            'SELECT * FROM users WHERE UPPER(employee_id)=?',
+            [code],
+          )
+          const user =
+            existing ??
+            (await provisionUser(database, {
+              employeeCode: code,
+              fullName: directToken.fullName || code,
+              department: '',
+              jobTitle: '',
+              site: 'MLG',
+              menuPermissions: [],
+              isTwoFactorEnabled: false,
+            }))
+          try {
+            await saveMlgApiSession(database, String(user.id), directToken)
+          } catch {
+            // Không chặn đăng nhập nếu lưu token phụ lỗi.
+          }
+          resetLoginBuckets(buckets, request)
+          return response.json(await issueSession(user, response))
+        }
+      } catch {
+        // Fallback sang mlgauth tập trung (hỗ trợ RTVN/SALI, 2FA và trả thông báo lỗi chuẩn).
+      }
+    }
 
     const outcome = await loginWithMlgCredentials(parsed.data.employeeCode, parsed.data.password)
     if (outcome.kind === 'error') return sendLoginError(response, outcome)

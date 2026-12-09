@@ -164,6 +164,7 @@ async function accessibleClubs(
 ): Promise<ClubRow[]> {
   return database.all<ClubRow>(
     `SELECT c.*,
+            (SELECT COUNT(*) FROM club_memberships cm WHERE cm.club_id=c.id) AS member_count,
             CASE WHEN c.leader_user_id=? THEN 'LEADER' ELSE 'DEPUTY' END AS my_role,
             (SELECT COUNT(*) FROM club_join_requests r WHERE r.club_id=c.id AND r.status='PENDING') AS pending_request_count
        FROM clubs c

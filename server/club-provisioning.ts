@@ -147,7 +147,7 @@ export async function provisionClubFromApproval(
     .join(' ')
     .slice(0, 500)
   const leaderName = row.requester || 'Chưa phân công'
-  const memberCount = Math.max(1, payload.expectedMembers)
+  const memberCount = proposerUserId ? 1 : 0
   const inserted = await database.run(
     `INSERT INTO clubs
        (id,name,category,description,leader_name,member_count,status,mhc_eligible,leader_user_id)

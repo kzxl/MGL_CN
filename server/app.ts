@@ -19,7 +19,10 @@ import {
 import type { AppDatabase } from './db.js'
 import { buildReportCsv, computeAdminMetrics, computeAdminReport } from './insights.js'
 import { provisionClubFromApproval, type ClubApprovalRow } from './club-provisioning.js'
+import { registerAiAssistantRoutes } from './ai-assistant.js'
+import { registerClubChatRoutes } from './club-chat.js'
 import { registerClubLeaderRoutes } from './club-leader.js'
+import { registerSupportChatRoutes } from './support-chat.js'
 import { registerClubActivityStatsRoutes } from './club-activity-stats.js'
 import { registerTournamentRoutes } from './tournaments.js'
 import { registerInternalAuthRoutes } from './internal-auth.js'
@@ -531,6 +534,32 @@ export function createApp(database: AppDatabase) {
     '/api/admin/uploads/images',
     requireAuth,
     requireRole('HR', 'ADMIN', 'CLUB_LEADER'),
+    upload.single('image'),
+    (request, response) => {
+      if (!request.file)
+        return response.status(400).json({
+          error: 'INVALID_IMAGE',
+          message: 'Chỉ chấp nhận ảnh JPEG, PNG hoặc WebP tối đa 5 MB.',
+        })
+      if (!isValidImageFile(request.file.path, request.file.mimetype)) {
+        unlinkSync(request.file.path)
+        return response
+          .status(400)
+          .json({ error: 'INVALID_IMAGE', message: 'Nội dung file ảnh không hợp lệ.' })
+      }
+      return response.status(201).json({
+        data: {
+          url: `/uploads/${request.file.filename}`,
+          filename: request.file.filename,
+          size: request.file.size,
+          mimeType: request.file.mimetype,
+        },
+      })
+    },
+  )
+  app.post(
+    '/api/chat/uploads/images',
+    requireAuth,
     upload.single('image'),
     (request, response) => {
       if (!request.file)
@@ -1293,6 +1322,7 @@ export function createApp(database: AppDatabase) {
   const fetchClubForUser = async (clubId: string, userId: string) =>
     database.get(
       `SELECT c.*,
+              (SELECT COUNT(*) FROM club_memberships cm WHERE cm.club_id = c.id) AS member_count,
               CASE WHEN m.user_id IS NULL THEN 0 ELSE 1 END AS is_joined,
               CASE
                 WHEN c.leader_user_id = ? THEN 'LEADER'
@@ -1313,6 +1343,7 @@ export function createApp(database: AppDatabase) {
     const userId = getAuth(request).id
     const data = await database.all(
       `SELECT c.*,
+              (SELECT COUNT(*) FROM club_memberships cm WHERE cm.club_id = c.id) AS member_count,
               CASE WHEN m.user_id IS NULL THEN 0 ELSE 1 END AS is_joined,
               CASE
                 WHEN c.leader_user_id = ? THEN 'LEADER'
@@ -1325,7 +1356,7 @@ export function createApp(database: AppDatabase) {
        FROM clubs c
        LEFT JOIN club_memberships m ON m.club_id = c.id AND m.user_id = ?
        LEFT JOIN club_join_requests jr ON jr.club_id = c.id AND jr.user_id = ? AND jr.status = 'PENDING'
-       ORDER BY c.member_count DESC`,
+       ORDER BY member_count DESC, c.name ASC`,
       [userId, userId, userId],
     )
     return response.json({ data })
@@ -1622,6 +1653,12 @@ export function createApp(database: AppDatabase) {
         await transaction.run('UPDATE approvals SET created_club_id=NULL WHERE created_club_id=?', [
           clubId,
         ])
+        await transaction.run(
+          'DELETE FROM club_chat_reads WHERE room_id IN (SELECT id FROM club_chat_rooms WHERE club_id=?)',
+          [clubId],
+        )
+        await transaction.run('DELETE FROM club_chat_messages WHERE club_id=?', [clubId])
+        await transaction.run('DELETE FROM club_chat_rooms WHERE club_id=?', [clubId])
         await transaction.run('DELETE FROM club_join_requests WHERE club_id=?', [clubId])
         await transaction.run('DELETE FROM club_memberships WHERE club_id=?', [clubId])
         await transaction.run('DELETE FROM clubs WHERE id=?', [clubId])
@@ -2433,6 +2470,9 @@ export function createApp(database: AppDatabase) {
   registerMhcRoutes(app, database)
   registerNavigationRoutes(app, database)
   registerClubLeaderRoutes(app, database)
+  registerClubChatRoutes(app, database)
+  registerSupportChatRoutes(app, database)
+  registerAiAssistantRoutes(app, database)
   registerClubActivityStatsRoutes(app, database)
   registerTournamentRoutes(app, database)
   // Proxy thử MLG API thật chỉ dành cho công cụ ADMIN ngoài production.

@@ -117,6 +117,57 @@ export function createSqliteDatabase(options: DatabaseOptions = {}) {
     );
     CREATE INDEX IF NOT EXISTS idx_club_join_requests_club_status ON club_join_requests(club_id, status);
     CREATE INDEX IF NOT EXISTS idx_club_join_requests_user_club ON club_join_requests(user_id, club_id);
+    CREATE TABLE IF NOT EXISTS club_chat_rooms (
+      id TEXT PRIMARY KEY,
+      club_id TEXT NOT NULL REFERENCES clubs(id),
+      name TEXT NOT NULL,
+      description TEXT,
+      is_default INTEGER NOT NULL DEFAULT 0,
+      created_by TEXT REFERENCES users(id),
+      created_at TEXT NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS idx_club_chat_rooms_club ON club_chat_rooms(club_id);
+    CREATE TABLE IF NOT EXISTS club_chat_messages (
+      id TEXT PRIMARY KEY,
+      room_id TEXT NOT NULL REFERENCES club_chat_rooms(id),
+      club_id TEXT NOT NULL REFERENCES clubs(id),
+      sender_user_id TEXT NOT NULL REFERENCES users(id),
+      content TEXT NOT NULL,
+      image_url TEXT,
+      is_pinned INTEGER NOT NULL DEFAULT 0,
+      deleted_at TEXT,
+      created_at TEXT NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS idx_club_chat_messages_room_time ON club_chat_messages(room_id, created_at);
+    CREATE TABLE IF NOT EXISTS club_chat_reads (
+      room_id TEXT NOT NULL REFERENCES club_chat_rooms(id),
+      user_id TEXT NOT NULL REFERENCES users(id),
+      last_read_at TEXT NOT NULL,
+      PRIMARY KEY (room_id, user_id)
+    );
+    CREATE TABLE IF NOT EXISTS support_threads (
+      id TEXT PRIMARY KEY,
+      user_id TEXT NOT NULL UNIQUE REFERENCES users(id),
+      status TEXT NOT NULL DEFAULT 'OPEN',
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS support_messages (
+      id TEXT PRIMARY KEY,
+      thread_id TEXT NOT NULL REFERENCES support_threads(id),
+      sender_user_id TEXT NOT NULL REFERENCES users(id),
+      sender_is_admin INTEGER NOT NULL DEFAULT 0,
+      content TEXT NOT NULL,
+      image_url TEXT,
+      created_at TEXT NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS idx_support_messages_thread_time ON support_messages(thread_id, created_at);
+    CREATE TABLE IF NOT EXISTS support_reads (
+      thread_id TEXT NOT NULL REFERENCES support_threads(id),
+      user_id TEXT NOT NULL REFERENCES users(id),
+      last_read_at TEXT NOT NULL,
+      PRIMARY KEY (thread_id, user_id)
+    );
     CREATE TABLE IF NOT EXISTS community_posts (
       id TEXT PRIMARY KEY, kind TEXT NOT NULL, author_name TEXT NOT NULL,
       author_department TEXT NOT NULL, author_user_id TEXT REFERENCES users(id),

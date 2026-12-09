@@ -15,34 +15,21 @@ afterEach(() => {
   localStorage.removeItem(NAVIGATION_STORAGE_KEY)
 })
 
-describe('MLG Chat', () => {
-  it('hiển thị CTA SSO, tải ứng dụng và iframe chat', async () => {
-    const { container } = renderWithProviders(<AppRoutes />, { route: '/chat', authed: true })
+describe('MLG Club Chat (Native)', () => {
+  it('hiển thị màn hình Trò chuyện Câu lạc bộ và trạng thái trống khi chưa tham gia CLB', async () => {
+    renderWithProviders(<AppRoutes />, { route: '/chat', authed: true })
 
     expect(
-      await screen.findByRole('heading', { level: 1, name: 'Trò chuyện nội bộ Mỹ Lan' }),
+      await screen.findByRole('heading', { level: 1, name: 'Trò chuyện Câu lạc bộ & Hỗ trợ' }),
     ).toBeInTheDocument()
-
-    expect(screen.getAllByRole('link', { name: /Mở Web Chat/ })[0]).toHaveAttribute(
+    expect(await screen.findByText('Bạn chưa có nhóm chat CLB nào')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /Khám phá & tham gia CLB/ })).toHaveAttribute(
       'href',
-      'https://192.168.10.7/sso',
-    )
-    expect(screen.getByRole('link', { name: /Tải ứng dụng máy tính/ })).toHaveAttribute(
-      'href',
-      'https://192.168.10.7/download/MLG_Chat_Setup.exe',
-    )
-
-    const iframe = container.querySelector('iframe[title="MLG Chat"]')
-    expect(iframe).not.toBeNull()
-    expect(iframe).toHaveAttribute('src', 'https://192.168.10.7')
-    expect(screen.getByRole('button', { name: /Toàn màn hình/ })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Mở tab mới' })).toHaveAttribute(
-      'href',
-      'https://192.168.10.7',
+      '/clubs',
     )
   })
 
-  it('mở panel Đoạn chat từ nút MLG Chat trên header', async () => {
+  it('mở drawer Nhóm chat CLB từ nút MLG Chat trên header', async () => {
     const user = userEvent.setup()
     localStorage.setItem(
       NAVIGATION_STORAGE_KEY,
@@ -58,15 +45,12 @@ describe('MLG Chat', () => {
     await user.click(triggers[0])
 
     const dialog = await screen.findByRole('dialog')
-    expect(within(dialog).getByRole('heading', { name: 'Đoạn chat' })).toBeInTheDocument()
-    expect(within(dialog).getByText(/trạng thái online/i)).toBeInTheDocument()
-    expect(dialog.querySelector('iframe[title="MLG Chat"]')).toHaveAttribute(
-      'src',
-      'https://192.168.10.7',
-    )
-    expect(within(dialog).getByRole('link', { name: /Mở tab mới/ })).toHaveAttribute(
+    expect(
+      within(dialog).getByRole('heading', { name: 'Nhóm chat CLB & Hỗ trợ' }),
+    ).toBeInTheDocument()
+    expect(within(dialog).getByRole('link', { name: /Mở trang Chat/ })).toHaveAttribute(
       'href',
-      'https://192.168.10.7/sso',
+      '/chat',
     )
   })
 })

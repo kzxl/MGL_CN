@@ -3,6 +3,7 @@ import { PanelLeftOpen } from 'lucide-react'
 import { Outlet } from 'react-router-dom'
 
 import { EmployeeBottomNav } from '@/components/layout/EmployeeBottomNav'
+import { AiAssistantWidget } from '@/features/ai/AiAssistantWidget'
 import { EmployeeDesktopHeader } from '@/components/layout/EmployeeDesktopHeader'
 import { EmployeeHeader } from '@/components/layout/EmployeeHeader'
 import { EmployeeSidebar } from '@/components/layout/EmployeeSidebar'
@@ -99,6 +100,7 @@ export function EmployeeLayout() {
         <EmployeeBottomNav />
       </div>
       <NotificationPanel open={notificationOpen} onOpenChange={setNotificationOpen} />
+      <AiAssistantWidget />
     </div>
   )
 }

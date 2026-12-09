@@ -67,6 +67,11 @@ export async function updateMyClubSession(
   return response.data
 }
 
+export async function deleteMyClubSession(clubId: string, sessionId: string): Promise<void> {
+  requireApiMode()
+  await apiRequest(`/my-clubs/${clubId}/sessions/${sessionId}`, { method: 'DELETE' })
+}
+
 export async function getMyClubMembers(clubId: string): Promise<LeaderMember[]> {
   requireApiMode()
   const response = await apiRequest<{ data: LeaderMember[] }>(`/my-clubs/${clubId}/members`)

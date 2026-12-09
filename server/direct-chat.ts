@@ -344,10 +344,11 @@ export function registerDirectChatRoutes(app: Express, database: AppDatabase) {
            FROM direct_messages m
            JOIN users u ON u.id = m.sender_user_id
           WHERE m.thread_id = ?
-          ORDER BY m.created_at ASC
+          ORDER BY m.created_at DESC
           LIMIT 200`,
         [threadId],
       )
+      rows.reverse()
 
       response.json({
         data: {

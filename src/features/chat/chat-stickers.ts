@@ -6,6 +6,17 @@ export interface ChatSticker {
   text: string
 }
 
+export interface ChatGifItem {
+  id: string
+  label: string
+  url: string
+}
+
+export const CHAT_GIFS: ChatGifItem[] = [
+  { id: 'mascot-wave', label: 'Xin chào!', url: '/assets/brand/ai-mascot-wave.webp' },
+  { id: 'mascot-think', label: 'Đang suy nghĩ…', url: '/assets/brand/ai-mascot-think.webp' },
+]
+
 export const CHAT_STICKERS: ChatSticker[] = [
   { id: 'ok', emoji: '👌', label: 'OK luôn!', bg: 'bg-teal/15 border-teal/30', text: 'text-teal' },
   { id: 'thanks', emoji: '🙏', label: 'Cảm ơn nhiều!', bg: 'bg-primary/10 border-primary/25', text: 'text-primary-strong' },

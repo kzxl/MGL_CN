@@ -187,6 +187,10 @@ function isValidImageFile(filePath: string, mimeType: string) {
   if (mimeType === 'image/jpeg') return bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff
   if (mimeType === 'image/webp')
     return bytes.subarray(0, 4).toString() === 'RIFF' && bytes.subarray(8, 12).toString() === 'WEBP'
+  if (mimeType === 'image/gif') {
+    const header = bytes.subarray(0, 6).toString()
+    return header === 'GIF87a' || header === 'GIF89a'
+  }
   return false
 }
 
@@ -301,13 +305,22 @@ export function createApp(database: AppDatabase) {
       destination: uploadDirectory,
       filename: (_request, file, callback) => {
         const extension =
-          file.mimetype === 'image/png' ? '.png' : file.mimetype === 'image/webp' ? '.webp' : '.jpg'
+          file.mimetype === 'image/png'
+            ? '.png'
+            : file.mimetype === 'image/webp'
+              ? '.webp'
+              : file.mimetype === 'image/gif'
+                ? '.gif'
+                : '.jpg'
         callback(null, `${randomUUID()}${extension}`)
       },
     }),
-    limits: { fileSize: 5 * 1024 * 1024, files: 1 },
+    limits: { fileSize: 8 * 1024 * 1024, files: 1 },
     fileFilter: (_request, file, callback) =>
-      callback(null, ['image/jpeg', 'image/png', 'image/webp'].includes(file.mimetype)),
+      callback(
+        null,
+        ['image/jpeg', 'image/png', 'image/webp', 'image/gif'].includes(file.mimetype),
+      ),
   })
   const communityUpload = multer({
     storage: multer.diskStorage({
@@ -545,7 +558,7 @@ export function createApp(database: AppDatabase) {
       if (!request.file)
         return response.status(400).json({
           error: 'INVALID_IMAGE',
-          message: 'Chỉ chấp nhận ảnh JPEG, PNG hoặc WebP tối đa 5 MB.',
+          message: 'Chỉ chấp nhận ảnh JPEG, PNG, WebP hoặc GIF tối đa 8 MB.',
         })
       if (!isValidImageFile(request.file.path, request.file.mimetype)) {
         unlinkSync(request.file.path)
@@ -571,7 +584,7 @@ export function createApp(database: AppDatabase) {
       if (!request.file)
         return response.status(400).json({
           error: 'INVALID_IMAGE',
-          message: 'Chỉ chấp nhận ảnh JPEG, PNG hoặc WebP tối đa 5 MB.',
+          message: 'Chỉ chấp nhận ảnh JPEG, PNG, WebP hoặc GIF tối đa 8 MB.',
         })
       if (!isValidImageFile(request.file.path, request.file.mimetype)) {
         unlinkSync(request.file.path)

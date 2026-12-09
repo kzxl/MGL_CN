@@ -124,7 +124,8 @@ export function ChatPage() {
   const [brokenAvatars, setBrokenAvatars] = useState<Record<string, boolean>>({})
 
   const fileInputRef = useRef<HTMLInputElement>(null)
-  const messagesEndRef = useRef<HTMLDivElement>(null)
+  const messagesScrollRef = useRef<HTMLDivElement>(null)
+  const composerInputRef = useRef<HTMLTextAreaElement>(null)
 
   const roomsQuery = useChatRooms()
   const directThreadsQuery = useDirectThreads()
@@ -287,12 +288,24 @@ export function ChatPage() {
     (directThreadsQuery.data?.totalUnread ?? 0) +
     (supportThreadsQuery.data?.totalUnread ?? 0)
 
+  const scrollMessagesToBottom = () => {
+    requestAnimationFrame(() => {
+      if (messagesScrollRef.current) {
+        messagesScrollRef.current.scrollTop = messagesScrollRef.current.scrollHeight
+      }
+    })
+  }
+
+  const lastClubMsgId = activeClubMessages[activeClubMessages.length - 1]?.id ?? ''
+  const lastDirectMsgId = activeDirectMessages[activeDirectMessages.length - 1]?.id ?? ''
+  const lastSupportMsgId = activeSupportMessages[activeSupportMessages.length - 1]?.id ?? ''
+
   useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' })
+    scrollMessagesToBottom()
   }, [
-    activeClubMessages.length,
-    activeDirectMessages.length,
-    activeSupportMessages.length,
+    lastClubMsgId,
+    lastDirectMsgId,
+    lastSupportMsgId,
     activeRoomId,
     activeDirectThreadId,
     activeSupportThreadId,
@@ -371,9 +384,25 @@ export function ChatPage() {
     }
   }
 
+  const handleSendGif = (gifUrl: string) => {
+    if (activeTarget?.kind === 'direct' && activeDirectThreadId) {
+      sendDirectMsg.mutate({ content: '', imageUrl: gifUrl })
+      return
+    }
+    if (activeTarget?.kind === 'support' && activeSupportThreadId) {
+      sendSupportMsg.mutate({ content: '', imageUrl: gifUrl })
+      return
+    }
+    if (activeTarget?.kind === 'club' && activeRoomId) {
+      sendMessage.mutate({ content: '', imageUrl: gifUrl })
+    }
+  }
+
   const handleSend = () => {
     const content = draft.trim()
     if (!content && !attachedImage) return
+    if (sendDirectMsg.isPending || sendSupportMsg.isPending || sendMessage.isPending || uploadingImage)
+      return
 
     if (activeTarget?.kind === 'direct' && activeDirectThreadId) {
       sendDirectMsg.mutate(
@@ -382,6 +411,7 @@ export function ChatPage() {
           onSuccess: () => {
             setDraft('')
             setAttachedImage(null)
+            requestAnimationFrame(() => composerInputRef.current?.focus())
           },
           onError: (err) =>
             toast(err instanceof Error ? err.message : 'Không thể gửi tin nhắn.', {
@@ -399,6 +429,7 @@ export function ChatPage() {
           onSuccess: () => {
             setDraft('')
             setAttachedImage(null)
+            requestAnimationFrame(() => composerInputRef.current?.focus())
           },
           onError: (err) =>
             toast(err instanceof Error ? err.message : 'Không thể gửi tin nhắn hỗ trợ.', {
@@ -416,6 +447,7 @@ export function ChatPage() {
           onSuccess: () => {
             setDraft('')
             setAttachedImage(null)
+            requestAnimationFrame(() => composerInputRef.current?.focus())
           },
           onError: (err) =>
             toast(err instanceof Error ? err.message : 'Không thể gửi tin nhắn.', {
@@ -921,7 +953,10 @@ export function ChatPage() {
                   </div>
                 </div>
 
-                <div className="min-h-0 flex-1 space-y-3 overflow-y-auto bg-background/30 p-4">
+                <div
+                  ref={messagesScrollRef}
+                  className="min-h-0 flex-1 space-y-3 overflow-y-auto bg-background/30 p-4"
+                >
                   {directMessagesQuery.isLoading ? (
                     <div className="flex h-full items-center justify-center">
                       <Spinner size="md" label="Đang tải tin nhắn…" />
@@ -994,6 +1029,7 @@ export function ChatPage() {
                                       src={msg.imageUrl}
                                       alt="Ảnh đính kèm trong chat"
                                       className="max-h-60 max-w-full rounded-lg object-cover"
+                                      onLoad={scrollMessagesToBottom}
                                     />
                                   </button>
                                 )}
@@ -1012,7 +1048,7 @@ export function ChatPage() {
                       </div>
                     ))
                   )}
-                  <div ref={messagesEndRef} />
+                  <div />
                 </div>
 
                 {/* Thanh soạn tin riêng 1-1 */}
@@ -1038,7 +1074,7 @@ export function ChatPage() {
                     <input
                       ref={fileInputRef}
                       type="file"
-                      accept="image/jpeg,image/png,image/webp"
+                      accept="image/jpeg,image/png,image/webp,image/gif"
                       onChange={(e) => void handlePickImage(e)}
                       className="hidden"
                     />
@@ -1053,11 +1089,16 @@ export function ChatPage() {
                       <ImagePlus aria-hidden="true" className="size-5" />
                     </button>
                     <ChatEmojiStickerPicker
-                      disabled={sendDirectMsg.isPending || uploadingImage}
-                      onSelectEmoji={(emoji) => setDraft((prev) => `${prev}${emoji}`)}
+                      disabled={uploadingImage}
+                      onSelectEmoji={(emoji) => {
+                        setDraft((prev) => `${prev}${emoji}`)
+                        requestAnimationFrame(() => composerInputRef.current?.focus())
+                      }}
                       onSelectSticker={(sticker) => handleSendSticker(sticker.id)}
+                      onSelectGif={handleSendGif}
                     />
                     <textarea
+                      ref={composerInputRef}
                       rows={1}
                       value={draft}
                       onChange={(e) => setDraft(e.target.value)}
@@ -1153,7 +1194,10 @@ export function ChatPage() {
                   )}
                 </div>
 
-                <div className="min-h-0 flex-1 space-y-3 overflow-y-auto bg-background/30 p-4">
+                <div
+                  ref={messagesScrollRef}
+                  className="min-h-0 flex-1 space-y-3 overflow-y-auto bg-background/30 p-4"
+                >
                   {supportMessagesQuery.isLoading ? (
                     <div className="flex h-full items-center justify-center">
                       <Spinner size="md" label="Đang tải hội thoại hỗ trợ…" />
@@ -1244,6 +1288,7 @@ export function ChatPage() {
                                       src={msg.imageUrl}
                                       alt="Ảnh đính kèm hỗ trợ"
                                       className="max-h-60 max-w-full rounded-lg object-cover"
+                                      onLoad={scrollMessagesToBottom}
                                     />
                                   </button>
                                 )}
@@ -1262,7 +1307,7 @@ export function ChatPage() {
                       </div>
                     ))
                   )}
-                  <div ref={messagesEndRef} />
+                  <div />
                 </div>
 
                 {/* Thanh soạn tin hỗ trợ */}
@@ -1288,7 +1333,7 @@ export function ChatPage() {
                     <input
                       ref={fileInputRef}
                       type="file"
-                      accept="image/jpeg,image/png,image/webp"
+                      accept="image/jpeg,image/png,image/webp,image/gif"
                       onChange={(e) => void handlePickImage(e)}
                       className="hidden"
                     />
@@ -1303,11 +1348,16 @@ export function ChatPage() {
                       <ImagePlus aria-hidden="true" className="size-5" />
                     </button>
                     <ChatEmojiStickerPicker
-                      disabled={sendSupportMsg.isPending || uploadingImage}
-                      onSelectEmoji={(emoji) => setDraft((prev) => `${prev}${emoji}`)}
+                      disabled={uploadingImage}
+                      onSelectEmoji={(emoji) => {
+                        setDraft((prev) => `${prev}${emoji}`)
+                        requestAnimationFrame(() => composerInputRef.current?.focus())
+                      }}
                       onSelectSticker={(sticker) => handleSendSticker(sticker.id)}
+                      onSelectGif={handleSendGif}
                     />
                     <textarea
+                      ref={composerInputRef}
                       rows={1}
                       value={draft}
                       onChange={(e) => setDraft(e.target.value)}
@@ -1422,7 +1472,10 @@ export function ChatPage() {
                   </div>
                 )}
 
-                <div className="min-h-0 flex-1 space-y-3 overflow-y-auto bg-background/30 p-4">
+                <div
+                  ref={messagesScrollRef}
+                  className="min-h-0 flex-1 space-y-3 overflow-y-auto bg-background/30 p-4"
+                >
                   {messagesQuery.isLoading ? (
                     <div className="flex h-full items-center justify-center">
                       <Spinner size="md" label="Đang tải tin nhắn…" />
@@ -1568,6 +1621,7 @@ export function ChatPage() {
                                               src={msg.imageUrl}
                                               alt="Ảnh đính kèm trong chat"
                                               className="max-h-60 max-w-full rounded-lg object-cover"
+                                      onLoad={scrollMessagesToBottom}
                                             />
                                           </button>
                                         )}
@@ -1621,7 +1675,7 @@ export function ChatPage() {
                       )
                     })
                   )}
-                  <div ref={messagesEndRef} />
+                  <div />
                 </div>
 
                 <div className="shrink-0 border-t border-border bg-surface p-3">
@@ -1647,7 +1701,7 @@ export function ChatPage() {
                     <input
                       ref={fileInputRef}
                       type="file"
-                      accept="image/jpeg,image/png,image/webp"
+                      accept="image/jpeg,image/png,image/webp,image/gif"
                       onChange={(e) => void handlePickImage(e)}
                       className="hidden"
                     />
@@ -1662,12 +1716,17 @@ export function ChatPage() {
                       <ImagePlus aria-hidden="true" className="size-5" />
                     </button>
                     <ChatEmojiStickerPicker
-                      disabled={sendMessage.isPending || uploadingImage}
-                      onSelectEmoji={(emoji) => setDraft((prev) => `${prev}${emoji}`)}
+                      disabled={uploadingImage}
+                      onSelectEmoji={(emoji) => {
+                        setDraft((prev) => `${prev}${emoji}`)
+                        requestAnimationFrame(() => composerInputRef.current?.focus())
+                      }}
                       onSelectSticker={(sticker) => handleSendSticker(sticker.id)}
+                      onSelectGif={handleSendGif}
                     />
 
                     <textarea
+                      ref={composerInputRef}
                       rows={1}
                       value={draft}
                       onChange={(e) => setDraft(e.target.value)}

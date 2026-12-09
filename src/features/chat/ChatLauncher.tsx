@@ -747,12 +747,22 @@ function InlineChatContainer({
   const [draft, setDraft] = useState('')
   const [imageUrl, setImageUrl] = useState<string | null>(null)
   const [uploading, setUploading] = useState(false)
-  const endRef = useRef<HTMLDivElement>(null)
+  const scrollContainerRef = useRef<HTMLDivElement>(null)
+  const inputRef = useRef<HTMLInputElement>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
+  const lastMessageId = messages[messages.length - 1]?.id ?? ''
+
+  function scrollToBottom() {
+    requestAnimationFrame(() => {
+      if (scrollContainerRef.current) {
+        scrollContainerRef.current.scrollTop = scrollContainerRef.current.scrollHeight
+      }
+    })
+  }
 
   useEffect(() => {
-    endRef.current?.scrollIntoView({ behavior: 'smooth' })
-  }, [messages.length])
+    scrollToBottom()
+  }, [lastMessageId, messages.length])
 
   async function uploadImageFile(file: File) {
     setUploading(true)
@@ -788,12 +798,16 @@ function InlineChatContainer({
     onSend(trimmed, imageUrl, () => {
       setDraft('')
       setImageUrl(null)
+      requestAnimationFrame(() => inputRef.current?.focus())
     })
   }
 
   return (
     <div className="flex min-h-0 flex-1 flex-col" onPaste={handlePaste}>
-      <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-3.5 py-3">
+      <div
+        ref={scrollContainerRef}
+        className="min-h-0 flex-1 space-y-3 overflow-y-auto px-3.5 py-3"
+      >
         {loading ? (
           <div className="flex h-full items-center justify-center py-10 text-xs text-text-muted">
             <Loader2 aria-hidden="true" className="mr-2 size-4 animate-spin" />
@@ -861,6 +875,7 @@ function InlineChatContainer({
                           <img
                             src={msg.imageUrl}
                             alt="Ảnh đính kèm"
+                            onLoad={scrollToBottom}
                             className="max-h-48 w-full rounded-lg object-cover"
                           />
                         </a>
@@ -876,7 +891,7 @@ function InlineChatContainer({
             </div>
           ))
         )}
-        <div ref={endRef} />
+        <div />
       </div>
 
       {/* Composer */}
@@ -899,7 +914,7 @@ function InlineChatContainer({
           <input
             ref={fileInputRef}
             type="file"
-            accept="image/jpeg,image/png,image/webp"
+            accept="image/jpeg,image/png,image/webp,image/gif"
             onChange={(e) => void handleFileChange(e)}
             className="hidden"
           />
@@ -907,7 +922,7 @@ function InlineChatContainer({
             type="button"
             disabled={uploading || sending}
             onClick={() => fileInputRef.current?.click()}
-            title="Gửi hình ảnh (hoặc dán Ctrl+V)"
+            title="Gửi hình ảnh / GIF (hoặc dán Ctrl+V)"
             aria-label="Gửi hình ảnh"
             className="inline-flex size-9 shrink-0 items-center justify-center rounded-full text-text-muted transition-colors hover:bg-surface hover:text-navy disabled:opacity-50"
           >
@@ -919,19 +934,26 @@ function InlineChatContainer({
           </button>
           <ChatEmojiStickerPicker
             compact
-            disabled={sending || uploading}
-            onSelectEmoji={(emoji) => setDraft((prev) => `${prev}${emoji}`)}
+            disabled={uploading}
+            onSelectEmoji={(emoji) => {
+              setDraft((prev) => `${prev}${emoji}`)
+              requestAnimationFrame(() => inputRef.current?.focus())
+            }}
             onSelectSticker={(sticker) => {
               if (sending || uploading) return
               onSend(encodeSticker(sticker.id), null, () => {})
             }}
+            onSelectGif={(gifUrl) => {
+              if (sending || uploading) return
+              onSend('', gifUrl, () => {})
+            }}
           />
           <input
+            ref={inputRef}
             type="text"
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
             placeholder="Nhập tin nhắn hoặc Ctrl+V dán ảnh…"
-            disabled={sending}
             className="h-9 min-w-0 flex-1 rounded-full border border-border bg-surface px-3.5 text-sm text-navy outline-none focus:border-primary"
           />
           <button

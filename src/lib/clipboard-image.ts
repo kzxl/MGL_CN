@@ -12,7 +12,14 @@ export function extractPastedImageFile(
       const file = item.getAsFile()
       if (file) {
         if (!file.name || file.name === 'image.png') {
-          const ext = file.type === 'image/jpeg' ? 'jpg' : file.type === 'image/webp' ? 'webp' : 'png'
+          const ext =
+            file.type === 'image/jpeg'
+              ? 'jpg'
+              : file.type === 'image/webp'
+                ? 'webp'
+                : file.type === 'image/gif'
+                  ? 'gif'
+                  : 'png'
           return new File([file], `pasted-${Date.now()}.${ext}`, { type: file.type })
         }
         return file

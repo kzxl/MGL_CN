@@ -1036,4 +1036,26 @@ export function registerClubLeaderRoutes(app: Express, database: AppDatabase) {
       response.json({ data: { id: clubId, inviteCode } })
     }),
   )
+
+  app.delete(
+    '/api/my-clubs/:clubId/sessions/:sessionId',
+    ...leaderOnly,
+    route(async (request, response) => {
+      const auth = getAuth(request)
+      const clubId = String(request.params.clubId)
+      const club = await assertClubAccess(database, auth, clubId)
+      const sessionId = String(request.params.sessionId)
+      const session = await assertSession(database, clubId, sessionId)
+      await database.transaction(async (tx) => {
+        await tx.run('DELETE FROM session_attendance WHERE session_id=?', [sessionId])
+        await tx.run('DELETE FROM club_sessions WHERE id=? AND club_id=?', [sessionId, clubId])
+      })
+      await audit(database, auth.id, 'CLUB_LEADER_DELETE_SESSION', 'club_session', sessionId, {
+        clubId,
+        clubName: club.name,
+        title: session.title,
+      })
+      response.status(204).send()
+    }),
+  )
 }

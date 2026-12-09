@@ -13,6 +13,7 @@ import {
   Save,
   Search,
   Shield,
+  Trash2,
   UserCheck,
   UserMinus,
   UserPlus,
@@ -41,6 +42,7 @@ import { ClubLeaderAttendanceDialog } from './ClubLeaderAttendanceDialog'
 import { ClubLeaderSessionDialog } from './ClubLeaderSessionDialog'
 import {
   useAddMyClubMember,
+  useDeleteMyClubSession,
   useGenerateMyClubInviteLink,
   useMyClubJoinRequests,
   useMyClubMembers,
@@ -85,9 +87,11 @@ export function MyClubPage() {
   const visibilityMutation = useUpdateMyClubVisibility(clubId)
   const addMemberMutation = useAddMyClubMember(clubId)
   const inviteLinkMutation = useGenerateMyClubInviteLink(clubId)
+  const deleteSessionMutation = useDeleteMyClubSession(clubId)
   const [reviewNotes, setReviewNotes] = useState<Record<string, string>>({})
   const [sessionDialogOpen, setSessionDialogOpen] = useState(false)
   const [editing, setEditing] = useState<LeaderSession | null>(null)
+  const [deletingSession, setDeletingSession] = useState<LeaderSession | null>(null)
   const [attendanceSession, setAttendanceSession] = useState<LeaderSession | null>(null)
   const [brandingDialogOpen, setBrandingDialogOpen] = useState(false)
   const [draftImageUrl, setDraftImageUrl] = useState<string | null>(null)
@@ -612,6 +616,15 @@ export function MyClubPage() {
                         <Pencil aria-hidden="true" className="size-4" />
                         Sửa
                       </Button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="text-error hover:bg-error/10 hover:text-error"
+                        onClick={() => setDeletingSession(session)}
+                      >
+                        <Trash2 aria-hidden="true" className="size-4" />
+                        Xóa
+                      </Button>
                     </div>
                   </td>
                 </tr>
@@ -795,6 +808,47 @@ export function MyClubPage() {
           session={editing}
         />
       )}
+      {deletingSession && (
+        <Dialog open onOpenChange={(open) => !open && setDeletingSession(null)}>
+          <DialogContent
+            title="Xóa lịch sinh hoạt CLB?"
+            description={`Bạn chắc chắn muốn xóa buổi "${deletingSession.title}"? Dữ liệu điểm danh của buổi này (nếu có) cũng sẽ bị xóa vĩnh viễn.`}
+          >
+            <div className="flex justify-end gap-2 pt-2">
+              <Button
+                variant="secondary"
+                disabled={deleteSessionMutation.isPending}
+                onClick={() => setDeletingSession(null)}
+              >
+                Hủy
+              </Button>
+              <Button
+                variant="danger"
+                loading={deleteSessionMutation.isPending}
+                onClick={() =>
+                  deleteSessionMutation.mutate(deletingSession.id, {
+                    onSuccess: () => {
+                      toast(`Đã xóa lịch sinh hoạt "${deletingSession.title}".`, {
+                        variant: 'success',
+                      })
+                      setDeletingSession(null)
+                    },
+                    onError: (err) =>
+                      toast(
+                        err instanceof Error ? err.message : 'Không thể xóa lịch sinh hoạt.',
+                        { variant: 'error' },
+                      ),
+                  })
+                }
+              >
+                <Trash2 aria-hidden="true" className="size-4" />
+                Xóa buổi tập
+              </Button>
+            </div>
+          </DialogContent>
+        </Dialog>
+      )}
+
       {attendanceSession && (
         <ClubLeaderAttendanceDialog
           open

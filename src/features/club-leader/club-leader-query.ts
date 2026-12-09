@@ -10,6 +10,7 @@ import type {
 import {
   addMyClubMember,
   createMyClubSession,
+  deleteMyClubSession,
   generateMyClubInviteLink,
   getMyClubAttendance,
   getMyClubJoinRequests,
@@ -89,6 +90,17 @@ export function useUpdateMyClubSession(clubId: string) {
       updateMyClubSession(clubId, sessionId, input),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: clubLeaderKeys.all })
+    },
+  })
+}
+
+export function useDeleteMyClubSession(clubId: string) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (sessionId: string) => deleteMyClubSession(clubId, sessionId),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: clubLeaderKeys.all })
+      void queryClient.invalidateQueries({ queryKey: clubKeys.details(clubId) })
     },
   })
 }

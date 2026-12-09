@@ -12,8 +12,8 @@ import type {
   SupportThread,
 } from '@/features/chat/chat-types'
 
-const ACCEPTED_IMAGE_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp'])
-const MAX_IMAGE_BYTES = 5 * 1024 * 1024
+const ACCEPTED_IMAGE_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/gif'])
+const MAX_IMAGE_BYTES = 8 * 1024 * 1024
 
 export async function getChatRooms(
   clubId?: string,
@@ -80,8 +80,8 @@ export async function deleteChatMessage(roomId: string, messageId: string): Prom
 
 export async function uploadChatImage(file: File): Promise<string> {
   if (!ACCEPTED_IMAGE_TYPES.has(file.type))
-    throw new Error('Chỉ hỗ trợ ảnh JPEG, PNG hoặc WebP.')
-  if (file.size > MAX_IMAGE_BYTES) throw new Error('Ảnh gửi trong chat tối đa 5 MB.')
+    throw new Error('Chỉ hỗ trợ ảnh JPEG, PNG, WebP hoặc GIF động.')
+  if (file.size > MAX_IMAGE_BYTES) throw new Error('Ảnh / GIF gửi trong chat tối đa 8 MB.')
   const form = new FormData()
   form.append('image', file)
   const response = await apiRequest<{ data: { url: string } }>('/chat/uploads/images', {

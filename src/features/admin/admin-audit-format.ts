@@ -22,6 +22,7 @@ const ACTION_MAP: Record<string, string> = {
   APPROVAL_REVIEW: 'Xét duyệt đề xuất',
   CLUB_CREATED_FROM_APPROVAL: 'Thành lập CLB từ đề xuất',
   CLUB_LEADER_CREATE_SESSION: 'Tạo buổi tập CLB',
+  CLUB_LEADER_DELETE_SESSION: 'Xóa lịch sinh hoạt CLB',
   EVENT_CREATE: 'Tạo sự kiện mới',
   EVENT_UPDATE: 'Cập nhật sự kiện',
   EVENT_CHECKIN: 'Xác thực Check-in',
@@ -103,6 +104,11 @@ export function formatAuditEntry(log: AuditLogItem): { actionLabel: string; deta
         }
         case 'CLUB_LEADER_CREATE_SESSION': {
           detailText = 'Tạo lịch sinh hoạt rèn luyện định kỳ mới cho câu lạc bộ.'
+          break
+        }
+        case 'CLUB_LEADER_DELETE_SESSION': {
+          const title = (parsed.title as string) || 'buổi sinh hoạt'
+          detailText = `Xóa lịch sinh hoạt "${title}" của câu lạc bộ.`
           break
         }
         case 'CLUB_JOIN_REQUEST': {

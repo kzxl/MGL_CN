@@ -10,7 +10,7 @@ export interface ClubProposalInput {
   purpose: string
   activities: string
   expectedMembers: number
-  category: ClubCategory
+  category: string
   proposerName: string
 }
 

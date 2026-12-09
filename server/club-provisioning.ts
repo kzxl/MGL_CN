@@ -17,7 +17,7 @@ export interface ClubApprovalPayload {
   purpose: string
   activities: string
   expectedMembers: number
-  category: ClubApprovalCategory
+  category: string
   proposerUserId: string | null
 }
 
@@ -31,12 +31,6 @@ export interface ClubApprovalRow extends Record<string, unknown> {
   payload?: string | null
   created_club_id?: string | null
   club_provisioned?: number
-}
-
-function isCategory(value: unknown): value is ClubApprovalCategory {
-  return (
-    typeof value === 'string' && (CLUB_APPROVAL_CATEGORIES as readonly string[]).includes(value)
-  )
 }
 
 function legacyDetail(detail: string): {
@@ -68,7 +62,10 @@ function parsePayload(raw: string | null | undefined, row: ClubApprovalRow): Clu
           typeof value.expectedMembers === 'number' && Number.isFinite(value.expectedMembers)
             ? Math.max(1, Math.floor(value.expectedMembers))
             : 5,
-        category: isCategory(value.category) ? value.category : 'LIFESTYLE',
+        category:
+          typeof value.category === 'string' && value.category.trim().length >= 2
+            ? value.category.trim()
+            : 'LIFESTYLE',
         proposerUserId:
           typeof value.proposerUserId === 'string' && value.proposerUserId
             ? value.proposerUserId

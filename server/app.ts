@@ -1770,7 +1770,7 @@ export function createApp(database: AppDatabase) {
       const parsed = z
         .object({
           name: z.string().trim().min(3).max(120).optional(),
-          category: z.enum(['SPORT', 'LEARNING', 'ART', 'LIFESTYLE', 'VOLUNTEER']).optional(),
+          category: z.string().trim().min(2).max(60).optional(),
           description: z.string().trim().min(10).max(1000).optional(),
           imageUrl: imageUrlInput.nullable().optional(),
           logoUrl: imageUrlInput.nullable().optional(),
@@ -2102,7 +2102,7 @@ export function createApp(database: AppDatabase) {
         purpose: z.string().min(10),
         activities: z.string().min(10),
         expectedMembers: z.number().int().min(5),
-        category: z.enum(['SPORT', 'LEARNING', 'ART', 'LIFESTYLE', 'VOLUNTEER']).optional(),
+        category: z.string().trim().min(2).max(60).optional(),
       })
       .safeParse(request.body)
     if (!parsed.success)

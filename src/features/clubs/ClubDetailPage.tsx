@@ -161,7 +161,7 @@ export function ClubDetailPage() {
             setLightboxImage({
               src: club.imageUrl,
               title: `Ảnh bìa CLB ${club.name}`,
-              subtitle: CLUB_CATEGORY_LABELS[club.category],
+              subtitle: CLUB_CATEGORY_LABELS[club.category] ?? club.category,
             })
           }
           className="group relative h-52 cursor-pointer bg-background sm:h-72"
@@ -195,7 +195,7 @@ export function ClubDetailPage() {
                     setLightboxImage({
                       src: club.logoUrl!,
                       title: `Logo CLB ${club.name}`,
-                      subtitle: CLUB_CATEGORY_LABELS[club.category],
+                      subtitle: CLUB_CATEGORY_LABELS[club.category] ?? club.category,
                     })
                   }}
                   className="group/logo relative shrink-0 cursor-pointer"
@@ -213,7 +213,7 @@ export function ClubDetailPage() {
               )}
               <div className="min-w-0 flex-1">
                 <span className="inline-block rounded-full bg-navy/65 px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider text-white/95 backdrop-blur-xs">
-                  {CLUB_CATEGORY_LABELS[club.category]}
+                  {CLUB_CATEGORY_LABELS[club.category] ?? club.category}
                 </span>
                 <h1 className="mt-1.5 font-heading text-2xl font-bold text-white drop-shadow-sm sm:text-4xl">
                   {club.name}

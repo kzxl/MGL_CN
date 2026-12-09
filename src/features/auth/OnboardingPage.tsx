@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState, type FormEvent } from 'react'
-import { ArrowLeft, ArrowRight, Check, Users } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Check, Plus, Users, X } from 'lucide-react'
 import { Navigate, useLocation } from 'react-router-dom'
 
 import { Button } from '@/components/ui/Button'
@@ -48,10 +48,10 @@ const NOTIFICATION_OPTIONS = [
   { key: 'eventReminders', label: 'Nhắc lịch sự kiện' },
   { key: 'clubUpdates', label: 'Thông báo từ CLB' },
   { key: 'appreciationFromColleagues', label: 'Lời cảm ơn từ đồng nghiệp' },
-  { key: 'syncTeamsCalendar', label: 'Đồng bộ lịch MS Teams/Outlook (mock)' },
+  { key: 'syncTeamsCalendar', label: 'Nhận thông báo tin tức & cộng đồng' },
 ] as const satisfies ReadonlyArray<{ key: keyof OnboardingData['notifications']; label: string }>
 
-const MIN_INTERESTS = 3
+const MIN_INTERESTS = 1
 const TOTAL_STEPS = 4
 
 function Field({ label, value }: { label: string; value: string }) {
@@ -76,7 +76,10 @@ export function OnboardingPage() {
 
   const [step, setStep] = useState(1)
   const [interests, setInterests] = useState<string[]>([])
+  const [customInterest, setCustomInterest] = useState('')
   const [timeSlots, setTimeSlots] = useState<string[]>([])
+  const [showOtherTimeSlot, setShowOtherTimeSlot] = useState(false)
+  const [customTimeSlot, setCustomTimeSlot] = useState('')
   const [joinedSuggestions, setJoinedSuggestions] = useState<string[]>([])
   const [notifications, setNotifications] = useState<OnboardingData['notifications']>({
     eventReminders: true,
@@ -114,6 +117,27 @@ export function OnboardingPage() {
 
   const toggle = (list: string[], value: string): string[] =>
     list.includes(value) ? list.filter((item) => item !== value) : [...list, value]
+
+  const addCustomInterest = () => {
+    const trimmed = customInterest.trim()
+    if (!trimmed) return
+    setInterests((current) => (current.includes(trimmed) ? current : [...current, trimmed]))
+    setCustomInterest('')
+  }
+
+  const addCustomTimeSlot = () => {
+    const trimmed = customTimeSlot.trim()
+    if (!trimmed) return
+    setTimeSlots((current) => (current.includes(trimmed) ? current : [...current, trimmed]))
+    setCustomTimeSlot('')
+  }
+
+  const customInterestsList = interests.filter(
+    (item) => !(INTERESTS as readonly string[]).includes(item),
+  )
+  const customTimeSlotsList = timeSlots.filter(
+    (item) => !(TIME_SLOTS as readonly string[]).includes(item),
+  )
 
   const goNext = () => {
     if (step === 2) {
@@ -285,7 +309,10 @@ export function OnboardingPage() {
 
               <fieldset className="flex flex-col gap-3">
                 <legend className="mb-1 text-sm font-semibold text-text">
-                  Sở thích ({interests.length}/{MIN_INTERESTS} tối thiểu)
+                  Sở thích <span className="text-error" aria-hidden="true">*</span>{' '}
+                  <span className="font-normal text-text-muted">
+                    ({interests.length}/{MIN_INTERESTS} tối thiểu)
+                  </span>
                 </legend>
                 <div className="flex flex-wrap gap-2">
                   {INTERESTS.map((interest) => {
@@ -307,11 +334,52 @@ export function OnboardingPage() {
                       </button>
                     )
                   })}
+                  {customInterestsList.map((interest) => (
+                    <button
+                      key={interest}
+                      type="button"
+                      aria-pressed="true"
+                      onClick={() => setInterests((current) => toggle(current, interest))}
+                      className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-primary bg-primary/10 px-4 text-sm font-semibold text-primary-strong transition-colors hover:bg-primary/20"
+                    >
+                      <Check aria-hidden="true" className="size-4" />
+                      {interest}
+                      <X aria-hidden="true" className="ml-0.5 size-3.5 opacity-70" />
+                    </button>
+                  ))}
+                </div>
+                <div className="mt-1 flex max-w-md items-center gap-2">
+                  <input
+                    type="text"
+                    value={customInterest}
+                    maxLength={60}
+                    onChange={(event) => setCustomInterest(event.target.value)}
+                    onKeyDown={(event) => {
+                      if (event.key === 'Enter') {
+                        event.preventDefault()
+                        addCustomInterest()
+                      }
+                    }}
+                    placeholder="Ghi thêm sở thích khác (VD: Bóng đá, Cờ vua, Du lịch…)"
+                    className="h-10 min-w-0 flex-1 rounded-full border border-border bg-background px-4 text-sm text-text outline-none focus:border-primary"
+                  />
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="secondary"
+                    disabled={!customInterest.trim()}
+                    onClick={addCustomInterest}
+                  >
+                    <Plus aria-hidden="true" className="size-4" />
+                    Thêm
+                  </Button>
                 </div>
               </fieldset>
 
               <fieldset className="flex flex-col gap-3">
-                <legend className="mb-1 text-sm font-semibold text-text">Khung giờ tham gia</legend>
+                <legend className="mb-1 text-sm font-semibold text-text">
+                  Khung giờ tham gia <span className="text-error" aria-hidden="true">*</span>
+                </legend>
                 <div className="flex flex-wrap gap-2">
                   {TIME_SLOTS.map((slot) => {
                     const selected = timeSlots.includes(slot)
@@ -332,7 +400,62 @@ export function OnboardingPage() {
                       </button>
                     )
                   })}
+                  {customTimeSlotsList.map((slot) => (
+                    <button
+                      key={slot}
+                      type="button"
+                      aria-pressed="true"
+                      onClick={() => setTimeSlots((current) => toggle(current, slot))}
+                      className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-teal bg-teal/10 px-4 text-sm font-semibold text-teal transition-colors hover:bg-teal/20"
+                    >
+                      <Check aria-hidden="true" className="size-4" />
+                      {slot}
+                      <X aria-hidden="true" className="ml-0.5 size-3.5 opacity-70" />
+                    </button>
+                  ))}
+                  <button
+                    type="button"
+                    aria-pressed={showOtherTimeSlot}
+                    onClick={() => setShowOtherTimeSlot((prev) => !prev)}
+                    className={`inline-flex min-h-11 items-center gap-1.5 rounded-full border border-dashed px-4 text-sm font-semibold transition-colors ${
+                      showOtherTimeSlot
+                        ? 'border-teal bg-teal/10 text-teal'
+                        : 'border-border bg-surface text-text-muted hover:border-teal/50 hover:text-navy'
+                    }`}
+                  >
+                    <Plus aria-hidden="true" className="size-4" />
+                    Khác
+                  </button>
                 </div>
+                {showOtherTimeSlot && (
+                  <div className="mt-1 flex max-w-md items-center gap-2">
+                    <input
+                      type="text"
+                      autoFocus
+                      value={customTimeSlot}
+                      maxLength={60}
+                      onChange={(event) => setCustomTimeSlot(event.target.value)}
+                      onKeyDown={(event) => {
+                        if (event.key === 'Enter') {
+                          event.preventDefault()
+                          addCustomTimeSlot()
+                        }
+                      }}
+                      placeholder="Nhập khung giờ khác (VD: Sáng sớm 5h30, Linh hoạt theo ca…)"
+                      className="h-10 min-w-0 flex-1 rounded-full border border-border bg-background px-4 text-sm text-text outline-none focus:border-teal"
+                    />
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="secondary"
+                      disabled={!customTimeSlot.trim()}
+                      onClick={addCustomTimeSlot}
+                    >
+                      <Plus aria-hidden="true" className="size-4" />
+                      Thêm
+                    </Button>
+                  </div>
+                )}
               </fieldset>
 
               <div className="flex items-center justify-between gap-3">

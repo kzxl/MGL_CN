@@ -42,8 +42,15 @@ function AdminClubEditForm({ club }: { club: ClubItem }) {
   const isAdmin = Boolean(user?.roles.includes('ADMIN'))
   const navigate = useNavigate()
   const queryClient = useQueryClient()
+  const isPresetCategory = Object.prototype.hasOwnProperty.call(
+    CLUB_CATEGORY_LABELS,
+    club.category,
+  )
   const [name, setName] = useState(club.name)
-  const [category, setCategory] = useState<ClubCategory>(club.category)
+  const [category, setCategory] = useState<string>(isPresetCategory ? club.category : 'OTHER')
+  const [customCategory, setCustomCategory] = useState<string>(
+    isPresetCategory ? '' : club.category,
+  )
   const [description, setDescription] = useState(club.description)
   const [visibility, setVisibility] = useState<'PUBLIC' | 'PRIVATE'>(club.visibility ?? 'PUBLIC')
   const [imageUrl, setImageUrl] = useState<string | null>(club.imageUrl)
@@ -62,12 +69,17 @@ function AdminClubEditForm({ club }: { club: ClubItem }) {
       setError('Mô tả câu lạc bộ phải có ít nhất 10 ký tự.')
       return
     }
+    const resolvedCategory = category === 'OTHER' ? customCategory.trim() : category
+    if (category === 'OTHER' && resolvedCategory.length < 2) {
+      setError('Vui lòng nhập tên nhóm hoạt động khác (tối thiểu 2 ký tự).')
+      return
+    }
     setSaving(true)
     setError('')
     try {
       await updateApiClub(club.id, {
         name: name.trim(),
-        category,
+        category: resolvedCategory,
         description: description.trim(),
         visibility,
         ...(isAdmin ? { imageUrl, logoUrl } : {}),
@@ -109,7 +121,11 @@ function AdminClubEditForm({ club }: { club: ClubItem }) {
         <ArrowLeft aria-hidden="true" className="size-4" /> Quản lý câu lạc bộ
       </Link>
       <header>
-        <Badge variant="info">{CLUB_CATEGORY_LABELS[category]}</Badge>
+        <Badge variant="info">
+          {category === 'OTHER'
+            ? customCategory.trim() || 'Nhóm khác'
+            : CLUB_CATEGORY_LABELS[category as ClubCategory] ?? category}
+        </Badge>
         <h1 className="mt-3 text-3xl font-bold text-navy">Chỉnh sửa câu lạc bộ</h1>
         <p className="mt-2 text-sm text-text-muted">
           Cập nhật thông tin và ảnh bìa. Trưởng CLB được quản lý riêng trong danh sách CLB.
@@ -131,14 +147,28 @@ function AdminClubEditForm({ club }: { club: ClubItem }) {
           onChange={(event) => setName(event.target.value)}
         />
         <Select
+          required
           label="Nhóm hoạt động"
           value={category}
-          onChange={(event) => setCategory(event.target.value as ClubCategory)}
-          options={Object.entries(CLUB_CATEGORY_LABELS).map(([value, label]) => ({
-            value,
-            label,
-          }))}
+          onChange={(event) => setCategory(event.target.value)}
+          options={[
+            ...Object.entries(CLUB_CATEGORY_LABELS).map(([value, label]) => ({
+              value,
+              label,
+            })),
+            { value: 'OTHER', label: 'Khác (tự nhập nhóm hoạt động)…' },
+          ]}
         />
+        {category === 'OTHER' && (
+          <Input
+            required
+            label="Tên nhóm hoạt động khác"
+            value={customCategory}
+            maxLength={60}
+            placeholder="Ví dụ: Công nghệ & AI, E-Sports, Gia đình & Trẻ em…"
+            onChange={(event) => setCustomCategory(event.target.value)}
+          />
+        )}
         <Select
           label="Chế độ hoạt động"
           value={visibility}

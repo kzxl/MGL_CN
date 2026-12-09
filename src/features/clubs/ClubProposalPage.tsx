@@ -8,7 +8,6 @@ import { useToast } from '@/components/ui/toast-context'
 import { useAuth } from '@/features/auth/AuthContext'
 import { useSubmitClubProposal } from '@/features/clubs/club-query'
 import { CLUB_CATEGORY_LABELS } from '@/features/clubs/mock-clubs-data'
-import type { ClubCategory } from '@/features/clubs/club-types'
 
 export function ClubProposalPage() {
   const { user } = useAuth()
@@ -19,7 +18,8 @@ export function ClubProposalPage() {
   const [purpose, setPurpose] = useState('')
   const [activities, setActivities] = useState('')
   const [expectedMembers, setExpectedMembers] = useState('5')
-  const [category, setCategory] = useState<ClubCategory>('LIFESTYLE')
+  const [category, setCategory] = useState<string>('LIFESTYLE')
+  const [customCategory, setCustomCategory] = useState('')
   const [error, setError] = useState('')
 
   if (!user) return null
@@ -82,13 +82,18 @@ export function ClubProposalPage() {
             setError('Số thành viên quan tâm phải từ 5 đến 500.')
             return
           }
+          const resolvedCategory = category === 'OTHER' ? customCategory.trim() : category
+          if (category === 'OTHER' && resolvedCategory.length < 2) {
+            setError('Vui lòng nhập tên nhóm hoạt động khác (tối thiểu 2 ký tự).')
+            return
+          }
           proposal.mutate(
             {
               name: name.trim(),
               purpose: purpose.trim(),
               activities: activities.trim(),
               expectedMembers: members,
-              category,
+              category: resolvedCategory,
               proposerName: user.fullName,
             },
             {
@@ -105,7 +110,7 @@ export function ClubProposalPage() {
           )
         }}
       >
-        <Field label="Tên câu lạc bộ đề xuất" id="proposal-name">
+        <Field label="Tên câu lạc bộ đề xuất" id="proposal-name" required>
           <input
             id="proposal-name"
             required
@@ -116,7 +121,7 @@ export function ClubProposalPage() {
             className="field-control"
           />
         </Field>
-        <Field label="Mục tiêu và giá trị mang lại" id="proposal-purpose">
+        <Field label="Mục tiêu và giá trị mang lại" id="proposal-purpose" required>
           <textarea
             id="proposal-purpose"
             required
@@ -128,7 +133,7 @@ export function ClubProposalPage() {
             className="field-control resize-none"
           />
         </Field>
-        <Field label="Hoạt động dự kiến" id="proposal-activities">
+        <Field label="Hoạt động dự kiến" id="proposal-activities" required>
           <textarea
             id="proposal-activities"
             required
@@ -140,11 +145,11 @@ export function ClubProposalPage() {
             className="field-control resize-none"
           />
         </Field>
-        <Field label="Nhóm hoạt động" id="proposal-category">
+        <Field label="Nhóm hoạt động" id="proposal-category" required>
           <select
             id="proposal-category"
             value={category}
-            onChange={(event) => setCategory(event.target.value as ClubCategory)}
+            onChange={(event) => setCategory(event.target.value)}
             className="field-control"
           >
             {Object.entries(CLUB_CATEGORY_LABELS).map(([value, label]) => (
@@ -152,9 +157,21 @@ export function ClubProposalPage() {
                 {label}
               </option>
             ))}
+            <option value="OTHER">Khác (tự nhập nhóm hoạt động)…</option>
           </select>
+          {category === 'OTHER' && (
+            <input
+              id="proposal-custom-category"
+              required
+              maxLength={60}
+              value={customCategory}
+              onChange={(event) => setCustomCategory(event.target.value)}
+              placeholder="Ví dụ: Công nghệ & AI, E-Sports, Gia đình & Trẻ em…"
+              className="field-control mt-2.5"
+            />
+          )}
         </Field>
-        <Field label="Số thành viên quan tâm ban đầu" id="proposal-members">
+        <Field label="Số thành viên quan tâm ban đầu" id="proposal-members" required>
           <div className="relative">
             <Users
               aria-hidden="true"
@@ -185,7 +202,11 @@ export function ClubProposalPage() {
           fullWidth
           loading={proposal.isPending}
           disabled={
-            !name.trim() || !purpose.trim() || !activities.trim() || Number(expectedMembers) < 5
+            !name.trim() ||
+            !purpose.trim() ||
+            !activities.trim() ||
+            Number(expectedMembers) < 5 ||
+            (category === 'OTHER' && customCategory.trim().length < 2)
           }
         >
           Gửi đề xuất đến Ban Văn hóa Doanh nghiệp
@@ -195,11 +216,26 @@ export function ClubProposalPage() {
   )
 }
 
-function Field({ label, id, children }: { label: string; id: string; children: ReactNode }) {
+function Field({
+  label,
+  id,
+  required,
+  children,
+}: {
+  label: string
+  id: string
+  required?: boolean
+  children: ReactNode
+}) {
   return (
     <div>
       <label htmlFor={id} className="mb-2 block text-sm font-bold text-navy">
         {label}
+        {required && (
+          <span className="ml-0.5 text-error" aria-hidden="true">
+            *
+          </span>
+        )}
       </label>
       {children}
     </div>

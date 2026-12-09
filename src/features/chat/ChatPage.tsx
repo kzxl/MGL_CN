@@ -41,6 +41,7 @@ import {
 } from '@/features/chat/chat-query'
 import { uploadChatImage } from '@/features/chat/chat-service'
 import type { ClubChatRoom, SupportThread } from '@/features/chat/chat-types'
+import { isApiMode } from '@/lib/api-client'
 import { cn } from '@/lib/cn'
 
 function formatChatTime(iso: string) {
@@ -335,7 +336,7 @@ export function ChatPage() {
     })
   }
 
-  const hasAnyConversation = rooms.length > 0 || supportThreads.length > 0
+  const showTwoColumnWorkspace = isApiMode() || rooms.length > 0 || supportThreads.length > 0
 
   return (
     <div className="flex flex-col gap-4 pb-2">
@@ -368,7 +369,7 @@ export function ChatPage() {
         <Card className="flex min-h-[420px] items-center justify-center p-8">
           <Spinner size="md" label="Đang tải danh sách trò chuyện…" />
         </Card>
-      ) : !hasAnyConversation ? (
+      ) : !showTwoColumnWorkspace ? (
         <Card className="flex min-h-[380px] flex-col items-center justify-center p-8 text-center">
           <div className="flex size-14 items-center justify-center rounded-2xl bg-primary/10 text-primary">
             <MessageSquare aria-hidden="true" className="size-7" />
@@ -512,9 +513,24 @@ export function ChatPage() {
               </div>
 
               {/* Khối Nhóm chat CLB */}
-              {groupedByClub.length > 0 && (
-                <div className="space-y-4 border-t border-border pt-4">
-                  {groupedByClub.map((group) => (
+              <div className="space-y-4 border-t border-border pt-4">
+                {groupedByClub.length === 0 ? (
+                  <div className="space-y-1.5 px-1.5">
+                    <div className="flex items-center gap-1.5">
+                      <Users aria-hidden="true" className="size-4 text-primary" />
+                      <span className="text-xs font-bold uppercase tracking-wide text-navy">
+                        Nhóm chat Câu lạc bộ
+                      </span>
+                    </div>
+                    <p className="text-xs text-text-muted">
+                      Chưa có nhóm chat CLB nào.{' '}
+                      <Link to="/clubs" className="font-semibold text-primary-strong hover:underline">
+                        Khám phá CLB
+                      </Link>
+                    </p>
+                  </div>
+                ) : (
+                  groupedByClub.map((group) => (
                     <div key={group.clubId} className="space-y-1.5">
                       <div className="flex items-center justify-between gap-2 px-1.5">
                         <div className="flex min-w-0 items-center gap-2">
@@ -608,9 +624,9 @@ export function ChatPage() {
                         })}
                       </div>
                     </div>
-                  ))}
-                </div>
-              )}
+                  ))
+                )}
+              </div>
             </div>
           </aside>
 
@@ -622,8 +638,20 @@ export function ChatPage() {
             )}
           >
             {!activeTarget ? (
-              <div className="flex flex-1 items-center justify-center p-8 text-sm text-text-muted">
-                Chọn một cuộc trò chuyện ở bên trái để bắt đầu.
+              <div className="flex flex-1 flex-col items-center justify-center p-8 text-center">
+                <div className="flex size-12 items-center justify-center rounded-2xl bg-teal/10 text-teal">
+                  <Headset aria-hidden="true" className="size-6" />
+                </div>
+                <p className="mt-3 font-heading text-base font-bold text-navy">
+                  {isAdminSupportView
+                    ? 'Hộp thư Hỗ trợ nhân viên đang sẵn sàng'
+                    : 'Chọn một cuộc trò chuyện để bắt đầu'}
+                </p>
+                <p className="mt-1 max-w-sm text-xs text-text-muted">
+                  {isAdminSupportView
+                    ? 'Khi có nhân viên nhắn yêu cầu hỗ trợ hoặc khi có Câu lạc bộ mới, cuộc trò chuyện sẽ xuất hiện ngay ở cột bên trái.'
+                    : 'Chọn Hộp thư Hỗ trợ trực tiếp hoặc một nhóm chat CLB ở cột bên trái.'}
+                </p>
               </div>
             ) : activeTarget.kind === 'support' ? (
               /* ===== KHUNG CHAT HỖ TRỢ TRỰC TIẾP ===== */

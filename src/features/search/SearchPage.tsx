@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type { ReactNode } from 'react'
-import { CalendarDays, FileText, MapPin, Search, UserRound, Users } from 'lucide-react'
+import { CalendarDays, FileText, Headset, MapPin, Search, UserRound, Users } from 'lucide-react'
 import { Link, useSearchParams } from 'react-router-dom'
 
 import { Avatar } from '@/components/ui/Avatar'
@@ -300,9 +300,17 @@ export function SearchPage() {
           </section>
           <section className="rounded-xl bg-navy p-5 text-white">
             <h2 className="font-heading text-lg font-bold">Cần hỗ trợ thêm?</h2>
-            <p className="mt-2 text-sm text-white/75">
-              Liên hệ Ban Văn hóa Doanh nghiệp hoặc IT Helpdesk qua Ext: 8888.
+            <p className="mt-2 text-sm text-white/80">
+              Nhắn tin trực tiếp với Quản trị viên qua Hộp thư Hỗ trợ nhân viên để được tiếp nhận và
+              xử lý ngay.
             </p>
+            <Link
+              to="/chat?support=1"
+              className="mt-4 inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-lg bg-teal px-4 text-sm font-bold text-white transition-colors hover:bg-teal/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+            >
+              <Headset aria-hidden="true" className="size-4" />
+              Chat Hỗ trợ trực tiếp
+            </Link>
           </section>
         </aside>
       </div>

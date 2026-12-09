@@ -251,32 +251,54 @@ export function EmployeeHomePage() {
 
       <section>
         <SectionTitle title="Hoạt động nổi bật" href="/events" action="Xem tất cả" />
-        <div className="grid gap-4 md:grid-cols-3">
-          {featured.map((event) => (
-            <Link key={event.id} to={`/events/${event.id}`}>
-              <Card flush interactive className="h-full overflow-hidden">
-                <img
-                  src={event.imageUrl || '/assets/brand/event-default.webp'}
-                  alt=""
-                  onError={(e) => {
-                    const t = e.currentTarget
-                    if (!t.src.endsWith('/assets/brand/event-default.webp')) {
-                      t.src = '/assets/brand/event-default.webp'
-                    }
-                  }}
-                  className="h-36 w-full object-cover bg-muted/20"
-                />
-                <div className="p-4">
-                  <Badge variant="info">{event.organizer}</Badge>
-                  <h3 className="mt-3 line-clamp-2 font-bold text-navy">{event.title}</h3>
-                  <p className="mt-3 text-xs text-text-muted">
-                    {formatFullDate(event.startAt)} · {formatTimeRange(event.startAt, event.endAt)}
-                  </p>
-                </div>
-              </Card>
+        {featured.length === 0 ? (
+          <Card className="flex flex-col items-center justify-between gap-3 p-5 text-center sm:flex-row sm:text-left">
+            <div className="flex items-center gap-3">
+              <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+                <CalendarDays aria-hidden="true" className="size-5" />
+              </span>
+              <div>
+                <p className="text-sm font-bold text-navy">Chưa có hoạt động nổi bật sắp diễn ra</p>
+                <p className="text-xs text-text-muted">
+                  Các sự kiện công ty mới nhất sẽ xuất hiện tại đây ngay khi được công bố.
+                </p>
+              </div>
+            </div>
+            <Link
+              to="/events"
+              className="inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-lg border border-border bg-background px-4 text-xs font-bold text-navy transition-colors hover:border-primary/40 hover:text-primary-strong"
+            >
+              Xem trang Sự kiện <ArrowRight aria-hidden="true" className="size-3.5" />
             </Link>
-          ))}
-        </div>
+          </Card>
+        ) : (
+          <div className="grid gap-4 md:grid-cols-3">
+            {featured.map((event) => (
+              <Link key={event.id} to={`/events/${event.id}`}>
+                <Card flush interactive className="h-full overflow-hidden">
+                  <img
+                    src={event.imageUrl || '/assets/brand/event-default.webp'}
+                    alt=""
+                    onError={(e) => {
+                      const t = e.currentTarget
+                      if (!t.src.endsWith('/assets/brand/event-default.webp')) {
+                        t.src = '/assets/brand/event-default.webp'
+                      }
+                    }}
+                    className="h-36 w-full object-cover bg-muted/20"
+                  />
+                  <div className="p-4">
+                    <Badge variant="info">{event.organizer}</Badge>
+                    <h3 className="mt-3 line-clamp-2 font-bold text-navy">{event.title}</h3>
+                    <p className="mt-3 text-xs text-text-muted">
+                      {formatFullDate(event.startAt)} · {formatTimeRange(event.startAt, event.endAt)}
+                    </p>
+                  </div>
+                </Card>
+              </Link>
+            ))}
+          </div>
+        )}
       </section>
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1.5fr)_minmax(300px,1fr)]">
@@ -319,7 +341,16 @@ export function EmployeeHomePage() {
                   )}
                 </>
               ) : (
-                <p className="p-5 text-sm text-text-muted">Chưa có bài viết cộng đồng mới.</p>
+                <div className="flex flex-1 flex-col items-center justify-center p-6 text-center">
+                  <p className="text-sm font-bold text-navy">Chưa có bài viết cộng đồng mới</p>
+                  <p className="mt-1 max-w-sm text-xs text-text-muted">
+                    Chia sẻ khoảnh khắc, câu chuyện hoặc lời cảm ơn đồng nghiệp để mở màn bảng tin
+                    Mỹ Lan nhé.
+                  </p>
+                  <span className="mt-4 inline-flex min-h-9 items-center gap-1.5 rounded-lg bg-primary/10 px-4 text-xs font-bold text-primary-strong">
+                    Chia sẻ bài viết đầu tiên <ArrowRight aria-hidden="true" className="size-3.5" />
+                  </span>
+                </div>
               )}
             </Card>
           </Link>
@@ -327,20 +358,37 @@ export function EmployeeHomePage() {
         <section>
           <SectionTitle title="Câu lạc bộ dành cho bạn" href="/clubs" action="Khám phá" />
           <Card className="space-y-3 p-4">
-            {recommendedClubs.map((club) => (
-              <Link
-                key={club.id}
-                to={`/clubs/${club.id}`}
-                className="flex items-center gap-3 rounded-lg bg-background p-3"
-              >
-                <img src={club.imageUrl} alt="" className="size-12 rounded-lg object-cover" />
-                <div className="min-w-0 flex-1">
-                  <h3 className="truncate font-bold text-navy">{club.name}</h3>
-                  <p className="text-xs text-text-muted">{club.memberCount} thành viên</p>
+            {recommendedClubs.length === 0 ? (
+              <div className="flex flex-col items-start justify-between gap-3 rounded-lg bg-background p-4 sm:flex-row sm:items-center">
+                <div>
+                  <p className="text-sm font-bold text-navy">Chưa có câu lạc bộ nào</p>
+                  <p className="mt-0.5 text-xs text-text-muted">
+                    Bạn có thể đề xuất thành lập CLB mới cho anh chị em cùng sở thích.
+                  </p>
                 </div>
-                <ArrowRight className="size-4 text-primary" />
-              </Link>
-            ))}
+                <Link
+                  to="/clubs/propose"
+                  className="inline-flex min-h-9 shrink-0 items-center gap-1 rounded-lg bg-primary px-3.5 text-xs font-bold text-white transition-colors hover:bg-primary-strong"
+                >
+                  Đề xuất CLB mới
+                </Link>
+              </div>
+            ) : (
+              recommendedClubs.map((club) => (
+                <Link
+                  key={club.id}
+                  to={`/clubs/${club.id}`}
+                  className="flex items-center gap-3 rounded-lg bg-background p-3"
+                >
+                  <img src={club.imageUrl} alt="" className="size-12 rounded-lg object-cover" />
+                  <div className="min-w-0 flex-1">
+                    <h3 className="truncate font-bold text-navy">{club.name}</h3>
+                    <p className="text-xs text-text-muted">{club.memberCount} thành viên</p>
+                  </div>
+                  <ArrowRight className="size-4 text-primary" />
+                </Link>
+              ))
+            )}
           </Card>
           <Link
             to="/profile?points=1"

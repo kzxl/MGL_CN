@@ -648,6 +648,15 @@ export function createSqliteDatabase(options: DatabaseOptions = {}) {
     .prepare('INSERT OR IGNORE INTO schema_migrations (version,name,applied_at) VALUES (21,?,?)')
     .run('club_invite_code', new Date().toISOString())
 
+  const likeColumns = database.prepare('PRAGMA table_info(community_likes)').all() as Array<{
+    name: string
+  }>
+  if (!likeColumns.some((column) => column.name === 'reaction'))
+    database.exec("ALTER TABLE community_likes ADD COLUMN reaction TEXT NOT NULL DEFAULT 'LOVE'")
+  database
+    .prepare('INSERT OR IGNORE INTO schema_migrations (version,name,applied_at) VALUES (22,?,?)')
+    .run('community_like_reactions', new Date().toISOString())
+
   const settingsColumns = database.prepare('PRAGMA table_info(admin_settings)').all() as Array<{
     name: string
   }>

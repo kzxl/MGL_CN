@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { communityService } from '@/features/community/community-service'
 import type {
   CommunityPostKind,
+  CommunityReaction,
   CreateCommunityPostInput,
   UpdateCommunityPostInput,
 } from '@/features/community/community-types'
@@ -39,7 +40,10 @@ export function useCommunityActions() {
       onSuccess: refresh,
     }),
     toggleLike: useMutation({
-      mutationFn: (postId: string) => communityService.toggleLike(postId),
+      mutationFn: (input: string | { postId: string; reaction?: CommunityReaction }) =>
+        typeof input === 'string'
+          ? communityService.toggleLike(input)
+          : communityService.toggleLike(input.postId, input.reaction),
       onSuccess: refresh,
     }),
     addComment: useMutation({

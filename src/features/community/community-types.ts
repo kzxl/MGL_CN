@@ -1,4 +1,5 @@
 export type CommunityPostKind = 'STORY' | 'RECAP' | 'CLUB' | 'APPRECIATION'
+export type CommunityReaction = 'LIKE' | 'LOVE' | 'HAHA' | 'WOW' | 'CLAP' | 'FIRE'
 
 export interface CommunityComment {
   id: string
@@ -24,6 +25,8 @@ export interface CommunityPost {
   likeCount: number
   commentCount: number
   likedByCurrentUser: boolean
+  myReaction?: CommunityReaction | null
+  reactions?: Partial<Record<CommunityReaction, number>>
   comments: CommunityComment[]
 }
 

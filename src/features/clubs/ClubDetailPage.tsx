@@ -712,7 +712,9 @@ export function ClubDetailPage() {
                   currentUserName={user.fullName}
                   likePending={communityActions.toggleLike.isPending}
                   commentPending={communityActions.addComment.isPending}
-                  onToggleLike={(postId) => communityActions.toggleLike.mutate(postId)}
+                  onToggleLike={(postId, reaction) =>
+                    communityActions.toggleLike.mutate({ postId, reaction })
+                  }
                   onAddComment={(postId, content) =>
                     communityActions.addComment.mutate({
                       postId,

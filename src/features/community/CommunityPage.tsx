@@ -425,7 +425,9 @@ export function CommunityPage() {
               likePending={actions.toggleLike.isPending}
               commentPending={actions.addComment.isPending}
               onEdit={startEditing}
-              onToggleLike={(postId) => actions.toggleLike.mutate(postId)}
+              onToggleLike={(postId, reaction) =>
+                actions.toggleLike.mutate({ postId, reaction })
+              }
               onAddComment={(postId, comment) =>
                 actions.addComment.mutate({ postId, authorName: user.fullName, content: comment })
               }

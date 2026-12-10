@@ -6,8 +6,22 @@ import { Avatar } from '@/components/ui/Avatar'
 import { Button } from '@/components/ui/Button'
 import { Dialog, DialogContent } from '@/components/ui/Dialog'
 import { ImageLightbox, type LightboxImage } from '@/components/ui/ImageLightbox'
-import type { CommunityPost } from '@/features/community/community-types'
+import type { CommunityPost, CommunityReaction } from '@/features/community/community-types'
 import { cn } from '@/lib/cn'
+
+const REACTION_OPTIONS: Array<{
+  key: CommunityReaction
+  emoji: string
+  label: string
+  activeClass: string
+}> = [
+  { key: 'LIKE', emoji: '👍', label: 'Thích', activeClass: 'bg-sky-50 text-sky-700' },
+  { key: 'LOVE', emoji: '❤️', label: 'Yêu thích', activeClass: 'bg-primary/10 text-primary-strong' },
+  { key: 'HAHA', emoji: '😂', label: 'Haha', activeClass: 'bg-amber-50 text-amber-700' },
+  { key: 'WOW', emoji: '😮', label: 'Wow', activeClass: 'bg-purple-50 text-purple-700' },
+  { key: 'CLAP', emoji: '👏', label: 'Tuyệt vời', activeClass: 'bg-emerald-50 text-emerald-700' },
+  { key: 'FIRE', emoji: '🔥', label: 'Cháy quá', activeClass: 'bg-orange-50 text-orange-700' },
+]
 
 const KIND_LABELS = {
   STORY: 'Câu chuyện Mỹ Lan',
@@ -23,7 +37,7 @@ export interface CommunityPostCardProps {
   canDelete?: boolean
   onEdit?: (post: CommunityPost) => void
   onDelete?: (postId: string) => void
-  onToggleLike: (postId: string) => void
+  onToggleLike: (postId: string, reaction?: CommunityReaction) => void
   onAddComment: (postId: string, content: string) => void
   likePending?: boolean
   commentPending?: boolean
@@ -46,7 +60,15 @@ export function CommunityPostCard({
   const [commentsOpen, setCommentsOpen] = useState(false)
   const [comment, setComment] = useState('')
   const [deleteOpen, setDeleteOpen] = useState(false)
+  const [pickerOpen, setPickerOpen] = useState(false)
   const [lightboxImage, setLightboxImage] = useState<LightboxImage | null>(null)
+
+  const activeReaction = REACTION_OPTIONS.find(
+    (item) => item.key === (post.myReaction ?? (post.likedByCurrentUser ? 'LOVE' : null)),
+  )
+  const topReactions = REACTION_OPTIONS.filter(
+    (item) => (post.reactions?.[item.key] ?? 0) > 0,
+  ).sort((a, b) => (post.reactions?.[b.key] ?? 0) - (post.reactions?.[a.key] ?? 0))
 
   const authorProfileLink = post.authorUserId ? `/profile/${post.authorUserId}` : null
 
@@ -171,25 +193,91 @@ export function CommunityPostCard({
           </Link>
         )}
 
+        {post.likeCount > 0 && topReactions.length > 0 && (
+          <div className="flex items-center gap-1.5 text-xs text-text-muted">
+            <span className="inline-flex items-center -space-x-1">
+              {topReactions.slice(0, 4).map((r) => (
+                <span
+                  key={r.key}
+                  title={`${r.label}: ${post.reactions?.[r.key] ?? 0}`}
+                  className="inline-flex size-5 items-center justify-center rounded-full bg-surface text-sm shadow-2xs ring-1 ring-border"
+                >
+                  {r.emoji}
+                </span>
+              ))}
+            </span>
+            <span className="font-semibold text-navy">{post.likeCount}</span>
+            <span>lượt tương tác</span>
+          </div>
+        )}
+
         <div className="flex items-center gap-2 border-t border-border pt-3">
-          <button
-            type="button"
-            aria-pressed={post.likedByCurrentUser}
-            disabled={likePending}
-            onClick={() => onToggleLike(post.id)}
-            className={cn(
-              'inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-lg text-sm font-semibold transition-colors',
-              post.likedByCurrentUser
-                ? 'bg-primary/10 text-primary-strong'
-                : 'text-text-muted hover:bg-background hover:text-primary-strong',
-            )}
+          <div
+            className="relative flex-1"
+            onMouseEnter={() => setPickerOpen(true)}
+            onMouseLeave={() => setPickerOpen(false)}
           >
-            <Heart
-              aria-hidden="true"
-              className={cn('size-4', post.likedByCurrentUser && 'fill-current')}
-            />
-            {`${post.likeCount} thích`}
-          </button>
+            {pickerOpen && (
+              <div className="absolute bottom-full left-1/2 z-30 -translate-x-1/2 pb-2">
+                <div
+                  role="toolbar"
+                  aria-label="Chọn biểu tượng cảm xúc"
+                  className="flex items-center gap-1 rounded-full border border-border bg-surface px-2 py-1.5 shadow-overlay"
+                >
+                  {REACTION_OPTIONS.map((item) => {
+                    const isSelected = activeReaction?.key === item.key
+                    return (
+                      <button
+                        key={item.key}
+                        type="button"
+                        disabled={likePending}
+                        title={item.label}
+                        aria-label={item.label}
+                        onClick={() => {
+                          onToggleLike(post.id, item.key)
+                          setPickerOpen(false)
+                        }}
+                        className={cn(
+                          'flex size-10 items-center justify-center rounded-full text-xl transition-transform hover:scale-125 hover:bg-background',
+                          isSelected && 'scale-110 bg-primary/10 ring-2 ring-primary/40',
+                        )}
+                      >
+                        {item.emoji}
+                      </button>
+                    )
+                  })}
+                </div>
+              </div>
+            )}
+
+            <button
+              type="button"
+              aria-pressed={Boolean(activeReaction)}
+              disabled={likePending}
+              onClick={() => onToggleLike(post.id)}
+              className={cn(
+                'inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg text-sm font-semibold transition-colors',
+                activeReaction
+                  ? activeReaction.activeClass
+                  : 'text-text-muted hover:bg-background hover:text-primary-strong',
+              )}
+            >
+              {activeReaction ? (
+                <>
+                  <span className="text-base leading-none">{activeReaction.emoji}</span>
+                  <span>
+                    {activeReaction.label}
+                    {post.likeCount > 0 ? ` (${post.likeCount})` : ''}
+                  </span>
+                </>
+              ) : (
+                <>
+                  <Heart aria-hidden="true" className="size-4" />
+                  <span>{post.likeCount > 0 ? `${post.likeCount} tương tác` : 'Thích'}</span>
+                </>
+              )}
+            </button>
+          </div>
           <button
             type="button"
             aria-expanded={commentsOpen}

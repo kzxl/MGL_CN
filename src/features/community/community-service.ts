@@ -2,6 +2,7 @@ import { COMMUNITY_POSTS } from '@/features/community/mock-community-data'
 import type {
   CommunityPost,
   CommunityPostKind,
+  CommunityReaction,
   CreateCommunityPostInput,
   UpdateCommunityPostInput,
 } from '@/features/community/community-types'
@@ -39,7 +40,7 @@ export interface CommunityService {
   getPosts(kind?: CommunityPostKind): Promise<CommunityPost[]>
   createPost(input: CreateCommunityPostInput): Promise<CommunityPost>
   updatePost(postId: string, input: UpdateCommunityPostInput): Promise<CommunityPost>
-  toggleLike(postId: string): Promise<CommunityPost>
+  toggleLike(postId: string, reaction?: CommunityReaction): Promise<CommunityPost>
   addComment(postId: string, authorName: string, content: string): Promise<CommunityPost>
   deletePost(postId: string): Promise<void>
 }
@@ -99,15 +100,20 @@ const mockCommunityService: CommunityService = {
     savePosts(posts)
     return updated
   },
-  async toggleLike(postId) {
+  async toggleLike(postId, reaction) {
     await delay()
     let updated: CommunityPost | undefined
     const posts = loadPosts().map((post) => {
       if (post.id !== postId) return post
+      const current = post.myReaction ?? (post.likedByCurrentUser ? 'LOVE' : null)
+      const next =
+        current && (!reaction || reaction === current) ? null : (reaction ?? 'LOVE')
+      const delta = !current && next ? 1 : current && !next ? -1 : 0
       updated = {
         ...post,
-        likedByCurrentUser: !post.likedByCurrentUser,
-        likeCount: post.likeCount + (post.likedByCurrentUser ? -1 : 1),
+        likedByCurrentUser: Boolean(next),
+        myReaction: next,
+        likeCount: Math.max(0, post.likeCount + delta),
       }
       return updated
     })
@@ -161,6 +167,8 @@ interface ApiPost {
   like_count: number
   comment_count: number
   liked_by_current_user: number
+  my_reaction?: CommunityReaction | null
+  reactions?: Partial<Record<CommunityReaction, number>>
   comments: Array<{ id: string; author_name: string; content: string; created_at: string }>
 }
 function mapPost(item: ApiPost): CommunityPost {
@@ -181,6 +189,8 @@ function mapPost(item: ApiPost): CommunityPost {
     likeCount: item.like_count,
     commentCount: item.comment_count,
     likedByCurrentUser: Boolean(item.liked_by_current_user),
+    myReaction: item.my_reaction ?? (item.liked_by_current_user ? 'LOVE' : null),
+    reactions: item.reactions ?? {},
     comments: item.comments.map((comment) => ({
       id: comment.id,
       authorName: comment.author_name,
@@ -211,8 +221,11 @@ const apiCommunityService: CommunityService = {
     if (!post) throw new Error('Không tìm thấy bài viết.')
     return post
   },
-  async toggleLike(postId) {
-    await apiRequest(`/community/posts/${postId}/like`, { method: 'POST' })
+  async toggleLike(postId, reaction) {
+    await apiRequest(`/community/posts/${postId}/like`, {
+      method: 'POST',
+      body: JSON.stringify(reaction ? { reaction } : {}),
+    })
     const post = (await this.getPosts()).find((item) => item.id === postId)
     if (!post) throw new Error('Không tìm thấy bài viết.')
     return post

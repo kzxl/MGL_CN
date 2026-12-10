@@ -190,31 +190,35 @@ export function CommunityPage() {
 
   return (
     <div className="flex flex-col gap-5">
-      <section className="relative overflow-hidden rounded-xl bg-gradient-to-br from-primary-strong via-primary to-[#ef786c] px-5 py-6 text-white shadow-card sm:px-7 sm:py-7">
+      <section className="relative overflow-hidden rounded-xl bg-gradient-to-br from-primary-strong via-primary to-[#ef786c] px-5 py-5 text-white shadow-card sm:px-6 sm:py-6">
         <div
           aria-hidden="true"
-          className="absolute -right-16 -top-20 size-56 rounded-full border-[36px] border-white/10"
+          className="absolute -right-16 -top-20 size-52 rounded-full border-[32px] border-white/10"
         />
-        <div className="relative max-w-2xl">
-          <span className="inline-flex items-center gap-2 rounded-full bg-white/15 px-3 py-1 text-xs font-bold uppercase tracking-wide">
-            <Sparkles aria-hidden="true" className="size-3.5" /> Tuần lễ Văn hóa Mỹ Lan
-          </span>
-          <h1 className="mt-3 font-heading text-2xl font-bold sm:text-3xl">Cộng đồng & Kỷ niệm</h1>
-          <p className="mt-1.5 max-w-xl text-sm leading-relaxed text-white/85">
-            Nơi lưu giữ hành trình, khoảnh khắc đẹp và những lời cảm ơn chân thành giữa đồng nghiệp
-            Mỹ Lan.
-          </p>
-          <div className="mt-4 flex flex-wrap gap-2.5">
+        <div className="relative flex flex-col justify-between gap-4 md:flex-row md:items-center">
+          <div className="max-w-2xl">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-0.5 text-[11px] font-bold uppercase tracking-wide">
+              <Sparkles aria-hidden="true" className="size-3.5" /> Tuần lễ Văn hóa Mỹ Lan
+            </span>
+            <h1 className="mt-2 font-heading text-2xl font-bold sm:text-3xl">
+              Cộng đồng &amp; Kỷ niệm
+            </h1>
+            <p className="mt-1 text-sm text-white/85">
+              Nơi lưu giữ hành trình, khoảnh khắc đẹp và những lời cảm ơn chân thành giữa đồng
+              nghiệp Mỹ Lan.
+            </p>
+          </div>
+          <div className="flex shrink-0 flex-wrap items-center gap-2.5">
             <button
               type="button"
               onClick={() => setThanksOpen(true)}
-              className="inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border-[1.5px] border-white bg-white px-5 text-sm font-semibold text-primary-strong transition-colors hover:bg-white/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+              className="inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border-[1.5px] border-white bg-white px-4 text-sm font-semibold text-primary-strong transition-colors hover:bg-white/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
             >
               <Heart aria-hidden="true" className="size-4" /> Gửi lời cảm ơn
             </button>
             <Button
               variant="ghost"
-              className="min-h-10 bg-navy/80 px-5 text-white hover:bg-navy hover:text-white"
+              className="min-h-10 bg-navy/85 px-4 text-white hover:bg-navy hover:text-white"
               onClick={startNewPost}
             >
               <MessageSquareText aria-hidden="true" className="size-4" /> Đăng bài viết
@@ -223,7 +227,7 @@ export function CommunityPage() {
         </div>
       </section>
 
-      <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_300px]">
+      <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_360px]">
         <div className="flex min-w-0 flex-col gap-4">
           <section
             ref={composerRef}

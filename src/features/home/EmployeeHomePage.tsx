@@ -482,7 +482,7 @@ export function EmployeeHomePage() {
         </section>
       </div>
 
-      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.65fr)_minmax(300px,1fr)]">
+      <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_360px]">
         <section className="flex flex-col">
           <SectionTitle title="Mới từ cộng đồng" href="/community" action="Xem bản tin" />
           {recentPosts.length > 0 ? (
@@ -568,8 +568,11 @@ export function EmployeeHomePage() {
           )}
         </section>
         <section className="flex flex-col gap-5">
-          {/* 1. Bảng vàng Vinh danh đặt lên trên cùng cột phải */}
-          <GamificationLeaderboard compact />
+          {/* 1. Bảng vàng Vinh danh đặt lên trên cùng cột phải, thẳng hàng với tiêu đề Mới từ cộng đồng */}
+          <div>
+            <SectionTitle title="Bảng vàng Vinh danh" href="/leaderboard" action="Xem đầy đủ" />
+            <GamificationLeaderboard compact hideHeader />
+          </div>
 
           {/* 2. Câu lạc bộ của bạn / Gợi ý CLB đặt ngay phía dưới */}
           <div>

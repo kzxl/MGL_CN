@@ -23,7 +23,13 @@ function medalFor(position: number) {
   return `#${position}`
 }
 
-export function GamificationLeaderboard({ compact = false }: { compact?: boolean }) {
+export function GamificationLeaderboard({
+  compact = false,
+  hideHeader = false,
+}: {
+  compact?: boolean
+  hideHeader?: boolean
+}) {
   const [period, setPeriod] = useState<LeaderboardPeriod>('month')
   const [tab, setTab] = useState<'individuals' | 'clubs'>('individuals')
   const query = useGamificationLeaderboard(period)
@@ -33,29 +39,31 @@ export function GamificationLeaderboard({ compact = false }: { compact?: boolean
   const clubs = (data?.topClubs ?? []).slice(0, compact ? 5 : 10)
 
   return (
-    <section className="rounded-xl border border-border bg-surface p-5 shadow-card">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
-          <span className="flex size-8 items-center justify-center rounded-lg bg-amber-500/15 text-amber-600">
-            <Crown aria-hidden="true" className="size-4" />
-          </span>
-          <div>
-            <h2 className="font-heading text-base font-bold text-navy">Bảng vàng Vinh danh</h2>
-            <p className="text-[11px] text-text-muted">
-              Chỉ tính hoạt động công khai hợp lệ (CLB riêng tư không tính).
-            </p>
+    <section className="rounded-xl border border-border bg-surface p-4 shadow-card sm:p-5">
+      {!hideHeader && (
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <span className="flex size-8 items-center justify-center rounded-lg bg-amber-500/15 text-amber-600">
+              <Crown aria-hidden="true" className="size-4" />
+            </span>
+            <div>
+              <h2 className="font-heading text-base font-bold text-navy">Bảng vàng Vinh danh</h2>
+              <p className="text-[11px] text-text-muted">
+                Chỉ tính hoạt động công khai hợp lệ (CLB riêng tư không tính).
+              </p>
+            </div>
           </div>
+          <Link
+            to="/leaderboard"
+            className="text-xs font-bold text-primary-strong hover:underline"
+          >
+            Xem đầy đủ →
+          </Link>
         </div>
-        <Link
-          to="/leaderboard"
-          className="text-xs font-bold text-primary-strong hover:underline"
-        >
-          Xem đầy đủ →
-        </Link>
-      </div>
+      )}
 
       {/* Bộ lọc kỳ + Tab Cá nhân / CLB */}
-      <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+      <div className={cn('flex flex-wrap items-center justify-between gap-2', !hideHeader && 'mt-3')}>
         <div className="inline-flex rounded-lg bg-background p-0.5">
           <button
             type="button"

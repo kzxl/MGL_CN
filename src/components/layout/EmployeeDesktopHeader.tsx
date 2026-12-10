@@ -5,6 +5,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { Avatar } from '@/components/ui/Avatar'
 import { useAuth } from '@/features/auth/AuthContext'
 import { ChatLauncher } from '@/features/chat/ChatLauncher'
+import { useMyGamification } from '@/features/engagement/gamification-query'
 import { cn } from '@/lib/cn'
 
 export interface EmployeeDesktopHeaderProps {
@@ -26,6 +27,8 @@ export function EmployeeDesktopHeader({
   showNotifications = true,
 }: EmployeeDesktopHeaderProps) {
   const { user, logout } = useAuth()
+  const gamificationQuery = useMyGamification(Boolean(user))
+  const gamification = gamificationQuery.data
   const navigate = useNavigate()
   const location = useLocation()
   const [menuOpen, setMenuOpen] = useState(false)
@@ -131,8 +134,20 @@ export function EmployeeDesktopHeader({
           )}
         </form>
 
-      <div className="ml-auto flex items-center gap-2">
-        <ChatLauncher />
+        <div className="ml-auto flex items-center gap-2">
+          {gamification && (
+            <Link
+              to="/profile?points=1"
+              title={`${gamification.rank.emoji} Cấp ${gamification.rank.level} · ${gamification.rank.title} (${gamification.totalPoints} điểm · ${gamification.unlockedBadgeCount}/8 huy hiệu)${gamification.rank.nextLevelPoints ? ` — Còn ${gamification.rank.pointsToNext}đ lên cấp ${gamification.rank.level + 1}` : ''}`}
+              className="hidden items-center gap-1.5 rounded-full border border-primary/25 bg-primary/8 px-3 py-1.5 text-xs font-bold text-navy transition-colors hover:border-primary/50 hover:bg-primary/15 xl:inline-flex"
+            >
+              <span aria-hidden="true">{gamification.rank.emoji}</span>
+              <span>Cấp {gamification.rank.level}</span>
+              <span className="text-border">·</span>
+              <span className="text-primary-strong">{gamification.totalPoints}đ</span>
+            </Link>
+          )}
+          <ChatLauncher />
 
         {/* Notification — mở panel bên phải (chỉ hiện khi mục Thông báo được bật) */}
         {showNotifications && (
@@ -184,6 +199,19 @@ export function EmployeeDesktopHeader({
               <div className="border-b border-border px-2 pb-2 pt-1">
                 <p className="truncate text-sm font-semibold text-text">{user.email}</p>
                 <p className="truncate text-xs text-text-muted">{user.department}</p>
+                {gamification && (
+                  <Link
+                    to="/profile?points=1"
+                    onClick={() => setMenuOpen(false)}
+                    className="mt-2 flex items-center justify-between rounded-md bg-primary/10 px-2.5 py-1.5 text-xs font-bold text-navy hover:bg-primary/15"
+                  >
+                    <span>
+                      {gamification.rank.emoji} Cấp {gamification.rank.level} ·{' '}
+                      {gamification.rank.title}
+                    </span>
+                    <span className="text-primary-strong">{gamification.totalPoints}đ</span>
+                  </Link>
+                )}
               </div>
               <Link
                 to="/profile"

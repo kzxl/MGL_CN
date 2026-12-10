@@ -8,7 +8,6 @@ import {
   MapPin,
   MessageCircle,
   PenSquare,
-  Sparkles,
   Trophy,
   UserPlus,
   Users,
@@ -34,6 +33,8 @@ import { formatFullDate, formatTimeRange } from '@/features/events/event-format'
 import { useMyRegistrations } from '@/features/events/registration/registration-query'
 import { isActiveStatus } from '@/features/events/registration/registration-types'
 import { useMhcMe } from '@/features/mhc/mhc-query'
+import { useTournaments } from '@/features/tournaments/tournament-query'
+import { TOURNAMENT_STATUS_LABELS } from '@/features/tournaments/tournament-types'
 import { cn } from '@/lib/cn'
 import { formatTodayLong, greetingForTime } from '@/lib/date-format'
 
@@ -115,6 +116,7 @@ export function EmployeeHomePage() {
   const postsQuery = useCommunityPosts()
   const appreciationsQuery = useAppreciations(user?.employeeId ?? '')
   const gamificationQuery = useMyGamification()
+  const tournamentsQuery = useTournaments()
   const mhcQuery = useMhcMe()
 
   const activeEventIds = useMemo(
@@ -136,6 +138,14 @@ export function EmployeeHomePage() {
   const recentPosts = (postsQuery.data ?? []).slice(0, 3)
   const sidebarClubs = recommendedClubs.length > 0 ? recommendedClubs : joinedClubs.slice(0, 4)
   const showingJoinedClubs = recommendedClubs.length === 0 && joinedClubs.length > 0
+  const nearestTournaments = useMemo(
+    () =>
+      (tournamentsQuery.data ?? [])
+        .filter((t) => t.status === 'REGISTRATION' || t.status === 'ONGOING')
+        .sort((a, b) => a.startsAt.localeCompare(b.startsAt))
+        .slice(0, 2),
+    [tournamentsQuery.data],
+  )
 
   if (
     eventsQuery.isPending ||
@@ -157,11 +167,7 @@ export function EmployeeHomePage() {
   const points = gamification ? gamification.totalPoints : fallbackPoints
   const fallbackLevel = engagementLevel(points)
   const rankLevel = gamification?.rank.level ?? fallbackLevel.level
-  const rankTitle = gamification?.rank.title ?? 'Người mới kết nối'
   const rankEmoji = gamification?.rank.emoji ?? '🌱'
-  const rankProgress = gamification?.rank.progressPercent ?? fallbackLevel.progress
-  const rankToNext = gamification?.rank.pointsToNext ?? fallbackLevel.toNext
-  const hasNextLevel = gamification ? gamification.rank.nextLevelPoints !== null : true
   const nameParts = user?.fullName.trim().split(/\s+/) ?? []
   const firstName = nameParts.slice(-2).join(' ') || 'bạn'
   const canCreateEvent = user?.roles.some((role) => role === 'HR' || role === 'ADMIN') ?? false
@@ -209,7 +215,9 @@ export function EmployeeHomePage() {
               title="Bấm để xem chi tiết lịch sử tích điểm và bảng quy tắc"
             >
               <strong className="block text-xl text-primary group-hover:underline">{points}</strong>
-              <span className="text-xs text-text-muted">Điểm</span>
+              <span className="text-xs text-text-muted">
+                {rankEmoji} Cấp {rankLevel}
+              </span>
             </Link>
           </div>
         </div>
@@ -370,57 +378,109 @@ export function EmployeeHomePage() {
         </section>
       )}
 
-      <section>
-        <SectionTitle title="Hoạt động nổi bật" href="/events" action="Xem tất cả" />
-        {featured.length === 0 ? (
-          <Card className="flex flex-col items-center justify-between gap-3 p-5 text-center sm:flex-row sm:text-left">
-            <div className="flex items-center gap-3">
-              <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
-                <CalendarDays aria-hidden="true" className="size-5" />
-              </span>
-              <div>
-                <p className="text-sm font-bold text-navy">Chưa có hoạt động nổi bật sắp diễn ra</p>
-                <p className="text-xs text-text-muted">
-                  Các sự kiện công ty mới nhất sẽ xuất hiện tại đây ngay khi được công bố.
-                </p>
+      {/* Hoạt động nổi bật & Giải đấu gần nhất */}
+      <div className="grid gap-5 lg:grid-cols-2">
+        <section>
+          <SectionTitle title="Hoạt động nổi bật" href="/events" action="Xem tất cả" />
+          {featured.length === 0 ? (
+            <Card className="flex flex-col items-center justify-between gap-3 p-4 text-center sm:flex-row sm:text-left">
+              <div className="flex items-center gap-3">
+                <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+                  <CalendarDays aria-hidden="true" className="size-5" />
+                </span>
+                <div>
+                  <p className="text-sm font-bold text-navy">Chưa có hoạt động nổi bật sắp diễn ra</p>
+                  <p className="text-xs text-text-muted">
+                    Các sự kiện công ty mới nhất sẽ xuất hiện tại đây khi được công bố.
+                  </p>
+                </div>
               </div>
-            </div>
-            <Link
-              to="/events"
-              className="inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-lg border border-border bg-background px-4 text-xs font-bold text-navy transition-colors hover:border-primary/40 hover:text-primary-strong"
-            >
-              Xem trang Sự kiện <ArrowRight aria-hidden="true" className="size-3.5" />
-            </Link>
-          </Card>
-        ) : (
-          <div className="grid gap-4 md:grid-cols-3">
-            {featured.map((event) => (
-              <Link key={event.id} to={`/events/${event.id}`}>
-                <Card flush interactive className="h-full overflow-hidden">
-                  <img
-                    src={event.imageUrl || '/assets/brand/event-default.webp'}
-                    alt=""
-                    onError={(e) => {
-                      const t = e.currentTarget
-                      if (!t.src.endsWith('/assets/brand/event-default.webp')) {
-                        t.src = '/assets/brand/event-default.webp'
-                      }
-                    }}
-                    className="h-36 w-full object-cover bg-muted/20"
-                  />
-                  <div className="p-4">
-                    <Badge variant="info">{event.organizer}</Badge>
-                    <h3 className="mt-3 line-clamp-2 font-bold text-navy">{event.title}</h3>
-                    <p className="mt-3 text-xs text-text-muted">
-                      {formatFullDate(event.startAt)} · {formatTimeRange(event.startAt, event.endAt)}
-                    </p>
-                  </div>
-                </Card>
+              <Link
+                to="/events"
+                className="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-lg border border-border bg-background px-3.5 text-xs font-bold text-navy transition-colors hover:border-primary/40 hover:text-primary-strong"
+              >
+                Sự kiện <ArrowRight aria-hidden="true" className="size-3.5" />
               </Link>
-            ))}
-          </div>
-        )}
-      </section>
+            </Card>
+          ) : (
+            <div className="grid gap-3 sm:grid-cols-2">
+              {featured.slice(0, 2).map((event) => (
+                <Link key={event.id} to={`/events/${event.id}`}>
+                  <Card flush interactive className="h-full overflow-hidden">
+                    <img
+                      src={event.imageUrl || '/assets/brand/event-default.webp'}
+                      alt=""
+                      onError={(e) => {
+                        const t = e.currentTarget
+                        if (!t.src.endsWith('/assets/brand/event-default.webp')) {
+                          t.src = '/assets/brand/event-default.webp'
+                        }
+                      }}
+                      className="h-28 w-full object-cover bg-muted/20"
+                    />
+                    <div className="p-3.5">
+                      <Badge variant="info">{event.organizer}</Badge>
+                      <h3 className="mt-2 line-clamp-1 text-sm font-bold text-navy">{event.title}</h3>
+                      <p className="mt-1.5 text-xs text-text-muted">
+                        {formatFullDate(event.startAt)} · {formatTimeRange(event.startAt, event.endAt)}
+                      </p>
+                    </div>
+                  </Card>
+                </Link>
+              ))}
+            </div>
+          )}
+        </section>
+
+        <section>
+          <SectionTitle title="Giải đấu gần nhất" href="/tournaments" action="Xem giải đấu" />
+          {nearestTournaments.length === 0 ? (
+            <Card className="flex flex-col items-center justify-between gap-3 p-4 text-center sm:flex-row sm:text-left">
+              <div className="flex items-center gap-3">
+                <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-amber-500/15 text-amber-700">
+                  <Trophy aria-hidden="true" className="size-5" />
+                </span>
+                <div>
+                  <p className="text-sm font-bold text-navy">Chưa có giải đấu sắp diễn ra</p>
+                  <p className="text-xs text-text-muted">
+                    Lịch thi đấu hội thao và giải CLB mới nhất sẽ được cập nhật tại đây.
+                  </p>
+                </div>
+              </div>
+              <Link
+                to="/tournaments"
+                className="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-lg border border-border bg-background px-3.5 text-xs font-bold text-navy transition-colors hover:border-amber-400 hover:text-amber-700"
+              >
+                Giải đấu <ArrowRight aria-hidden="true" className="size-3.5" />
+              </Link>
+            </Card>
+          ) : (
+            <div className="flex flex-col gap-3">
+              {nearestTournaments.map((t) => (
+                <Link key={t.id} to={`/tournaments/${t.id}`} className="block">
+                  <Card interactive className="flex items-center gap-3.5 p-3.5">
+                    <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-amber-500/15 text-amber-700">
+                      <Trophy aria-hidden="true" className="size-5" />
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <h3 className="truncate text-sm font-bold text-navy">{t.name}</h3>
+                        <Badge variant={t.status === 'ONGOING' ? 'info' : 'success'}>
+                          {TOURNAMENT_STATUS_LABELS[t.status]}
+                        </Badge>
+                      </div>
+                      <p className="mt-1 truncate text-xs text-text-muted">
+                        {formatFullDate(t.startsAt)} · {t.location}
+                      </p>
+                    </div>
+                    <ArrowRight aria-hidden="true" className="size-4 shrink-0 text-primary" />
+                  </Card>
+                </Link>
+              ))}
+            </div>
+          )}
+        </section>
+      </div>
 
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.65fr)_minmax(300px,1fr)]">
         <section className="flex flex-col">
@@ -507,101 +567,65 @@ export function EmployeeHomePage() {
             </Link>
           )}
         </section>
-        <section>
-          <SectionTitle
-            title={showingJoinedClubs ? 'Câu lạc bộ của bạn' : 'Câu lạc bộ dành cho bạn'}
-            href="/clubs"
-            action={showingJoinedClubs ? 'Tất cả CLB' : 'Khám phá'}
-          />
-          <Card className="space-y-2.5 p-4">
-            {sidebarClubs.length === 0 ? (
-              <div className="flex flex-col items-start justify-between gap-3 rounded-lg bg-background p-4 sm:flex-row sm:items-center">
-                <div>
-                  <p className="text-sm font-bold text-navy">Chưa có câu lạc bộ nào</p>
-                  <p className="mt-0.5 text-xs text-text-muted">
-                    Bạn có thể đề xuất thành lập CLB mới cho anh chị em cùng sở thích.
-                  </p>
-                </div>
-                <Link
-                  to="/clubs/propose"
-                  className="inline-flex min-h-9 shrink-0 items-center gap-1 rounded-lg bg-primary px-3.5 text-xs font-bold text-white transition-colors hover:bg-primary-strong"
-                >
-                  Đề xuất CLB mới
-                </Link>
-              </div>
-            ) : (
-              <>
-                {sidebarClubs.map((club) => (
-                  <Link
-                    key={club.id}
-                    to={`/clubs/${club.id}`}
-                    className="flex items-center gap-3 rounded-lg bg-background p-2.5 transition-colors hover:bg-border/40"
-                  >
-                    <img
-                      src={club.imageUrl}
-                      alt=""
-                      className="size-11 shrink-0 rounded-lg object-cover"
-                    />
-                    <div className="min-w-0 flex-1">
-                      <h3 className="truncate text-sm font-bold text-navy">{club.name}</h3>
-                      <p className="text-xs text-text-muted">
-                        {club.memberCount} thành viên
-                        {club.isJoined ? ' · Đã tham gia' : ''}
-                      </p>
-                    </div>
-                    <ArrowRight className="size-4 shrink-0 text-primary" />
-                  </Link>
-                ))}
-                <Link
-                  to="/clubs/propose"
-                  className="mt-1 flex min-h-9 items-center justify-center rounded-lg border border-dashed border-border text-xs font-semibold text-text-muted transition-colors hover:border-primary/40 hover:text-primary-strong"
-                >
-                  + Đề xuất thành lập CLB mới
-                </Link>
-              </>
-            )}
-          </Card>
-          <Link
-            to="/profile?points=1"
-            className="mt-4 block rounded-xl bg-navy p-5 text-white shadow-card transition-all hover:bg-navy-light hover:shadow-lg cursor-pointer"
-            title="Bấm để xem chi tiết lịch sử tích điểm và bảng quy tắc"
-          >
-            <div className="flex items-start gap-3">
-              <div className="rounded-lg bg-white/10 p-3">
-                <Trophy />
-              </div>
-              <div className="min-w-0 flex-1">
-                <div className="flex items-center justify-between gap-2">
-                  <p className="text-sm text-white/80">
-                    {rankEmoji} Cấp {rankLevel} · <strong className="text-white">{rankTitle}</strong>
-                  </p>
-                  <span className="shrink-0 text-xs text-gold underline">Chi tiết điểm →</span>
-                </div>
-                <h3 className="mt-1 text-lg font-bold">
-                  {points === 0
-                    ? 'Bắt đầu tích điểm gắn kết'
-                    : hasNextLevel
-                      ? `Còn ${rankToNext} điểm để lên cấp ${rankLevel + 1}`
-                      : 'Bạn đã đạt cấp độ cao nhất!'}
-                </h3>
-                <div className="mt-3 h-2 overflow-hidden rounded-full bg-white/20">
-                  <div
-                    className="h-full rounded-full bg-gold transition-[width]"
-                    style={{ width: `${rankProgress}%` }}
-                  />
-                </div>
-                <p className="mt-2 flex items-center gap-1 text-xs text-white/70">
-                  <Sparkles className="size-3" />
-                  {points === 0
-                    ? 'Tham gia sự kiện, CLB công khai và lan tỏa văn hóa Mỹ Lan để tích điểm.'
-                    : `${points} điểm · ${gamification?.unlockedBadgeCount ?? 0}/8 huy hiệu đã mở khóa`}
-                </p>
-              </div>
-            </div>
-          </Link>
+        <section className="flex flex-col gap-5">
+          {/* 1. Bảng vàng Vinh danh đặt lên trên cùng cột phải */}
+          <GamificationLeaderboard compact />
 
-          <div className="mt-4">
-            <GamificationLeaderboard compact />
+          {/* 2. Câu lạc bộ của bạn / Gợi ý CLB đặt ngay phía dưới */}
+          <div>
+            <SectionTitle
+              title={showingJoinedClubs ? 'Câu lạc bộ của bạn' : 'Câu lạc bộ dành cho bạn'}
+              href="/clubs"
+              action={showingJoinedClubs ? 'Tất cả CLB' : 'Khám phá'}
+            />
+            <Card className="space-y-2.5 p-4">
+              {sidebarClubs.length === 0 ? (
+                <div className="flex flex-col items-start justify-between gap-3 rounded-lg bg-background p-4 sm:flex-row sm:items-center">
+                  <div>
+                    <p className="text-sm font-bold text-navy">Chưa có câu lạc bộ nào</p>
+                    <p className="mt-0.5 text-xs text-text-muted">
+                      Bạn có thể đề xuất thành lập CLB mới cho anh chị em cùng sở thích.
+                    </p>
+                  </div>
+                  <Link
+                    to="/clubs/propose"
+                    className="inline-flex min-h-9 shrink-0 items-center gap-1 rounded-lg bg-primary px-3.5 text-xs font-bold text-white transition-colors hover:bg-primary-strong"
+                  >
+                    Đề xuất CLB mới
+                  </Link>
+                </div>
+              ) : (
+                <>
+                  {sidebarClubs.map((club) => (
+                    <Link
+                      key={club.id}
+                      to={`/clubs/${club.id}`}
+                      className="flex items-center gap-3 rounded-lg bg-background p-2.5 transition-colors hover:bg-border/40"
+                    >
+                      <img
+                        src={club.imageUrl}
+                        alt=""
+                        className="size-11 shrink-0 rounded-lg object-cover"
+                      />
+                      <div className="min-w-0 flex-1">
+                        <h3 className="truncate text-sm font-bold text-navy">{club.name}</h3>
+                        <p className="text-xs text-text-muted">
+                          {club.memberCount} thành viên
+                          {club.isJoined ? ' · Đã tham gia' : ''}
+                        </p>
+                      </div>
+                      <ArrowRight className="size-4 shrink-0 text-primary" />
+                    </Link>
+                  ))}
+                  <Link
+                    to="/clubs/propose"
+                    className="mt-1 flex min-h-9 items-center justify-center rounded-lg border border-dashed border-border text-xs font-semibold text-text-muted transition-colors hover:border-primary/40 hover:text-primary-strong"
+                  >
+                    + Đề xuất thành lập CLB mới
+                  </Link>
+                </>
+              )}
+            </Card>
           </div>
         </section>
       </div>

@@ -133,15 +133,32 @@ export function CommunityPostCard({
 
       {post.imageUrl &&
         (post.mediaType === 'VIDEO' ? (
-          <video
-            src={post.imageUrl}
-            controls
-            playsInline
-            preload="metadata"
-            className="max-h-[420px] w-full bg-black object-contain"
-          >
-            Trình duyệt không hỗ trợ video.
-          </video>
+          <div className="group relative bg-black">
+            <video
+              src={post.imageUrl}
+              controls
+              playsInline
+              preload="metadata"
+              className="max-h-[420px] w-full bg-black object-contain"
+            >
+              Trình duyệt không hỗ trợ video.
+            </video>
+            <button
+              type="button"
+              onClick={() =>
+                setLightboxImage({
+                  src: post.imageUrl!,
+                  title: post.title,
+                  subtitle: `${post.authorName} · ${post.authorDepartment}`,
+                  mediaType: 'VIDEO',
+                })
+              }
+              title="Phóng to video (nhấn Esc để thoát)"
+              className="absolute right-3 top-3 inline-flex items-center gap-1 rounded-full bg-navy/80 px-3 py-1.5 text-xs font-semibold text-white opacity-90 shadow-md backdrop-blur-xs transition-opacity hover:opacity-100"
+            >
+              <ZoomIn aria-hidden="true" className="size-3.5" /> Phóng to
+            </button>
+          </div>
         ) : (
           <div
             onClick={() =>

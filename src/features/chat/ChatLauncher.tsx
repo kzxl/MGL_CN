@@ -15,6 +15,7 @@ import {
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 
+import { ImageLightbox, type LightboxImage } from '@/components/ui/ImageLightbox'
 import { useToast } from '@/components/ui/toast-context'
 import {
   useChatMessages,
@@ -747,6 +748,7 @@ function InlineChatContainer({
   const [draft, setDraft] = useState('')
   const [imageUrl, setImageUrl] = useState<string | null>(null)
   const [uploading, setUploading] = useState(false)
+  const [lightboxImage, setLightboxImage] = useState<LightboxImage | null>(null)
   const scrollContainerRef = useRef<HTMLDivElement>(null)
   const inputRef = useRef<HTMLInputElement>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
@@ -874,11 +876,17 @@ function InlineChatContainer({
                       )}
                     >
                       {msg.imageUrl && (
-                        <a
-                          href={msg.imageUrl}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="mb-1.5 block overflow-hidden rounded-lg"
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setLightboxImage({
+                              src: msg.imageUrl!,
+                              title: `Ảnh từ ${msg.senderName}`,
+                              subtitle: formatChatTime(msg.createdAt),
+                            })
+                          }
+                          title="Bấm để xem ảnh phóng to (Esc để thoát)"
+                          className="mb-1.5 block overflow-hidden rounded-lg transition-opacity hover:opacity-95"
                         >
                           <img
                             src={msg.imageUrl}
@@ -886,7 +894,7 @@ function InlineChatContainer({
                             onLoad={scrollToBottom}
                             className="max-h-48 w-full rounded-lg object-cover"
                           />
-                        </a>
+                        </button>
                       )}
                       {msg.content && (
                         <p className="whitespace-pre-wrap break-words">{msg.content}</p>
@@ -974,6 +982,7 @@ function InlineChatContainer({
           </button>
         </div>
       </form>
+      <ImageLightbox image={lightboxImage} onClose={() => setLightboxImage(null)} />
     </div>
   )
 }

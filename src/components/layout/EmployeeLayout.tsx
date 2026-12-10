@@ -11,6 +11,7 @@ import { PageContainer } from '@/components/layout/PageContainer'
 import { SkipLink } from '@/components/layout/SkipLink'
 import { useNotifications } from '@/features/engagement/engagement-query'
 import { useEmployeeSidebarItems } from '@/features/navigation/navigation-config'
+import { LiveAlertWatcher } from '@/features/notifications/LiveAlertWatcher'
 import { NotificationPanel } from '@/features/notifications/NotificationPanel'
 import { cn } from '@/lib/cn'
 
@@ -52,6 +53,7 @@ export function EmployeeLayout() {
 
   return (
     <div className="min-h-dvh bg-background">
+      <LiveAlertWatcher />
       <SkipLink />
       <EmployeeSidebar
         mobileOpen={mobileSidebarOpen}

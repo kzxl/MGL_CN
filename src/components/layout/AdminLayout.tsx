@@ -4,6 +4,7 @@ import { Outlet } from 'react-router-dom'
 import { AdminHeader } from '@/components/layout/AdminHeader'
 import { AdminSidebar } from '@/components/layout/AdminSidebar'
 import { SkipLink } from '@/components/layout/SkipLink'
+import { LiveAlertWatcher } from '@/features/notifications/LiveAlertWatcher'
 
 /**
  * Shell quản trị.
@@ -15,6 +16,7 @@ export function AdminLayout() {
 
   return (
     <div className="min-h-dvh bg-background">
+      <LiveAlertWatcher />
       <SkipLink />
       <AdminSidebar open={sidebarOpen} onNavigate={() => setSidebarOpen(false)} />
       <div className="flex min-h-dvh flex-col lg:pl-64">

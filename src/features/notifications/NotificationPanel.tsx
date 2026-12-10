@@ -2,6 +2,7 @@ import * as DialogPrimitive from '@radix-ui/react-dialog'
 import {
   ArrowUpRight,
   Bell,
+  BellRing,
   CalendarDays,
   CheckCheck,
   ClipboardCheck,
@@ -9,6 +10,8 @@ import {
   HeartPulse,
   Megaphone,
   Users,
+  Volume2,
+  VolumeX,
   X,
   type LucideIcon,
 } from 'lucide-react'
@@ -16,12 +19,20 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 
 import { Skeleton } from '@/components/ui/Skeleton'
+import { useToast } from '@/components/ui/toast-context'
 import { useNotificationActions, useNotifications } from '@/features/engagement/engagement-query'
 import type {
   EmployeeNotification,
   NotificationCategory,
 } from '@/features/engagement/engagement-types'
 import { cn } from '@/lib/cn'
+import {
+  getBrowserNotificationPermission,
+  isNotificationSoundEnabled,
+  playNotificationChime,
+  requestBrowserNotificationPermission,
+  setNotificationSoundEnabled,
+} from '@/lib/notification-sound'
 
 type NotificationFilter = NotificationCategory | 'UNREAD' | undefined
 
@@ -66,11 +77,38 @@ export interface NotificationPanelProps {
  * danh sách và bộ lọc tự cuộn để không làm vỡ layout trang đang xem.
  */
 export function NotificationPanel({ open, onOpenChange }: NotificationPanelProps) {
+  const { toast } = useToast()
   const [filter, setFilter] = useState<NotificationFilter>()
+  const [soundOn, setSoundOn] = useState<boolean>(() => isNotificationSoundEnabled())
+  const [browserPerm, setBrowserPerm] = useState(() => getBrowserNotificationPermission())
   const notifications = useNotifications(filter)
   const allNotifications = useNotifications()
   const actions = useNotificationActions()
   const unreadCount = allNotifications.data?.filter((item) => !item.read).length ?? 0
+
+  const toggleSound = () => {
+    const next = !soundOn
+    setSoundOn(next)
+    setNotificationSoundEnabled(next)
+    if (next) {
+      playNotificationChime()
+      toast('Đã bật âm thanh thông báo & tin nhắn mới.', { variant: 'success' })
+    } else {
+      toast('Đã tắt âm thanh thông báo.', { variant: 'info' })
+    }
+  }
+
+  const enableBrowserNotifications = async () => {
+    const perm = await requestBrowserNotificationPermission()
+    setBrowserPerm(perm)
+    if (perm === 'granted') {
+      toast('Đã bật thông báo nổi trên trình duyệt!', { variant: 'success' })
+    } else if (perm === 'denied') {
+      toast('Trình duyệt đang chặn thông báo. Vui lòng cho phép trong cài đặt trình duyệt.', {
+        variant: 'error',
+      })
+    }
+  }
 
   const openNotification = (item: EmployeeNotification) => {
     if (!item.read) actions.markRead.mutate(item.id)
@@ -99,6 +137,33 @@ export function NotificationPanel({ open, onOpenChange }: NotificationPanelProps
               </div>
             </div>
             <div className="flex shrink-0 items-center gap-0.5">
+              <button
+                type="button"
+                aria-label={soundOn ? 'Tắt âm thanh thông báo' : 'Bật âm thanh thông báo'}
+                title={soundOn ? 'Âm thanh đang bật (bấm để tắt)' : 'Âm thanh đang tắt (bấm để bật)'}
+                onClick={toggleSound}
+                className={cn(
+                  'inline-flex size-9 items-center justify-center rounded-full transition-colors hover:bg-background',
+                  soundOn ? 'text-teal' : 'text-text-muted',
+                )}
+              >
+                {soundOn ? (
+                  <Volume2 aria-hidden="true" className="size-4" />
+                ) : (
+                  <VolumeX aria-hidden="true" className="size-4" />
+                )}
+              </button>
+              {browserPerm === 'default' && (
+                <button
+                  type="button"
+                  aria-label="Bật thông báo trình duyệt"
+                  title="Bật thông báo nổi trên trình duyệt khi có tin mới"
+                  onClick={() => void enableBrowserNotifications()}
+                  className="inline-flex size-9 items-center justify-center rounded-full text-primary transition-colors hover:bg-primary/10"
+                >
+                  <BellRing aria-hidden="true" className="size-4" />
+                </button>
+              )}
               <button
                 type="button"
                 aria-label="Đọc tất cả"

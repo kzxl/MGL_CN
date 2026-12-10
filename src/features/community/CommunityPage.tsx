@@ -9,6 +9,7 @@ import { ImageLightbox, type LightboxImage } from '@/components/ui/ImageLightbox
 import { Skeleton } from '@/components/ui/Skeleton'
 import { useToast } from '@/components/ui/toast-context'
 import { useAuth } from '@/features/auth/AuthContext'
+import { useClubs } from '@/features/clubs/club-query'
 import { CommunityPostCard } from '@/features/community/CommunityPostCard'
 import { useCommunityActions, useCommunityPosts } from '@/features/community/community-query'
 import { uploadCommunityMedia } from '@/features/community/community-service'
@@ -40,6 +41,9 @@ export function CommunityPage() {
   const [filter, setFilter] = useState<CommunityPostKind | undefined>()
   const [composerOpen, setComposerOpen] = useState(false)
   const [editingPost, setEditingPost] = useState<CommunityPost | null>(null)
+  const [title, setTitle] = useState('')
+  const [postKind, setPostKind] = useState<CommunityPostKind>('STORY')
+  const [selectedClubId, setSelectedClubId] = useState('')
   const [content, setContent] = useState('')
   const [mediaFile, setMediaFile] = useState<File | null>(null)
   const [mediaPreview, setMediaPreview] = useState<string | null>(null)
@@ -49,14 +53,19 @@ export function CommunityPage() {
   const mediaInputRef = useRef<HTMLInputElement>(null)
   const composerRef = useRef<HTMLElement>(null)
   const postsQuery = useCommunityPosts(filter)
+  const clubsQuery = useClubs({ q: '', category: '', joinedOnly: false })
   const actions = useCommunityActions()
 
   if (!user) return null
 
   const canModerate = user.roles.some((role) => role === 'ADMIN' || role === 'HR')
+  const availableClubs = clubsQuery.data ?? []
 
   const resetComposer = () => {
     if (mediaPreview?.startsWith('blob:')) URL.revokeObjectURL(mediaPreview)
+    setTitle('')
+    setPostKind('STORY')
+    setSelectedClubId('')
     setContent('')
     setMediaFile(null)
     setMediaPreview(null)
@@ -74,6 +83,9 @@ export function CommunityPage() {
   const startEditing = (post: CommunityPost) => {
     if (mediaPreview?.startsWith('blob:')) URL.revokeObjectURL(mediaPreview)
     setEditingPost(post)
+    setTitle(post.title === 'Chia sẻ từ đồng nghiệp' ? '' : post.title)
+    setPostKind(post.kind)
+    setSelectedClubId(post.clubId ?? '')
     setContent(post.content)
     setMediaFile(null)
     setMediaPreview(post.imageUrl ?? null)
@@ -107,6 +119,9 @@ export function CommunityPage() {
       if (editingPost) {
         await actions.updatePost.mutateAsync({
           postId: editingPost.id,
+          title: title.trim() || undefined,
+          kind: postKind,
+          clubId: selectedClubId || null,
           content: content.trim(),
           mediaUrl: uploaded?.url ?? mediaPreview ?? null,
         })
@@ -119,6 +134,9 @@ export function CommunityPage() {
         authorDepartment: user.department,
         authorUserId: user.id,
         ...(user.avatarUrl ? { authorAvatarUrl: user.avatarUrl } : {}),
+        ...(title.trim() ? { title: title.trim() } : {}),
+        kind: postKind,
+        ...(selectedClubId ? { clubId: selectedClubId } : {}),
         content: content.trim(),
         ...(uploaded ? { mediaUrl: uploaded.url, mediaType: uploaded.mediaType } : {}),
       })
@@ -212,21 +230,81 @@ export function CommunityPage() {
                 }}
               >
                 <label
-                  htmlFor="community-post"
+                  htmlFor="community-post-title"
                   className="font-heading text-sm font-bold text-navy"
                 >
                   {editingPost ? 'Chỉnh sửa bài viết' : 'Tạo bài viết mới'}
                 </label>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <div>
+                    <label
+                      htmlFor="community-post-kind"
+                      className="mb-1 block text-xs font-semibold text-text-muted"
+                    >
+                      Chủ đề bài viết
+                    </label>
+                    <select
+                      id="community-post-kind"
+                      value={postKind}
+                      onChange={(event) => setPostKind(event.target.value as CommunityPostKind)}
+                      className="h-10 w-full rounded-lg border border-border bg-background px-3 text-sm text-navy outline-none focus:border-primary"
+                    >
+                      <option value="STORY">Câu chuyện Mỹ Lan</option>
+                      <option value="CLUB">Nhịp đập câu lạc bộ</option>
+                      <option value="RECAP">Khoảnh khắc &amp; Kỷ niệm</option>
+                      <option value="APPRECIATION">Lời cảm ơn</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label
+                      htmlFor="community-post-club"
+                      className="mb-1 block text-xs font-semibold text-text-muted"
+                    >
+                      Gắn với Câu lạc bộ (không bắt buộc)
+                    </label>
+                    <select
+                      id="community-post-club"
+                      value={selectedClubId}
+                      onChange={(event) => {
+                        const nextClubId = event.target.value
+                        setSelectedClubId(nextClubId)
+                        if (nextClubId) setPostKind('CLUB')
+                      }}
+                      className="h-10 w-full rounded-lg border border-border bg-background px-3 text-sm text-navy outline-none focus:border-primary"
+                    >
+                      <option value="">— Không gắn CLB (Đăng chung) —</option>
+                      {availableClubs.map((club) => (
+                        <option key={club.id} value={club.id}>
+                          {club.name}
+                          {club.visibility === 'PRIVATE' ? ' (Riêng tư)' : ''}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+                <input
+                  id="community-post-title"
+                  type="text"
+                  value={title}
+                  maxLength={160}
+                  onChange={(event) => setTitle(event.target.value)}
+                  placeholder="Tiêu đề bài viết (VD: AI có thể code thay bạn? Bạn đã thử chưa?)"
+                  className="h-10 rounded-lg border border-border bg-background px-4 text-sm font-semibold text-navy outline-none focus:border-primary"
+                />
                 <textarea
                   id="community-post"
                   value={content}
                   onChange={(event) => setContent(event.target.value)}
-                  rows={4}
-                  maxLength={1000}
+                  rows={6}
+                  maxLength={5000}
                   autoFocus
-                  placeholder="Bạn đang nghĩ gì? (Có thể nhấn Ctrl+V để dán nhanh ảnh)"
-                  className="resize-none rounded-lg border border-border bg-background px-4 py-3 text-sm outline-none focus:border-primary"
+                  placeholder="Viết nội dung chia sẻ… (Hỗ trợ xuống dòng, **chữ in đậm**, - gạch đầu dòng, #hashtag và Ctrl+V dán ảnh)"
+                  className="resize-y rounded-lg border border-border bg-background px-4 py-3 text-sm leading-relaxed outline-none focus:border-primary"
                 />
+                <div className="flex items-center justify-between text-[11px] text-text-muted">
+                  <span>Mẹo: Dùng **chữ đậm**, dấu - để tạo danh sách, #hashtag và Ctrl+V để dán ảnh.</span>
+                  <span>{content.length} / 5.000</span>
+                </div>
                 {mediaPreview && (
                   <div
                     onClick={() => {

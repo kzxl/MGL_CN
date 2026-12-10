@@ -2182,7 +2182,10 @@ export function createApp(database: AppDatabase) {
   app.post('/api/community/posts', requireAuth, async (request, response) => {
     const parsed = z
       .object({
-        content: z.string().min(1).max(2000),
+        title: z.string().trim().max(160).optional(),
+        content: z.string().min(1).max(5000),
+        kind: z.enum(['STORY', 'RECAP', 'CLUB', 'APPRECIATION']).optional(),
+        clubId: z.string().trim().max(120).nullable().optional(),
         mediaUrl: z
           .string()
           .max(500)
@@ -2193,40 +2196,103 @@ export function createApp(database: AppDatabase) {
     if (!parsed.success) return response.status(400).json({ error: 'VALIDATION_ERROR' })
     const actor = await currentUserProfile(request, response)
     if (!actor) return
+    const auth = getAuth(request)
+
+    let resolvedClubId: string | null = null
+    let resolvedClubName: string | null = null
+    let isPrivateClub = false
+    if (parsed.data.clubId) {
+      const club = await database.get<{
+        id: string
+        name: string
+        visibility: string | null
+        leader_user_id: string | null
+      }>("SELECT id, name, visibility, leader_user_id FROM clubs WHERE id=? AND status='ACTIVE'", [
+        parsed.data.clubId,
+      ])
+      if (club) {
+        const isAdminOrHr = auth.roles.includes('ADMIN') || auth.roles.includes('HR')
+        const isMember =
+          isAdminOrHr ||
+          club.leader_user_id === auth.id ||
+          Boolean(
+            await database.get(
+              'SELECT 1 AS found FROM club_memberships WHERE club_id=? AND user_id=?',
+              [club.id, auth.id],
+            ),
+          )
+        if ((club.visibility ?? 'PUBLIC') === 'PRIVATE' && !isMember) {
+          return response.status(403).json({
+            error: 'PRIVATE_CLUB',
+            message: 'Bạn không phải thành viên của CLB riêng tư này.',
+          })
+        }
+        resolvedClubId = club.id
+        resolvedClubName = club.name
+        isPrivateClub = (club.visibility ?? 'PUBLIC') === 'PRIVATE'
+      }
+    }
+
+    const resolvedKind = parsed.data.kind ?? (resolvedClubId ? 'CLUB' : 'STORY')
+    const explicitTitle = parsed.data.title?.trim() ?? ''
+    const firstLineHeading = parsed.data.content.trim().match(/^#{1,3}\s+(.+)/)
+    const resolvedTitle =
+      explicitTitle ||
+      firstLineHeading?.[1]?.trim().slice(0, 160) ||
+      (resolvedClubName ? `Chia sẻ từ ${resolvedClubName}` : 'Chia sẻ từ đồng nghiệp')
+
     const id = `post-${randomUUID()}`
     await database.run(
       `INSERT INTO community_posts
-       (id,kind,author_name,author_department,author_user_id,title,content,image_url,created_at)
-       VALUES (?,?,?,?,?,?,?,?,?)`,
+       (id,kind,author_name,author_department,author_user_id,title,content,image_url,club_id,club_name,created_at)
+       VALUES (?,?,?,?,?,?,?,?,?,?,?)`,
       [
         id,
-        'STORY',
+        resolvedKind,
         actor.fullName,
         actor.department,
         actor.id,
-        'Chia sẻ từ đồng nghiệp',
+        resolvedTitle,
         parsed.data.content,
         parsed.data.mediaUrl ?? null,
+        resolvedClubId,
+        resolvedClubName,
         new Date().toISOString(),
       ],
     )
-    const snippet =
-      parsed.data.content.length > 120
-        ? `${parsed.data.content.slice(0, 120).trim()}…`
-        : parsed.data.content
-    await notifyAllActiveUsers(database, actor.id, {
-      category: 'COMMUNITY',
-      title: `${actor.fullName} vừa đăng tin mới trên Cộng đồng`,
+    const plainSnippet = parsed.data.content.replace(/[#*`]/g, '').replace(/\s+/g, ' ').trim()
+    const snippet = plainSnippet.length > 120 ? `${plainSnippet.slice(0, 120).trim()}…` : plainSnippet
+    const notifPayload = {
+      category: 'COMMUNITY' as const,
+      title: resolvedClubName
+        ? `${actor.fullName} đăng bài mới trong ${resolvedClubName}`
+        : `${actor.fullName} vừa đăng tin mới trên Cộng đồng`,
       description: snippet,
-      href: '/community',
+      href: resolvedClubId ? `/clubs/${resolvedClubId}` : '/community',
       actionLabel: 'Xem bài viết',
-    })
+    }
+    if (isPrivateClub && resolvedClubId) {
+      const members = await database.all<{ user_id: string }>(
+        'SELECT user_id FROM club_memberships WHERE club_id=?',
+        [resolvedClubId],
+      )
+      await notifyUsers(
+        database,
+        members.map((m) => m.user_id).filter((uid) => uid !== actor.id),
+        notifPayload,
+      )
+    } else {
+      await notifyAllActiveUsers(database, actor.id, notifPayload)
+    }
     return response.status(201).json({ data: { id } })
   })
   app.patch('/api/community/posts/:id', requireAuth, async (request, response) => {
     const parsed = z
       .object({
-        content: z.string().min(1).max(2000),
+        title: z.string().trim().max(160).optional(),
+        content: z.string().min(1).max(5000),
+        kind: z.enum(['STORY', 'RECAP', 'CLUB', 'APPRECIATION']).optional(),
+        clubId: z.string().trim().max(120).nullable().optional(),
         mediaUrl: z
           .string()
           .max(500)
@@ -2248,17 +2314,34 @@ export function createApp(database: AppDatabase) {
         error: 'FORBIDDEN',
         message: 'Chỉ tác giả được sửa bài viết.',
       })
-    if (parsed.data.mediaUrl === undefined)
-      await database.run('UPDATE community_posts SET content=? WHERE id=?', [
-        parsed.data.content,
-        postId,
-      ])
-    else
-      await database.run('UPDATE community_posts SET content=?,image_url=? WHERE id=?', [
-        parsed.data.content,
-        parsed.data.mediaUrl,
-        postId,
-      ])
+
+    const updates: Array<[string, unknown]> = [['content', parsed.data.content]]
+    if (parsed.data.title !== undefined) {
+      updates.push(['title', parsed.data.title.trim() || 'Chia sẻ từ đồng nghiệp'])
+    }
+    if (parsed.data.kind !== undefined) {
+      updates.push(['kind', parsed.data.kind])
+    }
+    if (parsed.data.clubId !== undefined) {
+      if (parsed.data.clubId) {
+        const club = await database.get<{ id: string; name: string }>(
+          "SELECT id, name FROM clubs WHERE id=? AND status='ACTIVE'",
+          [parsed.data.clubId],
+        )
+        updates.push(['club_id', club?.id ?? null])
+        updates.push(['club_name', club?.name ?? null])
+      } else {
+        updates.push(['club_id', null])
+        updates.push(['club_name', null])
+      }
+    }
+    if (parsed.data.mediaUrl !== undefined) {
+      updates.push(['image_url', parsed.data.mediaUrl])
+    }
+    await database.run(
+      `UPDATE community_posts SET ${updates.map(([col]) => `${col}=?`).join(',')} WHERE id=?`,
+      [...updates.map(([, val]) => val), postId],
+    )
     return response.json({ data: { id: postId } })
   })
   app.post('/api/community/posts/:id/like', requireAuth, async (request, response) => {

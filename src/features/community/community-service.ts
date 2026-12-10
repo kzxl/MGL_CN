@@ -54,13 +54,13 @@ const mockCommunityService: CommunityService = {
     await delay()
     const post: CommunityPost = {
       id: `post-${Date.now()}`,
-      kind: 'STORY',
+      kind: input.kind ?? (input.clubId ? 'CLUB' : 'STORY'),
       authorName: input.authorName,
       authorDepartment: input.authorDepartment,
       ...(input.authorUserId ? { authorUserId: input.authorUserId } : {}),
       ...(input.authorAvatarUrl ? { authorAvatarUrl: input.authorAvatarUrl } : {}),
       createdAt: new Date().toISOString(),
-      title: 'Chia sẻ từ đồng nghiệp',
+      title: input.title?.trim() || 'Chia sẻ từ đồng nghiệp',
       content: input.content.trim(),
       imageUrl: input.mediaUrl,
       mediaType: input.mediaType,
@@ -77,7 +77,12 @@ const mockCommunityService: CommunityService = {
     let updated: CommunityPost | undefined
     const posts = loadPosts().map((post) => {
       if (post.id !== postId) return post
-      const next: CommunityPost = { ...post, content: input.content.trim() }
+      const next: CommunityPost = {
+        ...post,
+        content: input.content.trim(),
+        ...(input.title !== undefined ? { title: input.title.trim() || post.title } : {}),
+        ...(input.kind !== undefined ? { kind: input.kind } : {}),
+      }
       if (input.mediaUrl !== undefined) {
         if (input.mediaUrl) {
           next.imageUrl = input.mediaUrl

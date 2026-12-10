@@ -32,12 +32,18 @@ export interface CreateCommunityPostInput {
   authorDepartment: string
   authorUserId?: string
   authorAvatarUrl?: string
+  title?: string
+  kind?: CommunityPostKind
+  clubId?: string | null
   content: string
   mediaUrl?: string
   mediaType?: 'IMAGE' | 'VIDEO'
 }
 
 export interface UpdateCommunityPostInput {
+  title?: string
+  kind?: CommunityPostKind
+  clubId?: string | null
   content: string
   /** undefined giữ nguyên media, null gỡ media, chuỗi thay media mới. */
   mediaUrl?: string | null

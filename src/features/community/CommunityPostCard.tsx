@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { Fragment, useState, type ReactNode } from 'react'
 import { Heart, MessageCircle, Pencil, Send, Trash2, Users, ZoomIn } from 'lucide-react'
 import { Link } from 'react-router-dom'
 
@@ -149,12 +149,17 @@ export function CommunityPostCard({
         ))}
 
       <div className="flex flex-col gap-3 p-4 sm:p-5">
-        <div>
-          <h2 className="font-heading text-lg font-bold leading-snug text-navy sm:text-xl">
-            {post.title}
-          </h2>
-          <p className="mt-2 text-sm leading-relaxed text-text-muted">{post.content}</p>
-        </div>
+        {(() => {
+          const { displayTitle, displayBody } = splitLeadingHeading(post.title, post.content)
+          return (
+            <div>
+              <h2 className="font-heading text-lg font-bold leading-snug text-navy sm:text-xl">
+                {displayTitle}
+              </h2>
+              <FormattedPostContent content={displayBody} />
+            </div>
+          )
+        })()}
 
         {post.clubId && post.clubName && (
           <Link
@@ -270,6 +275,109 @@ export function CommunityPostCard({
       <ImageLightbox image={lightboxImage} onClose={() => setLightboxImage(null)} />
     </article>
   )
+}
+
+function splitLeadingHeading(
+  title: string,
+  content: string,
+): { displayTitle: string; displayBody: string } {
+  const isGenericTitle =
+    !title.trim() || title.trim().toLowerCase() === 'chia sẻ từ đồng nghiệp'
+  const lines = content.split(/\r?\n/)
+  const firstLine = lines[0]?.trim() ?? ''
+  const headingMatch = firstLine.match(/^#{1,3}\s+(.+)$/)
+  if (isGenericTitle && headingMatch) {
+    return {
+      displayTitle: headingMatch[1].trim(),
+      displayBody: lines.slice(1).join('\n').trimStart(),
+    }
+  }
+  return { displayTitle: title, displayBody: content }
+}
+
+function renderInlineMarkdown(text: string): ReactNode[] {
+  const tokens = text.split(/(\*\*[^*]+\*\*|`[^`]+`|#[\p{L}\p{N}_]+)/gu)
+  return tokens.map((token, idx) => {
+    if (!token) return null
+    if (token.startsWith('**') && token.endsWith('**') && token.length > 4) {
+      return (
+        <strong key={idx} className="font-bold text-navy">
+          {token.slice(2, -2)}
+        </strong>
+      )
+    }
+    if (token.startsWith('`') && token.endsWith('`') && token.length > 2) {
+      return (
+        <code
+          key={idx}
+          className="rounded bg-background px-1.5 py-0.5 font-mono text-xs font-semibold text-navy"
+        >
+          {token.slice(1, -1)}
+        </code>
+      )
+    }
+    if (/^#[\p{L}\p{N}_]+$/u.test(token)) {
+      return (
+        <span key={idx} className="inline-block font-semibold text-primary-strong">
+          {token}
+        </span>
+      )
+    }
+    return <Fragment key={idx}>{token}</Fragment>
+  })
+}
+
+function FormattedPostContent({ content }: { content: string }) {
+  const lines = content.split(/\r?\n/)
+  const blocks: ReactNode[] = []
+  let bulletBuffer: string[] = []
+
+  const flushBullets = (keyPrefix: string) => {
+    if (bulletBuffer.length === 0) return
+    const items = bulletBuffer
+    bulletBuffer = []
+    blocks.push(
+      <ul
+        key={`${keyPrefix}-ul`}
+        className="list-disc space-y-1 pl-5 text-sm leading-relaxed text-text"
+      >
+        {items.map((item, i) => (
+          <li key={i}>{renderInlineMarkdown(item)}</li>
+        ))}
+      </ul>,
+    )
+  }
+
+  lines.forEach((rawLine, index) => {
+    const trimmed = rawLine.trim()
+    if (!trimmed) {
+      flushBullets(`line-${index}`)
+      return
+    }
+    const bulletMatch = trimmed.match(/^[-•*]\s+(.+)$/)
+    if (bulletMatch) {
+      bulletBuffer.push(bulletMatch[1])
+      return
+    }
+    flushBullets(`line-${index}`)
+    const headingMatch = trimmed.match(/^#{1,3}\s+(.+)$/)
+    if (headingMatch) {
+      blocks.push(
+        <h3 key={`h-${index}`} className="pt-1 font-heading text-base font-bold text-navy">
+          {renderInlineMarkdown(headingMatch[1])}
+        </h3>,
+      )
+      return
+    }
+    blocks.push(
+      <p key={`p-${index}`} className="text-sm leading-relaxed text-text">
+        {renderInlineMarkdown(trimmed)}
+      </p>,
+    )
+  })
+  flushBullets('end')
+
+  return <div className="mt-2.5 space-y-2">{blocks}</div>
 }
 
 function formatRelativeDate(value: string): string {

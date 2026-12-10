@@ -31,6 +31,9 @@ export function useCommunityActions() {
       mutationFn: (input: UpdateCommunityPostInput & { postId: string }) =>
         communityService.updatePost(input.postId, {
           content: input.content,
+          ...(input.title !== undefined ? { title: input.title } : {}),
+          ...(input.kind !== undefined ? { kind: input.kind } : {}),
+          ...(input.clubId !== undefined ? { clubId: input.clubId } : {}),
           ...(input.mediaUrl !== undefined ? { mediaUrl: input.mediaUrl } : {}),
         }),
       onSuccess: refresh,

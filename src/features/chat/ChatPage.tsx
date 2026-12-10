@@ -311,6 +311,37 @@ export function ChatPage() {
     activeSupportThreadId,
   ])
 
+  // Tự động đưa con trỏ vào ô gõ tin nhắn ngay khi mở/đổi sang phiên chat khác
+  useEffect(() => {
+    if (!activeTarget || newDmOpen || creatingForClub) return
+    const timer = window.setTimeout(() => {
+      composerInputRef.current?.focus()
+    }, 30)
+    return () => window.clearTimeout(timer)
+  }, [activeRoomId, activeDirectThreadId, activeSupportThreadId, activeTarget, newDmOpen, creatingForClub])
+
+  // Nếu đang ở khung chat và người dùng bắt đầu gõ phím bất kỳ → tự focus vào ô nhập
+  useEffect(() => {
+    if (!activeTarget || newDmOpen || creatingForClub) return
+    const handleGlobalKeyDown = (event: KeyboardEvent) => {
+      if (event.ctrlKey || event.metaKey || event.altKey) return
+      if (event.key.length !== 1) return
+      const target = event.target as HTMLElement | null
+      if (
+        target &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.tagName === 'SELECT' ||
+          target.isContentEditable)
+      ) {
+        return
+      }
+      composerInputRef.current?.focus()
+    }
+    window.addEventListener('keydown', handleGlobalKeyDown)
+    return () => window.removeEventListener('keydown', handleGlobalKeyDown)
+  }, [activeTarget, newDmOpen, creatingForClub])
+
   const handleSelectClubRoom = (room: ClubChatRoom) => {
     setSelectedTarget({ kind: 'club', roomId: room.id })
     setMobileShowThread(true)

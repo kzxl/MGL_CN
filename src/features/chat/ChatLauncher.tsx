@@ -764,6 +764,14 @@ function InlineChatContainer({
     scrollToBottom()
   }, [lastMessageId, messages.length])
 
+  // Tự động đưa con trỏ vào ô gõ tin nhắn ngay khi mở phiên chat trong drawer
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      inputRef.current?.focus()
+    }, 50)
+    return () => window.clearTimeout(timer)
+  }, [])
+
   async function uploadImageFile(file: File) {
     setUploading(true)
     try {

@@ -567,7 +567,7 @@ export function EmployeeHomePage() {
             </Link>
           )}
         </section>
-        <section className="flex flex-col gap-5">
+        <section className="flex flex-col gap-5 xl:sticky xl:top-20 xl:max-h-[calc(100dvh-6rem)] xl:overflow-y-auto xl:pr-0.5">
           {/* 1. Bảng vàng Vinh danh đặt lên trên cùng cột phải, thẳng hàng với tiêu đề Mới từ cộng đồng */}
           <div>
             <SectionTitle title="Bảng vàng Vinh danh" href="/leaderboard" action="Xem đầy đủ" />

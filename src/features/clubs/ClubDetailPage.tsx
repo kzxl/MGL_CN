@@ -583,7 +583,7 @@ export function ClubDetailPage() {
             </section>
           </div>
 
-          <aside className="flex flex-col gap-4">
+          <aside className="flex flex-col gap-4 lg:sticky lg:top-20 lg:max-h-[calc(100dvh-6rem)] lg:overflow-y-auto lg:pr-0.5">
             <section className="rounded-xl border border-border bg-surface p-5 shadow-card">
               <h2 className="font-heading text-base font-bold text-navy">Lịch sinh hoạt định kỳ</h2>
               <p className="mt-2.5 text-sm font-semibold text-text">{club.meetingSchedule}</p>

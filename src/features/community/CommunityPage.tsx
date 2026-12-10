@@ -491,7 +491,7 @@ export function CommunityPage() {
           ))}
         </div>
 
-        <aside className="hidden flex-col gap-4 xl:flex">
+        <aside className="hidden flex-col gap-4 xl:sticky xl:top-20 xl:flex xl:max-h-[calc(100dvh-6rem)] xl:overflow-y-auto xl:pr-0.5">
           <GamificationLeaderboard compact />
           <div className="rounded-xl border border-border bg-surface p-5 shadow-card">
             <h2 className="font-heading text-lg font-bold text-navy">Khám phá cộng đồng</h2>

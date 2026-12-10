@@ -22,6 +22,7 @@ import { provisionClubFromApproval, type ClubApprovalRow } from './club-provisio
 import { registerAiAssistantRoutes } from './ai-assistant.js'
 import { registerClubChatRoutes } from './club-chat.js'
 import { registerDirectChatRoutes } from './direct-chat.js'
+import { registerIsoComplianceRoutes } from './iso-compliance.js'
 import { registerClubLeaderRoutes } from './club-leader.js'
 import { registerSupportChatRoutes } from './support-chat.js'
 import { registerClubActivityStatsRoutes } from './club-activity-stats.js'
@@ -414,11 +415,17 @@ export function createApp(database: AppDatabase) {
     return response.status(201).json({ data: { url } })
   }
   app.disable('x-powered-by')
-  app.use((_request, response, next) => {
+  app.use((request, response, next) => {
     response.setHeader('X-Content-Type-Options', 'nosniff')
     response.setHeader('X-Frame-Options', 'DENY')
     response.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin')
     response.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()')
+    if (
+      request.secure ||
+      String(request.headers['x-forwarded-proto'] ?? '').toLowerCase() === 'https'
+    ) {
+      response.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains')
+    }
     next()
   })
   app.use(cors({ origin: true, credentials: false }))
@@ -2733,6 +2740,7 @@ export function createApp(database: AppDatabase) {
   registerClubChatRoutes(app, database)
   registerDirectChatRoutes(app, database)
   registerSupportChatRoutes(app, database)
+  registerIsoComplianceRoutes(app, database)
   registerAiAssistantRoutes(app, database)
   registerClubActivityStatsRoutes(app, database)
   registerTournamentRoutes(app, database)

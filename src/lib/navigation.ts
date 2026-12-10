@@ -16,6 +16,7 @@ import {
   Activity,
   Settings,
   ListTree,
+  FileCheck2,
   HeartHandshake,
   CalendarPlus,
   Plus,
@@ -120,6 +121,7 @@ export const ADMIN_SIDEBAR_NAV: NavItem[] = [
   { label: 'Báo cáo', to: '/admin/reports', icon: BarChart3, roles: ['HR', 'ADMIN'] },
   { label: 'Thành viên', to: '/admin/members', icon: Users, roles: ['HR', 'ADMIN'] },
   { label: 'Danh mục', to: '/admin/navigation', icon: ListTree, roles: ['HR', 'ADMIN'] },
+  { label: 'Tài liệu & ISO', to: '/admin/iso-docs', icon: FileCheck2, roles: ['HR', 'ADMIN'] },
   { label: 'Cài đặt', to: '/admin/settings', icon: Settings, roles: ['HR', 'ADMIN'] },
   { label: 'API', to: '/admin/api', icon: Terminal, roles: ['ADMIN'] },
 ]

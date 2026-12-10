@@ -154,6 +154,11 @@ const AdminNavigationPage = lazy(() =>
     default: m.AdminNavigationPage,
   })),
 )
+const AdminIsoDocsPage = lazy(() =>
+  import('@/features/admin/AdminIsoDocsPage').then((m) => ({
+    default: m.AdminIsoDocsPage,
+  })),
+)
 
 /** Fallback accessible cho các route lazy. */
 function RouteLoading() {
@@ -547,6 +552,14 @@ export function AppRoutes() {
             element={
               <Suspense fallback={<CenteredSpinner label="Đang tải quản lý danh mục…" />}>
                 <AdminNavigationPage />
+              </Suspense>
+            }
+          />
+          <Route
+            path="iso-docs"
+            element={
+              <Suspense fallback={<CenteredSpinner label="Đang tải tài liệu ISO/IEC 27001:2022…" />}>
+                <AdminIsoDocsPage />
               </Suspense>
             }
           />

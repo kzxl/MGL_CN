@@ -36,6 +36,9 @@ const ACTION_MAP: Record<string, string> = {
   CLUB_MEMBER_ADD: 'Thêm thành viên vào CLB',
   CLUB_INVITE_LINK_GENERATE: 'Tạo / Đổi link mời CLB',
   CLUB_JOIN_VIA_INVITE: 'Tham gia CLB qua link mời',
+  AUTH_LOGIN_SUCCESS: 'Đăng nhập hệ thống thành công',
+  AUTH_LOGIN_FAILED: 'Đăng nhập thất bại',
+  ADMIN_MANUAL_BACKUP: 'Sao lưu CSDL thủ công (ISO)',
 }
 
 const ROLE_NAME_VI: Record<string, string> = {
@@ -156,6 +159,23 @@ export function formatAuditEntry(log: AuditLogItem): { actionLabel: string; deta
         case 'CLUB_JOIN_VIA_INVITE': {
           const clubName = (parsed.clubName as string) || 'câu lạc bộ'
           detailText = `Tham gia ${clubName} thông qua link mời.`
+          break
+        }
+        case 'AUTH_LOGIN_SUCCESS': {
+          const emp = (parsed.employeeCode as string) || ''
+          const ip = (parsed.ip as string) || ''
+          detailText = `Xác thực thành công tài khoản ${emp}${ip ? ` từ IP ${ip}` : ''}.`
+          break
+        }
+        case 'AUTH_LOGIN_FAILED': {
+          const emp = (parsed.employeeCode as string) || ''
+          const ip = (parsed.ip as string) || ''
+          detailText = `Đăng nhập thất bại tài khoản ${emp}${ip ? ` từ IP ${ip}` : ''}.`
+          break
+        }
+        case 'ADMIN_MANUAL_BACKUP': {
+          const file = (parsed.filename as string) || 'mylan-connect.sqlite'
+          detailText = `Tạo bản sao lưu CSDL an toàn: ${file}.`
           break
         }
         default: {

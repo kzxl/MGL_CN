@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto'
 import type { Express, NextFunction, Request, Response } from 'express'
 import { z } from 'zod'
 
@@ -263,6 +264,34 @@ export function registerInternalAuthRoutes(
     next()
   }
 
+  const recordLoginAudit = async (
+    actorId: string | null,
+    action: 'AUTH_LOGIN_SUCCESS' | 'AUTH_LOGIN_FAILED',
+    employeeCode: string,
+    request: Request,
+    reason?: string,
+  ) => {
+    try {
+      const ip = String(request.headers['x-forwarded-for'] ?? request.ip ?? 'unknown')
+        .split(',')[0]
+        ?.trim()
+      await database.run(
+        'INSERT INTO audit_logs (id,actor_id,action,entity_type,entity_id,detail,created_at) VALUES (?,?,?,?,?,?,?)',
+        [
+          `audit-${randomUUID()}`,
+          actorId ?? 'system',
+          action,
+          'auth',
+          employeeCode,
+          JSON.stringify({ employeeCode, ip, ...(reason ? { reason } : {}) }),
+          new Date().toISOString(),
+        ],
+      )
+    } catch {
+      // Không chặn đăng nhập nếu ghi log phụ lỗi
+    }
+  }
+
   app.post('/api/auth/internal-login', loginRateLimit, async (request, response) => {
     const parsed = credentialsInput.safeParse(request.body)
     if (!parsed.success)
@@ -299,6 +328,7 @@ export function registerInternalAuthRoutes(
             // Không chặn đăng nhập nếu lưu token phụ lỗi.
           }
           resetLoginBuckets(buckets, request)
+          await recordLoginAudit(String(user.id), 'AUTH_LOGIN_SUCCESS', code, request)
           return response.json(await issueSession(user, response))
         }
       } catch {
@@ -307,7 +337,16 @@ export function registerInternalAuthRoutes(
     }
 
     const outcome = await loginWithMlgCredentials(parsed.data.employeeCode, parsed.data.password)
-    if (outcome.kind === 'error') return sendLoginError(response, outcome)
+    if (outcome.kind === 'error') {
+      await recordLoginAudit(
+        null,
+        'AUTH_LOGIN_FAILED',
+        normalizeEmployeeCode(parsed.data.employeeCode),
+        request,
+        outcome.code,
+      )
+      return sendLoginError(response, outcome)
+    }
     if (outcome.kind === 'two-factor')
       return response.json({
         requiresTwoFactor: true,
@@ -318,6 +357,12 @@ export function registerInternalAuthRoutes(
       })
 
     resetLoginBuckets(buckets, request)
+    await recordLoginAudit(
+      null,
+      'AUTH_LOGIN_SUCCESS',
+      normalizeEmployeeCode(parsed.data.employeeCode),
+      request,
+    )
     return finishLogin(database, issueSession, response, outcome.session, parsed.data.password)
   })
 
@@ -343,6 +388,12 @@ export function registerInternalAuthRoutes(
       })
 
     resetLoginBuckets(buckets, request)
+    await recordLoginAudit(
+      null,
+      'AUTH_LOGIN_SUCCESS',
+      normalizeEmployeeCode(parsed.data.employeeCode),
+      request,
+    )
     return finishLogin(database, issueSession, response, outcome.session, parsed.data.password)
   })
 }

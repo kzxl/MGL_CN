@@ -47,6 +47,9 @@ function getBreadcrumb(pathname: string): { label: string; parentLabel?: string;
   if (path === '/admin/navigation') {
     return { label: 'Menu & Điều hướng' }
   }
+  if (path === '/admin/iso-docs') {
+    return { label: 'Tài liệu & ISO 27001' }
+  }
   if (path === '/admin/settings') {
     return { label: 'Cài đặt hệ thống' }
   }

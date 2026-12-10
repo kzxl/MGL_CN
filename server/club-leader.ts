@@ -4,6 +4,12 @@ import { z } from 'zod'
 
 import { getAuth, requireAuth, requireRole } from './auth.js'
 import type { AppDatabase } from './data-store.js'
+import {
+  recordClubJoinPoints,
+  recordClubSessionAttendancePoints,
+  recordClubVisibilityChange,
+  syncUserBadges,
+} from './gamification.js'
 import { canViewMhcSensitive, maskMhcReason } from './mhc-privacy.js'
 import { notifyUsers } from './notifications-helper.js'
 
@@ -666,6 +672,15 @@ export function registerClubLeaderRoutes(app: Express, database: AppDatabase) {
         }
       })
 
+      if (parsed.data.decision === 'APPROVE') {
+        await recordClubJoinPoints(database, {
+          userId: joinRequest.user_id,
+          clubId,
+          clubName: club.name,
+          createdAt: now,
+        }).catch(() => {})
+      }
+
       await database.run(
         `INSERT INTO notifications (id,user_id,category,title,description,href,action_label,is_read,created_at)
          VALUES (?,?,?,?,?,?,?,0,?)`,
@@ -800,6 +815,7 @@ export function registerClubLeaderRoutes(app: Express, database: AppDatabase) {
         targetName: targetUser.full_name,
         clubRole: parsed.data.clubRole,
       })
+      await syncUserBadges(database, targetUserId, true).catch(() => {})
 
       response.json({
         data: {
@@ -854,7 +870,7 @@ export function registerClubLeaderRoutes(app: Express, database: AppDatabase) {
     route(async (request, response) => {
       const auth = getAuth(request)
       const clubId = String(request.params.clubId)
-      await assertClubAccess(database, auth, clubId)
+      const club = await assertClubAccess(database, auth, clubId)
       const session = await assertSession(database, clubId, String(request.params.sessionId))
       const sensitive = canViewMhcSensitive(auth.roles)
       const parsed = attendanceInput.safeParse(request.body)
@@ -899,6 +915,17 @@ export function registerClubLeaderRoutes(app: Express, database: AppDatabase) {
         employeeId: member.employee_id,
         status: parsed.data.status,
       })
+      if (parsed.data.status === 'PRESENT') {
+        await recordClubSessionAttendancePoints(database, {
+          userId: member.id,
+          sessionId: session.id,
+          clubId,
+          clubName: club.name,
+          sessionTitle: session.title,
+          mhcRequired: Boolean(session.mhc_required),
+          createdAt: now,
+        }).catch(() => {})
+      }
       response.json({
         data: {
           sessionId: session.id,
@@ -938,12 +965,26 @@ export function registerClubLeaderRoutes(app: Express, database: AppDatabase) {
       if (!parsed.success) {
         throw new ClubLeaderError(400, 'Chế độ hoạt động không hợp lệ.', 'VALIDATION_ERROR')
       }
+      const prevVisRow = await database.get<{ visibility: string | null }>(
+        'SELECT visibility FROM clubs WHERE id=?',
+        [clubId],
+      )
+      const previousVisibility: 'PUBLIC' | 'PRIVATE' =
+        (prevVisRow?.visibility ?? 'PUBLIC') === 'PRIVATE' ? 'PRIVATE' : 'PUBLIC'
       await database.run('UPDATE clubs SET visibility=? WHERE id=?', [
         parsed.data.visibility,
         clubId,
       ])
+      await recordClubVisibilityChange(
+        database,
+        clubId,
+        previousVisibility,
+        parsed.data.visibility,
+        auth.id,
+      ).catch(() => {})
       await audit(database, auth.id, 'CLUB_VISIBILITY_UPDATE', 'club', clubId, {
         clubName: club.name,
+        previousVisibility,
         visibility: parsed.data.visibility,
       })
       response.json({ data: { id: clubId, visibility: parsed.data.visibility } })
@@ -996,6 +1037,12 @@ export function registerClubLeaderRoutes(app: Express, database: AppDatabase) {
           [auth.id, now, clubId, target.id],
         )
       })
+      await recordClubJoinPoints(database, {
+        userId: target.id,
+        clubId,
+        clubName: club.name,
+        createdAt: now,
+      }).catch(() => {})
       await notifyUsers(database, [target.id], {
         category: 'CLUB',
         title: `Bạn đã được thêm vào ${club.name}`,

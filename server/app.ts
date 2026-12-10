@@ -22,6 +22,16 @@ import { provisionClubFromApproval, type ClubApprovalRow } from './club-provisio
 import { registerAiAssistantRoutes } from './ai-assistant.js'
 import { registerClubChatRoutes } from './club-chat.js'
 import { registerDirectChatRoutes } from './direct-chat.js'
+import {
+  backfillExistingGamification,
+  ensureGamificationTables,
+  recordAppreciationPoints,
+  recordCommunityPostPoints,
+  recordCommunityPostPopularBonus,
+  recordEventCheckinPoints,
+  registerGamificationRoutes,
+  revokeGamificationPointsByReference,
+} from './gamification.js'
 import { registerIsoComplianceRoutes } from './iso-compliance.js'
 import { registerClubLeaderRoutes } from './club-leader.js'
 import { registerSupportChatRoutes } from './support-chat.js'
@@ -29,6 +39,8 @@ import { registerClubActivityStatsRoutes } from './club-activity-stats.js'
 import { registerTournamentRoutes } from './tournaments.js'
 import { registerInternalAuthRoutes } from './internal-auth.js'
 import { registerMhcRoutes } from './mhc.js'
+import { syncMlgEmployeeAvatars } from './mlg-directory.js'
+import { MlgApiError } from './mlg-mhc-api.js'
 import { registerNavigationRoutes } from './navigation.js'
 import {
   notifyAdminsAndHr,
@@ -531,6 +543,14 @@ export function createApp(database: AppDatabase) {
        WHERE id=? AND status='REGISTERED'`,
       [checkedInAt, actorId, registration.id],
     )
+    if (result.changes > 0) {
+      await recordEventCheckinPoints(database, {
+        userId: registration.user_id,
+        eventId: registration.event_id,
+        eventTitle: registration.event_title,
+        createdAt: checkedInAt,
+      }).catch(() => {})
+    }
     if (result.changes === 0)
       return response.status(409).json({
         error: 'CHECKIN_CONFLICT',
@@ -2297,6 +2317,13 @@ export function createApp(database: AppDatabase) {
     } else {
       await notifyAllActiveUsers(database, actor.id, notifPayload)
     }
+    await recordCommunityPostPoints(database, {
+      userId: actor.id,
+      postId: id,
+      title: resolvedTitle,
+      clubId: resolvedClubId,
+      clubName: resolvedClubName,
+    }).catch(() => {})
     return response.status(201).json({ data: { id } })
   })
   app.patch('/api/community/posts/:id', requireAuth, async (request, response) => {
@@ -2393,6 +2420,9 @@ export function createApp(database: AppDatabase) {
         [postId, userId, nextReaction],
       )
     }
+    if (nextReaction) {
+      await recordCommunityPostPopularBonus(database, postId).catch(() => {})
+    }
     return response.json({ data: { liked: Boolean(nextReaction), reaction: nextReaction } })
   })
   app.post('/api/community/posts/:id/comments', requireAuth, async (request, response) => {
@@ -2434,6 +2464,7 @@ export function createApp(database: AppDatabase) {
       await transaction.run('DELETE FROM community_likes WHERE post_id=?', [postId])
       await transaction.run('DELETE FROM community_posts WHERE id=?', [postId])
     })
+    await revokeGamificationPointsByReference(database, postId, 'Bài viết đã bị xóa').catch(() => {})
     return response.status(204).send()
   })
 
@@ -2496,6 +2527,14 @@ export function createApp(database: AppDatabase) {
       ],
     )
     if (recipient.id !== actor.id) {
+      await recordAppreciationPoints(database, {
+        appreciationId: id,
+        senderUserId: actor.id,
+        senderName: actor.fullName,
+        recipientUserId: recipient.id,
+        recipientName: recipient.full_name,
+        createdAt,
+      }).catch(() => {})
       await notifyUsers(database, [recipient.id], {
         category: 'APPRECIATION',
         title: `${actor.fullName} vừa gửi lời cảm ơn đến bạn`,
@@ -2749,6 +2788,28 @@ export function createApp(database: AppDatabase) {
       ),
     }),
   )
+  app.post(
+    '/api/admin/members/sync-avatars',
+    requireAuth,
+    requireRole('HR', 'ADMIN'),
+    async (request, response) => {
+      try {
+        const result = await syncMlgEmployeeAvatars(database, getAuth(request).id, uploadDirectory)
+        return response.json({ data: result })
+      } catch (err) {
+        if (err instanceof MlgApiError) {
+          return response.status(err.status).json({ error: err.code, message: err.message })
+        }
+        return response.status(502).json({
+          error: 'AVATAR_SYNC_FAILED',
+          message:
+            err instanceof Error
+              ? err.message
+              : 'Không thể đồng bộ ảnh đại diện từ MLG API lúc này.',
+        })
+      }
+    },
+  )
   app.patch(
     '/api/admin/users/:id/roles',
     requireAuth,
@@ -2856,6 +2917,10 @@ export function createApp(database: AppDatabase) {
   registerDirectChatRoutes(app, database)
   registerSupportChatRoutes(app, database)
   registerIsoComplianceRoutes(app, database)
+  void ensureGamificationTables(database)
+    .then(() => backfillExistingGamification(database))
+    .catch(() => {})
+  registerGamificationRoutes(app, database, { requireAuth, requireRole, getAuth })
   registerAiAssistantRoutes(app, database)
   registerClubActivityStatsRoutes(app, database)
   registerTournamentRoutes(app, database)

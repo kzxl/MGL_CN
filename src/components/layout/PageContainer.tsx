@@ -17,7 +17,7 @@ export function PageContainer({ children, className }: PageContainerProps) {
       id="main-content"
       tabIndex={-1}
       className={cn(
-        'mx-auto w-full max-w-[1640px] px-4 py-6 md:px-6 lg:px-8 xl:px-10',
+        'mx-auto w-full max-w-[1680px] px-4 py-4 sm:px-5 lg:px-7 lg:py-5',
         'focus:outline-none',
         className,
       )}

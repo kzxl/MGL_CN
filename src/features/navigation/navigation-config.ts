@@ -15,7 +15,7 @@ export const NAVIGATION_STORAGE_KEY = 'mylan-connect:navigation:v1'
 
 export const DEFAULT_NAVIGATION_CONFIG: NavigationConfigItem[] = EMPLOYEE_SIDEBAR_NAV.filter(
   (item): item is NavItem & { key: string } => Boolean(item.key),
-).map((item) => ({ key: item.key, visible: item.key !== 'chat' }))
+).map((item) => ({ key: item.key, visible: true }))
 
 export const navigationKeys = {
   all: ['navigation'] as const,
@@ -35,13 +35,22 @@ function normalizeConfig(value: unknown): NavigationConfigItem[] {
   if (!Array.isArray(value)) return DEFAULT_NAVIGATION_CONFIG
   const parsed = value.filter(isConfigItem)
   if (parsed.length === 0) return DEFAULT_NAVIGATION_CONFIG
-  const byKey = new Map(parsed.map((item) => [item.key, item.visible]))
-  return DEFAULT_NAVIGATION_CONFIG.map((item) => ({
-    key: item.key,
-    visible: byKey.get(item.key) ?? item.visible,
-  })).concat(
-    parsed.filter((item) => !DEFAULT_NAVIGATION_CONFIG.some((base) => base.key === item.key)),
-  )
+  const validKeys = new Set(DEFAULT_NAVIGATION_CONFIG.map((item) => item.key))
+  const seen = new Set<string>()
+  const ordered: NavigationConfigItem[] = []
+  // Giữ nguyên thứ tự đã lưu từ server/localStorage và loại bỏ các key cũ không còn tồn tại
+  for (const item of parsed) {
+    if (!validKeys.has(item.key) || seen.has(item.key)) continue
+    seen.add(item.key)
+    ordered.push({ key: item.key, visible: item.visible })
+  }
+  // Bổ sung các mục mới (nếu có) chưa có trong cấu hình đã lưu
+  for (const base of DEFAULT_NAVIGATION_CONFIG) {
+    if (!seen.has(base.key)) {
+      ordered.push(base)
+    }
+  }
+  return ordered
 }
 
 function loadMockConfig(): NavigationConfigItem[] {

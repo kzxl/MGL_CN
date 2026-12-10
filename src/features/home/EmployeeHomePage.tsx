@@ -1,4 +1,18 @@
-import { ArrowRight, CalendarDays, HeartPulse, MapPin, Sparkles, Trophy, Users } from 'lucide-react'
+import {
+  ArrowRight,
+  CalendarDays,
+  CalendarPlus,
+  ChevronRight,
+  Heart,
+  HeartPulse,
+  MapPin,
+  MessageCircle,
+  PenSquare,
+  Sparkles,
+  Trophy,
+  UserPlus,
+  Users,
+} from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 
@@ -12,6 +26,9 @@ import { useClubs } from '@/features/clubs/club-query'
 import { useCommunityPosts } from '@/features/community/community-query'
 import { computeEngagementPoints, engagementLevel } from '@/features/engagement/engagement-points'
 import { useAppreciations } from '@/features/engagement/engagement-query'
+import { GamificationLeaderboard } from '@/features/engagement/GamificationLeaderboard'
+import { useMyGamification } from '@/features/engagement/gamification-query'
+import { SendAppreciationDialog } from '@/features/engagement/SendAppreciationDialog'
 import { useAllEvents } from '@/features/events/event-query'
 import { formatFullDate, formatTimeRange } from '@/features/events/event-format'
 import { useMyRegistrations } from '@/features/events/registration/registration-query'
@@ -90,12 +107,14 @@ function CommunityImage({
 
 export function EmployeeHomePage() {
   const { user } = useAuth()
+  const [thanksOpen, setThanksOpen] = useState(false)
   const now = useLiveNow()
   const eventsQuery = useAllEvents()
   const registrationsQuery = useMyRegistrations(user?.id)
   const clubsQuery = useClubs({ q: '', category: '', joinedOnly: false })
   const postsQuery = useCommunityPosts()
   const appreciationsQuery = useAppreciations(user?.employeeId ?? '')
+  const gamificationQuery = useMyGamification()
   const mhcQuery = useMhcMe()
 
   const activeEventIds = useMemo(
@@ -114,7 +133,9 @@ export function EmployeeHomePage() {
   const featured = events.filter((event) => event.status === 'UPCOMING').slice(0, 3)
   const joinedClubs = (clubsQuery.data ?? []).filter((club) => club.isJoined)
   const recommendedClubs = (clubsQuery.data ?? []).filter((club) => !club.isJoined).slice(0, 3)
-  const post = postsQuery.data?.[0]
+  const recentPosts = (postsQuery.data ?? []).slice(0, 3)
+  const sidebarClubs = recommendedClubs.length > 0 ? recommendedClubs : joinedClubs.slice(0, 4)
+  const showingJoinedClubs = recommendedClubs.length === 0 && joinedClubs.length > 0
 
   if (
     eventsQuery.isPending ||
@@ -127,17 +148,34 @@ export function EmployeeHomePage() {
   if (eventsQuery.isError || registrationsQuery.isError || clubsQuery.isError || postsQuery.isError)
     return <ErrorState title="Không thể tải trang chủ" description="Vui lòng thử tải lại trang." />
 
-  const points = computeEngagementPoints({
+  const fallbackPoints = computeEngagementPoints({
     activeEvents: activeEventIds.size,
     joinedClubs: joinedClubs.length,
     appreciations: appreciationsQuery.data?.length ?? 0,
   })
-  const level = engagementLevel(points)
+  const gamification = gamificationQuery.data
+  const points = gamification ? gamification.totalPoints : fallbackPoints
+  const fallbackLevel = engagementLevel(points)
+  const rankLevel = gamification?.rank.level ?? fallbackLevel.level
+  const rankTitle = gamification?.rank.title ?? 'Người mới kết nối'
+  const rankEmoji = gamification?.rank.emoji ?? '🌱'
+  const rankProgress = gamification?.rank.progressPercent ?? fallbackLevel.progress
+  const rankToNext = gamification?.rank.pointsToNext ?? fallbackLevel.toNext
+  const hasNextLevel = gamification ? gamification.rank.nextLevelPoints !== null : true
   const nameParts = user?.fullName.trim().split(/\s+/) ?? []
   const firstName = nameParts.slice(-2).join(' ') || 'bạn'
+  const canCreateEvent = user?.roles.some((role) => role === 'HR' || role === 'ADMIN') ?? false
+  const isClubLeader = user?.roles.includes('CLUB_LEADER') ?? false
+  const canCreateTournament = canCreateEvent || isClubLeader
+  const planActionHref = canCreateEvent ? '/events/new' : isClubLeader ? '/clubs?tab=joined' : '/calendar'
+  const planActionSub = canCreateEvent
+    ? 'Tạo sự kiện mới'
+    : isClubLeader
+      ? 'Lịch sinh hoạt CLB'
+      : 'Lịch trình cá nhân'
   return (
-    <div className="space-y-8">
-      <Card className="overflow-hidden border-0 bg-gradient-to-br from-white via-white to-primary/10 p-6 md:p-8">
+    <div className="space-y-6">
+      <Card className="overflow-hidden border-0 bg-gradient-to-br from-white via-white to-primary/10 p-5 md:p-6">
         <div className="flex flex-col justify-between gap-6 md:flex-row md:items-center">
           <div>
             <p className="mb-2 text-sm font-semibold text-primary-strong">{formatTodayLong(now)}</p>
@@ -176,6 +214,89 @@ export function EmployeeHomePage() {
           </div>
         </div>
       </Card>
+
+      {/* Thanh Tạo nhanh các hành động phổ biến */}
+      <section aria-label="Tạo nhanh">
+        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-5">
+          <Link
+            to="/community?compose=1"
+            className="group flex items-center gap-3 rounded-xl border border-border bg-surface px-3.5 py-3 shadow-card transition-all hover:border-primary/40 hover:shadow-md"
+          >
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+              <PenSquare aria-hidden="true" className="size-4" />
+            </span>
+            <div className="min-w-0">
+              <p className="truncate text-sm font-bold text-navy group-hover:text-primary-strong">
+                Tạo bài viết
+              </p>
+              <p className="truncate text-[11px] text-text-muted">Chia sẻ cộng đồng</p>
+            </div>
+          </Link>
+
+          <button
+            type="button"
+            onClick={() => setThanksOpen(true)}
+            className="group flex items-center gap-3 rounded-xl border border-border bg-surface px-3.5 py-3 text-left shadow-card transition-all hover:border-rose-400/50 hover:shadow-md"
+          >
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-rose-500/10 text-rose-600">
+              <Heart aria-hidden="true" className="size-4" />
+            </span>
+            <div className="min-w-0">
+              <p className="truncate text-sm font-bold text-navy group-hover:text-rose-600">
+                Gửi lời cảm ơn
+              </p>
+              <p className="truncate text-[11px] text-text-muted">Ghi nhận đồng nghiệp</p>
+            </div>
+          </button>
+
+          <Link
+            to="/clubs/propose"
+            className="group flex items-center gap-3 rounded-xl border border-border bg-surface px-3.5 py-3 shadow-card transition-all hover:border-teal/40 hover:shadow-md"
+          >
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-teal/10 text-teal">
+              <UserPlus aria-hidden="true" className="size-4" />
+            </span>
+            <div className="min-w-0">
+              <p className="truncate text-sm font-bold text-navy group-hover:text-teal">
+                Đề xuất CLB
+              </p>
+              <p className="truncate text-[11px] text-text-muted">Lập hội nhóm mới</p>
+            </div>
+          </Link>
+
+          <Link
+            to={planActionHref}
+            className="group flex items-center gap-3 rounded-xl border border-border bg-surface px-3.5 py-3 shadow-card transition-all hover:border-sky-400/50 hover:shadow-md"
+          >
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-sky-500/10 text-sky-700">
+              <CalendarPlus aria-hidden="true" className="size-4" />
+            </span>
+            <div className="min-w-0">
+              <p className="truncate text-sm font-bold text-navy group-hover:text-sky-700">
+                Tạo kế hoạch
+              </p>
+              <p className="truncate text-[11px] text-text-muted">{planActionSub}</p>
+            </div>
+          </Link>
+
+          <Link
+            to={canCreateTournament ? '/tournaments/new' : '/tournaments'}
+            className="group col-span-2 flex items-center gap-3 rounded-xl border border-border bg-surface px-3.5 py-3 shadow-card transition-all hover:border-amber-400/50 hover:shadow-md sm:col-span-1"
+          >
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-amber-500/10 text-amber-700">
+              <Trophy aria-hidden="true" className="size-4" />
+            </span>
+            <div className="min-w-0">
+              <p className="truncate text-sm font-bold text-navy group-hover:text-amber-700">
+                {canCreateTournament ? 'Tạo giải đấu' : 'Giải đấu nội bộ'}
+              </p>
+              <p className="truncate text-[11px] text-text-muted">
+                {canCreateTournament ? 'Tổ chức thi đấu' : 'Xem & tham gia'}
+              </p>
+            </div>
+          </Link>
+        </div>
+      </section>
 
       {mhcQuery.data?.isMember && (
         <Card className="border-primary/20 bg-gradient-to-br from-primary/5 via-surface to-surface p-5">
@@ -301,64 +422,99 @@ export function EmployeeHomePage() {
         )}
       </section>
 
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1.5fr)_minmax(300px,1fr)]">
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.65fr)_minmax(300px,1fr)]">
         <section className="flex flex-col">
           <SectionTitle title="Mới từ cộng đồng" href="/community" action="Xem bản tin" />
-          <Link to="/community" className="flex w-full flex-1">
-            <Card flush interactive className="flex h-full w-full flex-col overflow-hidden">
-              {post ? (
-                <>
-                  <div className="p-5">
-                    <div className="flex items-center gap-3">
-                      <Avatar
-                        src={post.authorAvatarUrl}
-                        name={post.authorName}
-                        className="size-11"
-                      />
-                      <div>
-                        <h3 className="font-bold text-navy">{post.authorName}</h3>
-                        <p className="text-xs text-text-muted">{post.authorDepartment}</p>
+          {recentPosts.length > 0 ? (
+            <div className="flex flex-col gap-3">
+              {recentPosts.map((item) => (
+                <Link key={item.id} to="/community" className="block">
+                  <Card flush interactive className="overflow-hidden">
+                    <div className="flex flex-col sm:flex-row">
+                      <div className="flex min-w-0 flex-1 flex-col justify-between p-4">
+                        <div>
+                          <div className="flex flex-wrap items-center gap-2">
+                            <Avatar
+                              src={item.authorAvatarUrl}
+                              name={item.authorName}
+                              size="sm"
+                            />
+                            <div className="min-w-0 flex-1">
+                              <div className="flex flex-wrap items-center gap-1 text-sm">
+                                <span className="truncate font-bold text-navy">
+                                  {item.authorName}
+                                </span>
+                                {item.clubName && (
+                                  <>
+                                    <ChevronRight
+                                      aria-hidden="true"
+                                      className="size-3.5 shrink-0 text-text-muted"
+                                    />
+                                    <span className="inline-flex items-center gap-1 rounded-full bg-teal/10 px-2 py-0.5 text-[11px] font-bold text-teal">
+                                      <Users aria-hidden="true" className="size-3" />
+                                      {item.clubName}
+                                    </span>
+                                  </>
+                                )}
+                              </div>
+                              <p className="text-[11px] text-text-muted">{item.authorDepartment}</p>
+                            </div>
+                          </div>
+                          <h3 className="mt-2.5 line-clamp-1 text-base font-bold text-navy">
+                            {item.title}
+                          </h3>
+                          <p className="mt-1 line-clamp-2 text-sm leading-relaxed text-text-muted">
+                            {item.content}
+                          </p>
+                        </div>
+                        <div className="mt-3 flex items-center gap-4 text-xs text-text-muted">
+                          <span className="inline-flex items-center gap-1">
+                            <Heart aria-hidden="true" className="size-3.5 text-primary" />
+                            {item.likeCount} tương tác
+                          </span>
+                          <span className="inline-flex items-center gap-1">
+                            <MessageCircle aria-hidden="true" className="size-3.5" />
+                            {item.commentCount} bình luận
+                          </span>
+                        </div>
                       </div>
+                      {item.imageUrl && (
+                        <div className="flex h-44 shrink-0 items-center justify-center border-t border-border/60 bg-navy/[0.04] sm:h-auto sm:w-52 sm:border-l sm:border-t-0">
+                          <CommunityImage
+                            src={item.imageUrl}
+                            mediaType={item.mediaType}
+                            className="h-full max-h-44 w-full object-contain sm:max-h-48"
+                          />
+                        </div>
+                      )}
                     </div>
-                    <h4 className="mt-4 text-lg font-bold text-navy">{post.title}</h4>
-                    <p className="mt-2 line-clamp-3 text-sm leading-6 text-text-muted">
-                      {post.content}
-                    </p>
-                  </div>
-                  {post.imageUrl ? (
-                    <div className="min-h-56 flex-1 overflow-hidden">
-                      <CommunityImage
-                        src={post.imageUrl}
-                        mediaType={post.mediaType}
-                        className="h-full min-h-56 w-full object-cover"
-                      />
-                    </div>
-                  ) : (
-                    <div
-                      aria-hidden="true"
-                      className="min-h-40 flex-1 bg-gradient-to-br from-teal/15 via-background to-primary/10"
-                    />
-                  )}
-                </>
-              ) : (
-                <div className="flex flex-1 flex-col items-center justify-center p-6 text-center">
-                  <p className="text-sm font-bold text-navy">Chưa có bài viết cộng đồng mới</p>
-                  <p className="mt-1 max-w-sm text-xs text-text-muted">
-                    Chia sẻ khoảnh khắc, câu chuyện hoặc lời cảm ơn đồng nghiệp để mở màn bảng tin
-                    Mỹ Lan nhé.
-                  </p>
-                  <span className="mt-4 inline-flex min-h-9 items-center gap-1.5 rounded-lg bg-primary/10 px-4 text-xs font-bold text-primary-strong">
-                    Chia sẻ bài viết đầu tiên <ArrowRight aria-hidden="true" className="size-3.5" />
-                  </span>
-                </div>
-              )}
-            </Card>
-          </Link>
+                  </Card>
+                </Link>
+              ))}
+            </div>
+          ) : (
+            <Link to="/community" className="block">
+              <Card className="flex flex-col items-center justify-center p-6 text-center">
+                <p className="text-sm font-bold text-navy">Chưa có bài viết cộng đồng mới</p>
+                <p className="mt-1 max-w-sm text-xs text-text-muted">
+                  Chia sẻ khoảnh khắc, câu chuyện hoặc lời cảm ơn đồng nghiệp để mở màn bảng tin
+                  Mỹ Lan nhé.
+                </p>
+                <span className="mt-4 inline-flex min-h-9 items-center gap-1.5 rounded-lg bg-primary/10 px-4 text-xs font-bold text-primary-strong">
+                  Chia sẻ bài viết đầu tiên <ArrowRight aria-hidden="true" className="size-3.5" />
+                </span>
+              </Card>
+            </Link>
+          )}
         </section>
         <section>
-          <SectionTitle title="Câu lạc bộ dành cho bạn" href="/clubs" action="Khám phá" />
-          <Card className="space-y-3 p-4">
-            {recommendedClubs.length === 0 ? (
+          <SectionTitle
+            title={showingJoinedClubs ? 'Câu lạc bộ của bạn' : 'Câu lạc bộ dành cho bạn'}
+            href="/clubs"
+            action={showingJoinedClubs ? 'Tất cả CLB' : 'Khám phá'}
+          />
+          <Card className="space-y-2.5 p-4">
+            {sidebarClubs.length === 0 ? (
               <div className="flex flex-col items-start justify-between gap-3 rounded-lg bg-background p-4 sm:flex-row sm:items-center">
                 <div>
                   <p className="text-sm font-bold text-navy">Chưa có câu lạc bộ nào</p>
@@ -374,20 +530,35 @@ export function EmployeeHomePage() {
                 </Link>
               </div>
             ) : (
-              recommendedClubs.map((club) => (
+              <>
+                {sidebarClubs.map((club) => (
+                  <Link
+                    key={club.id}
+                    to={`/clubs/${club.id}`}
+                    className="flex items-center gap-3 rounded-lg bg-background p-2.5 transition-colors hover:bg-border/40"
+                  >
+                    <img
+                      src={club.imageUrl}
+                      alt=""
+                      className="size-11 shrink-0 rounded-lg object-cover"
+                    />
+                    <div className="min-w-0 flex-1">
+                      <h3 className="truncate text-sm font-bold text-navy">{club.name}</h3>
+                      <p className="text-xs text-text-muted">
+                        {club.memberCount} thành viên
+                        {club.isJoined ? ' · Đã tham gia' : ''}
+                      </p>
+                    </div>
+                    <ArrowRight className="size-4 shrink-0 text-primary" />
+                  </Link>
+                ))}
                 <Link
-                  key={club.id}
-                  to={`/clubs/${club.id}`}
-                  className="flex items-center gap-3 rounded-lg bg-background p-3"
+                  to="/clubs/propose"
+                  className="mt-1 flex min-h-9 items-center justify-center rounded-lg border border-dashed border-border text-xs font-semibold text-text-muted transition-colors hover:border-primary/40 hover:text-primary-strong"
                 >
-                  <img src={club.imageUrl} alt="" className="size-12 rounded-lg object-cover" />
-                  <div className="min-w-0 flex-1">
-                    <h3 className="truncate font-bold text-navy">{club.name}</h3>
-                    <p className="text-xs text-text-muted">{club.memberCount} thành viên</p>
-                  </div>
-                  <ArrowRight className="size-4 text-primary" />
+                  + Đề xuất thành lập CLB mới
                 </Link>
-              ))
+              </>
             )}
           </Card>
           <Link
@@ -400,53 +571,42 @@ export function EmployeeHomePage() {
                 <Trophy />
               </div>
               <div className="min-w-0 flex-1">
-                <div className="flex items-center justify-between">
-                  <p className="text-sm text-white/70">Hành trình gắn kết · Cấp {level.level}</p>
-                  <span className="text-xs text-gold underline">Chi tiết điểm →</span>
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-sm text-white/80">
+                    {rankEmoji} Cấp {rankLevel} · <strong className="text-white">{rankTitle}</strong>
+                  </p>
+                  <span className="shrink-0 text-xs text-gold underline">Chi tiết điểm →</span>
                 </div>
                 <h3 className="mt-1 text-lg font-bold">
                   {points === 0
                     ? 'Bắt đầu tích điểm gắn kết'
-                    : `Còn ${level.toNext} điểm để lên cấp ${level.level + 1}`}
+                    : hasNextLevel
+                      ? `Còn ${rankToNext} điểm để lên cấp ${rankLevel + 1}`
+                      : 'Bạn đã đạt cấp độ cao nhất!'}
                 </h3>
                 <div className="mt-3 h-2 overflow-hidden rounded-full bg-white/20">
                   <div
                     className="h-full rounded-full bg-gold transition-[width]"
-                    style={{ width: `${level.progress}%` }}
+                    style={{ width: `${rankProgress}%` }}
                   />
                 </div>
                 <p className="mt-2 flex items-center gap-1 text-xs text-white/70">
                   <Sparkles className="size-3" />
                   {points === 0
-                    ? 'Tham gia sự kiện, CLB và nhận lời cảm ơn để tích điểm.'
-                    : `${points} điểm · Duy trì hoạt động mỗi tuần nhé!`}
+                    ? 'Tham gia sự kiện, CLB công khai và lan tỏa văn hóa Mỹ Lan để tích điểm.'
+                    : `${points} điểm · ${gamification?.unlockedBadgeCount ?? 0}/8 huy hiệu đã mở khóa`}
                 </p>
               </div>
             </div>
           </Link>
+
+          <div className="mt-4">
+            <GamificationLeaderboard compact />
+          </div>
         </section>
       </div>
 
-      <section>
-        <SectionTitle title="Lối tắt" href="/profile" action="Hồ sơ của tôi" />
-        <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-          {[
-            [CalendarDays, 'Lịch cá nhân', '/calendar'],
-            [Users, 'Cộng đồng', '/community'],
-            [Trophy, 'Vé của tôi', '/my-tickets'],
-            [Sparkles, 'Khám phá CLB', '/clubs'],
-          ].map(([Icon, label, href]) => (
-            <Link
-              key={String(label)}
-              to={String(href)}
-              className="flex items-center gap-3 rounded-xl border border-border bg-surface p-4 font-bold text-navy shadow-card"
-            >
-              <Icon className="size-5 text-primary" />
-              {String(label)}
-            </Link>
-          ))}
-        </div>
-      </section>
+      <SendAppreciationDialog open={thanksOpen} onOpenChange={setThanksOpen} />
     </div>
   )
 }

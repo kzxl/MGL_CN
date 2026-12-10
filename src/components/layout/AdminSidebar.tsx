@@ -1,3 +1,4 @@
+import { Fragment } from 'react'
 import { Link, NavLink } from 'react-router-dom'
 
 import { AppLogo } from '@/components/layout/AppLogo'
@@ -21,7 +22,7 @@ function SidebarItem({ item, onNavigate }: { item: NavItem; onNavigate?: () => v
       onClick={onNavigate}
       className={({ isActive }) =>
         cn(
-          'flex min-h-11 items-center gap-3 rounded-sm px-3 text-sm font-semibold transition-colors',
+          'flex min-h-10 items-center gap-3 rounded-lg px-3 text-sm font-semibold transition-colors',
           'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary',
           isActive
             ? 'bg-primary text-white shadow-card'
@@ -63,26 +64,42 @@ export function AdminSidebar({ open, onNavigate, className }: AdminSidebarProps)
           className,
         )}
       >
-        <div className="flex h-16 items-center border-b border-border/60 px-5">
+        <div className="flex h-16 items-center border-b border-border/60 px-4">
           <AppLogo size="sm" />
         </div>
-        <div className="px-5 pb-2 pt-4">
-          <span className="rounded-full bg-primary/10 px-2.5 py-1 text-xs font-bold uppercase tracking-wider text-primary-strong">
+        <div className="px-4 pb-1 pt-3">
+          <span className="rounded-full bg-primary/10 px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider text-primary-strong">
             Quản trị HR &amp; Văn hóa
           </span>
         </div>
         <nav
           aria-label="Các mục quản trị"
-          className="flex flex-1 flex-col gap-1 overflow-y-auto p-3"
+          className="flex flex-1 flex-col gap-0.5 overflow-y-auto px-3 pb-3 pt-1"
         >
-          {items.map((item) => (
-            <SidebarItem key={item.to} item={item} onNavigate={onNavigate} />
-          ))}
+          {items.map((item, idx) => {
+            const prevSection = idx > 0 ? items[idx - 1]?.section : undefined
+            const showSection = Boolean(item.section && item.section !== prevSection)
+            return (
+              <Fragment key={item.to}>
+                {showSection && (
+                  <p
+                    className={cn(
+                      'px-3 pb-1 text-[10px] font-bold uppercase tracking-wider text-text-muted/80',
+                      idx === 0 ? 'pt-2' : 'mt-2.5 border-t border-border/60 pt-2.5',
+                    )}
+                  >
+                    {item.section}
+                  </p>
+                )}
+                <SidebarItem item={item} onNavigate={onNavigate} />
+              </Fragment>
+            )
+          })}
         </nav>
-        <div className="border-t border-border/60 p-4">
+        <div className="border-t border-border/60 p-3">
           <Link
             to="/"
-            className="flex min-h-11 items-center justify-center gap-2 rounded-sm border border-border bg-background text-sm font-semibold text-navy transition-colors hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+            className="flex min-h-10 items-center justify-center gap-2 rounded-lg border border-border bg-background text-sm font-semibold text-navy transition-colors hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
           >
             Chuyển sang giao diện nhân viên
           </Link>

@@ -179,7 +179,7 @@ export function LiveAlertWatcher() {
   if (permission !== 'default' || bannerDismissed) return null
 
   return (
-    <div className="fixed bottom-4 left-4 z-40 max-w-sm rounded-2xl border border-primary/25 bg-surface p-3.5 shadow-overlay print:hidden">
+    <div className="fixed right-4 top-20 z-[95] w-[calc(100vw-2rem)] max-w-sm rounded-2xl border border-primary/30 bg-surface p-3.5 shadow-overlay print:hidden sm:right-6">
       <div className="flex items-start gap-3">
         <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
           <BellRing aria-hidden="true" className="size-5" />

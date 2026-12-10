@@ -1,23 +1,21 @@
-/** Thứ tự mặc định của sidebar nhân viên. Chat tạm ẩn cho đến khi vận hành lại. */
+/** Thứ tự mặc định của sidebar nhân viên (đồng bộ với EMPLOYEE_SIDEBAR_NAV). */
 export const EMPLOYEE_NAV_KEYS = [
   'home',
-  'search',
-  'events',
-  'tournaments',
-  'clubs',
-  'club-stats',
   'community',
   'chat',
+  'clubs',
+  'leaderboard',
+  'events',
+  'tournaments',
   'calendar',
   'tickets',
-  'my-club',
   'mhc',
-  'admin',
-  'mhc-admin',
   'notifications',
   'profile',
+  'admin',
+  'mhc-admin',
 ] as const
 
-export function defaultEmployeeNavVisibility(key: string): boolean {
-  return key !== 'chat'
+export function defaultEmployeeNavVisibility(_key: string): boolean {
+  return true
 }

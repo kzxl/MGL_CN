@@ -114,7 +114,7 @@ export function EventDiscoveryPage() {
   }))
 
   return (
-    <div className="flex flex-col gap-6 pb-8">
+    <div className="flex flex-col gap-5">
       {/* ===== Tiêu đề & thống kê ===== */}
       <header className="flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
         <div className="max-w-3xl">

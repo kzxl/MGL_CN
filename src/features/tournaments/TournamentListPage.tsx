@@ -91,7 +91,7 @@ export function TournamentListPage() {
   const tournaments = query.data ?? []
 
   return (
-    <div className="flex flex-col gap-6 pb-8">
+    <div className="flex flex-col gap-5">
       <header className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
         <div>
           <div className="inline-flex items-center gap-2 rounded-full bg-primary/10 px-3 py-1 text-xs font-bold text-primary-strong">

@@ -21,9 +21,9 @@ export function AdminLayout() {
       <AdminSidebar open={sidebarOpen} onNavigate={() => setSidebarOpen(false)} />
       <div className="flex min-h-dvh flex-col lg:pl-64">
         <AdminHeader onToggleSidebar={() => setSidebarOpen((current) => !current)} />
-        <div className="flex-1 px-4 py-6 md:px-6">
+        <div className="flex-1 px-4 py-4 sm:px-5 lg:px-7 lg:py-5">
           <div
-            className="mx-auto w-full max-w-[1280px] focus:outline-none"
+            className="mx-auto w-full max-w-[1680px] focus:outline-none"
             tabIndex={-1}
             id="main-content"
           >

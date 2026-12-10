@@ -185,18 +185,16 @@ export function CommunityPostCard({
                 subtitle: `${post.authorName} · ${post.authorDepartment}`,
               })
             }
-            className="group relative cursor-pointer overflow-hidden bg-background"
+            className="group relative flex cursor-pointer items-center justify-center overflow-hidden border-y border-border/60 bg-navy/[0.04]"
             title="Nhấn để xem ảnh phóng to"
           >
             <img
               src={post.imageUrl}
               alt={`Hình ảnh cho bài viết ${post.title}`}
-              width={900}
-              height={500}
               loading="lazy"
-              className="max-h-[440px] w-full object-cover transition-transform duration-300 group-hover:scale-[1.01]"
+              className="max-h-[520px] w-full object-contain transition-transform duration-300 group-hover:scale-[1.01]"
             />
-            <div className="absolute inset-0 flex items-center justify-center bg-navy/25 opacity-0 transition-opacity group-hover:opacity-100">
+            <div className="absolute inset-0 flex items-center justify-center bg-navy/20 opacity-0 transition-opacity group-hover:opacity-100">
               <span className="inline-flex items-center gap-1.5 rounded-full bg-navy/80 px-3.5 py-1.5 text-xs font-semibold text-white backdrop-blur-sm shadow-md">
                 <ZoomIn className="size-3.5" /> Bấm để xem ảnh phóng to
               </span>

@@ -3,6 +3,7 @@ import {
   CheckSquare,
   ChevronLeft,
   ChevronRight,
+  RefreshCw,
   Save,
   Search,
   ShieldCheck,
@@ -152,6 +153,36 @@ export function AdminMembersPage() {
   const [bulkActionRole, setBulkActionRole] = useState<UserRole>('CLUB_LEADER')
   const [bulkActionType, setBulkActionType] = useState<'ADD' | 'REMOVE'>('ADD')
   const [bulkSaving, setBulkSaving] = useState(false)
+  const [syncingAvatars, setSyncingAvatars] = useState(false)
+
+  async function handleSyncAvatars() {
+    setSyncingAvatars(true)
+    try {
+      const res = await apiRequest<{
+        data: {
+          totalUsers: number
+          synced: number
+          skippedCustom: number
+          alreadyHad: number
+          noPhoto: number
+        }
+      }>('/admin/members/sync-avatars', { method: 'POST' })
+      const d = res.data
+      toast(
+        `Đã đồng bộ ${d.synced} ảnh đại diện mới từ MLG API (${d.alreadyHad} đã có sẵn, ${d.skippedCustom} ảnh tự tải lên, ${d.noPhoto} chưa có ảnh trên MLG).`,
+        { variant: 'success' },
+      )
+    } catch (err) {
+      toast(
+        err instanceof Error
+          ? err.message
+          : 'Không thể đồng bộ ảnh đại diện từ MLG API. Hãy đăng nhập bằng tài khoản MLG trước.',
+        { variant: 'error' },
+      )
+    } finally {
+      setSyncingAvatars(false)
+    }
+  }
   const [roleLogs, setRoleLogs] = useState<AuditLogItem[]>([])
 
   const fetchRoleLogs = () => {
@@ -354,11 +385,26 @@ export function AdminMembersPage() {
   return (
     <div className="space-y-5">
       <header className="rounded-xl bg-surface p-5 shadow-card">
-        <h1 className="text-3xl font-bold text-navy">Thành viên &amp; Phân quyền</h1>
-        <p className="mt-2 max-w-3xl text-sm text-text-muted">
-          Quản lý tài khoản và phân quyền truy cập hệ thống. Chỉ tài khoản ADMIN được thay đổi phân
-          quyền; thay đổi có hiệu lực ngay lập tức.
-        </p>
+        <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+          <div>
+            <h1 className="text-3xl font-bold text-navy">Thành viên &amp; Phân quyền</h1>
+            <p className="mt-2 max-w-3xl text-sm text-text-muted">
+              Quản lý tài khoản và phân quyền truy cập hệ thống. Chỉ tài khoản ADMIN được thay đổi
+              phân quyền; thay đổi có hiệu lực ngay lập tức.
+            </p>
+          </div>
+          {isApiMode() && (
+            <Button
+              variant="secondary"
+              loading={syncingAvatars}
+              iconLeft={<RefreshCw aria-hidden="true" className="size-4" />}
+              onClick={() => void handleSyncAvatars()}
+              title="Kéo ảnh đại diện của toàn bộ nhân viên từ MLG API về lưu dạng file tĩnh nhẹ DB"
+            >
+              Đồng bộ ảnh từ MLG
+            </Button>
+          )}
+        </div>
         {!isAdmin && (
           <div className="mt-3 rounded-lg border border-warning/30 bg-warning/5 p-3 text-sm text-warning">
             Bạn đang xem ở chế độ chỉ đọc. Cần quyền ADMIN để chỉnh sửa phân quyền.

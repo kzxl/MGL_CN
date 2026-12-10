@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
 import { CalendarDays, FileText, Headset, MapPin, Search, UserRound, Users } from 'lucide-react'
 import { Link, useSearchParams } from 'react-router-dom'
@@ -23,6 +23,10 @@ export function SearchPage() {
   const [draft, setDraft] = useState(params.get('q') ?? '')
   const [kind, setKind] = useState<SearchKind>('ALL')
   const query = params.get('q')?.trim() ?? ''
+
+  useEffect(() => {
+    setDraft(params.get('q') ?? '')
+  }, [params])
   const searchQuery = useGlobalSearch(query)
   const results = searchQuery.data ?? EMPTY_SEARCH_RESULTS
   const showLoading =
@@ -33,7 +37,7 @@ export function SearchPage() {
   const show = (value: Exclude<SearchKind, 'ALL'>) => kind === 'ALL' || kind === value
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-5">
       <header>
         <h1 className="font-heading text-3xl font-bold text-navy">Tìm kiếm toàn cục</h1>
         <p className="mt-1 text-sm text-text-muted">

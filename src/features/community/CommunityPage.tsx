@@ -1,6 +1,6 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { BookOpen, Heart, ImagePlus, MessageSquareText, Sparkles, Users, X } from 'lucide-react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 
 import { Avatar } from '@/components/ui/Avatar'
 import { Button } from '@/components/ui/Button'
@@ -14,6 +14,8 @@ import { CommunityPostCard } from '@/features/community/CommunityPostCard'
 import { useCommunityActions, useCommunityPosts } from '@/features/community/community-query'
 import { uploadCommunityMedia } from '@/features/community/community-service'
 import type { CommunityPost, CommunityPostKind } from '@/features/community/community-types'
+import { GamificationLeaderboard } from '@/features/engagement/GamificationLeaderboard'
+import { SendAppreciationDialog } from '@/features/engagement/SendAppreciationDialog'
 import { extractPastedImageFile } from '@/lib/clipboard-image'
 import { cn } from '@/lib/cn'
 
@@ -41,8 +43,10 @@ const FILTERS: Array<{ value: CommunityPostKind | undefined; label: string }> = 
 export function CommunityPage() {
   const { user } = useAuth()
   const { toast } = useToast()
+  const [searchParams, setSearchParams] = useSearchParams()
   const [filter, setFilter] = useState<CommunityPostKind | undefined>()
-  const [composerOpen, setComposerOpen] = useState(false)
+  const [composerOpen, setComposerOpen] = useState(() => searchParams.get('compose') === '1')
+  const [thanksOpen, setThanksOpen] = useState(false)
   const [editingPost, setEditingPost] = useState<CommunityPost | null>(null)
   const [title, setTitle] = useState('')
   const [postKind, setPostKind] = useState<string>('STORY')
@@ -59,6 +63,17 @@ export function CommunityPage() {
   const postsQuery = useCommunityPosts(filter)
   const clubsQuery = useClubs({ q: '', category: '', joinedOnly: false })
   const actions = useCommunityActions()
+
+  useEffect(() => {
+    if (searchParams.get('compose') !== '1') return
+    setComposerOpen(true)
+    const next = new URLSearchParams(searchParams)
+    next.delete('compose')
+    setSearchParams(next, { replace: true })
+    window.setTimeout(() => {
+      composerRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'start' })
+    }, 80)
+  }, [searchParams, setSearchParams])
 
   if (!user) return null
 
@@ -174,8 +189,8 @@ export function CommunityPage() {
   }
 
   return (
-    <div className="flex flex-col gap-6">
-      <section className="relative overflow-hidden rounded-xl bg-gradient-to-br from-primary-strong via-primary to-[#ef786c] px-5 py-7 text-white shadow-card sm:px-8 sm:py-9">
+    <div className="flex flex-col gap-5">
+      <section className="relative overflow-hidden rounded-xl bg-gradient-to-br from-primary-strong via-primary to-[#ef786c] px-5 py-6 text-white shadow-card sm:px-7 sm:py-7">
         <div
           aria-hidden="true"
           className="absolute -right-16 -top-20 size-56 rounded-full border-[36px] border-white/10"
@@ -184,21 +199,22 @@ export function CommunityPage() {
           <span className="inline-flex items-center gap-2 rounded-full bg-white/15 px-3 py-1 text-xs font-bold uppercase tracking-wide">
             <Sparkles aria-hidden="true" className="size-3.5" /> Tuần lễ Văn hóa Mỹ Lan
           </span>
-          <h1 className="mt-4 font-heading text-3xl font-bold sm:text-4xl">Cộng đồng & Kỷ niệm</h1>
-          <p className="mt-2 max-w-xl text-sm leading-relaxed text-white/85 sm:text-base">
+          <h1 className="mt-3 font-heading text-2xl font-bold sm:text-3xl">Cộng đồng & Kỷ niệm</h1>
+          <p className="mt-1.5 max-w-xl text-sm leading-relaxed text-white/85">
             Nơi lưu giữ hành trình, khoảnh khắc đẹp và những lời cảm ơn chân thành giữa đồng nghiệp
             Mỹ Lan.
           </p>
-          <div className="mt-5 flex flex-wrap gap-3">
-            <Link
-              to="/profile#appreciations"
-              className="inline-flex min-h-12 items-center justify-center gap-2 rounded-lg border-[1.5px] border-white bg-white px-6 text-sm font-semibold text-primary-strong transition-colors hover:bg-white/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+          <div className="mt-4 flex flex-wrap gap-2.5">
+            <button
+              type="button"
+              onClick={() => setThanksOpen(true)}
+              className="inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border-[1.5px] border-white bg-white px-5 text-sm font-semibold text-primary-strong transition-colors hover:bg-white/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
             >
               <Heart aria-hidden="true" className="size-4" /> Gửi lời cảm ơn
-            </Link>
+            </button>
             <Button
               variant="ghost"
-              className="bg-navy/80 text-white hover:bg-navy hover:text-white"
+              className="min-h-10 bg-navy/80 px-5 text-white hover:bg-navy hover:text-white"
               onClick={startNewPost}
             >
               <MessageSquareText aria-hidden="true" className="size-4" /> Đăng bài viết
@@ -207,7 +223,7 @@ export function CommunityPage() {
         </div>
       </section>
 
-      <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_320px]">
+      <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_300px]">
         <div className="flex min-w-0 flex-col gap-4">
           <section
             ref={composerRef}
@@ -348,7 +364,7 @@ export function CommunityPage() {
                       <img
                         src={mediaPreview}
                         alt="Xem trước nội dung đính kèm"
-                        className="max-h-80 w-full object-cover transition-transform duration-300 group-hover:scale-[1.01]"
+                        className="max-h-80 w-full bg-navy/[0.04] object-contain transition-transform duration-300 group-hover:scale-[1.01]"
                       />
                     )}
                     <button
@@ -472,6 +488,7 @@ export function CommunityPage() {
         </div>
 
         <aside className="hidden flex-col gap-4 xl:flex">
+          <GamificationLeaderboard compact />
           <div className="rounded-xl border border-border bg-surface p-5 shadow-card">
             <h2 className="font-heading text-lg font-bold text-navy">Khám phá cộng đồng</h2>
             <p className="mt-1 text-sm text-text-muted">
@@ -497,6 +514,7 @@ export function CommunityPage() {
       </div>
 
       <ImageLightbox image={lightboxImage} onClose={() => setLightboxImage(null)} />
+      <SendAppreciationDialog open={thanksOpen} onOpenChange={setThanksOpen} />
     </div>
   )
 }

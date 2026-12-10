@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto'
 
 import type { AppDatabase } from './data-store.js'
+import { saveMlgAvatarFile } from './mlg-avatar.js'
 import { MlgApiError, mlgApiRequest } from './mlg-mhc-api.js'
 
 type JsonObject = Record<string, unknown>
@@ -17,6 +18,7 @@ export interface MlgDirectoryRecord {
   jobTitle: string
   company: string
   mlgEmployeeId: number
+  rawAvatar?: string
 }
 
 export interface MlgDirectoryFetchResult {
@@ -61,6 +63,9 @@ function mapDirectoryItem(item: unknown): MlgDirectoryRecord | undefined {
     jobTitle: asString(row.chucVu) ?? 'Nhân viên',
     company: asString(row.congTy) ?? 'Mỹ Lan Group',
     mlgEmployeeId,
+    ...(typeof row.hinhAnh === 'string' && row.hinhAnh.trim()
+      ? { rawAvatar: row.hinhAnh.trim() }
+      : {}),
   }
 }
 
@@ -193,6 +198,122 @@ export async function upsertMlgDirectoryRecords(
   })
 
   return { inserted, updated }
+}
+
+export interface MlgAvatarSyncResult {
+  totalUsers: number
+  synced: number
+  skippedCustom: number
+  alreadyHad: number
+  noPhoto: number
+}
+
+/**
+ * Đồng bộ ảnh đại diện từ MLG API ra file tĩnh `/uploads/avatars/<CODE>.<ext>`
+ * cho toàn bộ nhân viên chưa có ảnh (giữ nguyên không ghi đè ảnh tự tải lên `CUSTOM`).
+ */
+export async function syncMlgEmployeeAvatars(
+  database: AppDatabase,
+  userId: string,
+  uploadDirectory: string,
+): Promise<MlgAvatarSyncResult> {
+  const users = await database.all<{
+    id: string
+    employee_id: string
+    avatar_url: string | null
+    avatar_source: string | null
+  }>('SELECT id, employee_id, avatar_url, avatar_source FROM users ORDER BY employee_id ASC')
+
+  let synced = 0
+  let skippedCustom = 0
+  let alreadyHad = 0
+  let noPhoto = 0
+
+  // Bước 1: Lấy sẵn từ danh bạ `/nhan-vien/tim-kiem` nếu endpoint trả kèm `hinhAnh`
+  const directoryAvatars = new Map<string, string>()
+  try {
+    const dir = await fetchMlgEmployeeDirectory(database, userId, { includeResigned: false })
+    for (const rec of dir.records) {
+      if (rec.rawAvatar) directoryAvatars.set(rec.employeeCode.toUpperCase(), rec.rawAvatar)
+    }
+  } catch (err) {
+    if (err instanceof MlgApiError && err.status === 401) throw err
+  }
+
+  // Bước 2: Lọc các nhân viên cần đồng bộ ảnh (chưa có ảnh hoặc vẫn đang dùng data:image base64 nặng)
+  const pending: Array<{ id: string; employeeCode: string }> = []
+  for (const u of users) {
+    if (u.avatar_source === 'CUSTOM') {
+      skippedCustom += 1
+      continue
+    }
+    const code = (u.employee_id || '').trim().toUpperCase()
+    if (!code) continue
+    if (u.avatar_url && u.avatar_url.startsWith('/uploads/avatars/')) {
+      alreadyHad += 1
+      continue
+    }
+    const fromDir = directoryAvatars.get(code)
+    if (fromDir) {
+      const savedUrl = saveMlgAvatarFile(uploadDirectory, code, fromDir)
+      if (savedUrl) {
+        await database.run("UPDATE users SET avatar_url=?, avatar_source='MLG' WHERE id=?", [
+          savedUrl,
+          u.id,
+        ])
+        synced += 1
+        continue
+      }
+    }
+    pending.push({ id: u.id, employeeCode: code })
+  }
+
+  // Bước 3: Với nhân viên chưa có `hinhAnh` từ danh bạ, gọi `/nhan-vien/getMa/:code` theo lô 8 request song song
+  const CONCURRENCY = 8
+  for (let i = 0; i < pending.length; i += CONCURRENCY) {
+    const batch = pending.slice(i, i + CONCURRENCY)
+    await Promise.all(
+      batch.map(async (item) => {
+        try {
+          const { response, body } = await mlgApiRequest(
+            database,
+            userId,
+            `/nhan-vien/getMa/${encodeURIComponent(item.employeeCode)}`,
+          )
+          if (response.status === 401) {
+            throw new MlgApiError(
+              401,
+              'MLG_SESSION_EXPIRED',
+              'Phiên MLG API đã hết hạn. Vui lòng đăng xuất và đăng nhập lại bằng tài khoản MLG.',
+            )
+          }
+          const result = asObject(body?.result)
+          const rawImg = result?.hinhAnh
+          const savedUrl = saveMlgAvatarFile(uploadDirectory, item.employeeCode, rawImg)
+          if (savedUrl) {
+            await database.run("UPDATE users SET avatar_url=?, avatar_source='MLG' WHERE id=?", [
+              savedUrl,
+              item.id,
+            ])
+            synced += 1
+          } else {
+            noPhoto += 1
+          }
+        } catch (err) {
+          if (err instanceof MlgApiError && err.status === 401) throw err
+          noPhoto += 1
+        }
+      }),
+    )
+  }
+
+  return {
+    totalUsers: users.length,
+    synced,
+    skippedCustom,
+    alreadyHad,
+    noPhoto,
+  }
 }
 
 export async function importMlgEmployeeDirectory(

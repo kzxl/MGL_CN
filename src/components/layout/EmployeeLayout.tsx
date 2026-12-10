@@ -94,7 +94,7 @@ export function EmployeeLayout() {
           unreadCount={unreadCount}
           showNotifications={showNotifications}
         />
-        <div className="flex-1 pb-28 lg:pb-8">
+        <div className="flex-1 pb-24 lg:pb-4">
           <PageContainer>
             <Outlet />
           </PageContainer>

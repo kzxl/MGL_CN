@@ -74,8 +74,9 @@ export function AdminHeader({ onToggleSidebar }: AdminHeaderProps) {
   const canQuickCreate = user?.roles.some((role) => role === 'HR' || role === 'ADMIN') ?? false
 
   return (
-    <header className="sticky top-0 z-30 flex h-16 items-center gap-3 border-b border-border/60 bg-surface/90 px-4 backdrop-blur-lg shadow-sticky-navigation md:px-6">
-      <button
+    <header className="sticky top-0 z-30 flex h-16 items-center border-b border-border/60 bg-surface/90 px-4 backdrop-blur-lg shadow-sticky-navigation sm:px-5 lg:px-7">
+      <div className="mx-auto flex w-full max-w-[1680px] items-center gap-3">
+        <button
         type="button"
         aria-label="Mở menu điều hướng"
         onClick={onToggleSidebar}
@@ -107,12 +108,13 @@ export function AdminHeader({ onToggleSidebar }: AdminHeaderProps) {
         {canQuickCreate && (
           <Link
             to={ADMIN_QUICK_CREATE.to}
-            className="inline-flex h-10 items-center gap-1.5 rounded-sm bg-primary px-3.5 text-sm font-semibold text-white transition-colors hover:bg-primary-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+            className="inline-flex h-10 items-center gap-1.5 rounded-lg bg-primary px-3.5 text-sm font-semibold text-white transition-colors hover:bg-primary-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
           >
             <Plus aria-hidden="true" className="size-4" />
             {ADMIN_QUICK_CREATE.label}
           </Link>
         )}
+      </div>
       </div>
     </header>
   )

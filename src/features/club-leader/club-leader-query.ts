@@ -79,6 +79,7 @@ export function useCreateMyClubSession(clubId: string) {
     mutationFn: (input: LeaderSessionInput) => createMyClubSession(clubId, input),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: clubLeaderKeys.all })
+      void queryClient.invalidateQueries({ queryKey: clubKeys.details(clubId) })
     },
   })
 }
@@ -90,6 +91,7 @@ export function useUpdateMyClubSession(clubId: string) {
       updateMyClubSession(clubId, sessionId, input),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: clubLeaderKeys.all })
+      void queryClient.invalidateQueries({ queryKey: clubKeys.details(clubId) })
     },
   })
 }
@@ -111,6 +113,7 @@ export function useMarkMyClubAttendance(clubId: string, sessionId: string) {
     mutationFn: (input: LeaderAttendanceInput) => markMyClubAttendance(clubId, sessionId, input),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: clubLeaderKeys.all })
+      void queryClient.invalidateQueries({ queryKey: clubKeys.details(clubId) })
     },
   })
 }

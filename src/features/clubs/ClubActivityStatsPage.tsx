@@ -37,7 +37,12 @@ function yearRange(year: number) {
   }
 }
 
-export function ClubActivityStatsPage() {
+export interface ClubActivityStatsPageProps {
+  /** Khi nhúng làm tab trong trang Câu lạc bộ, ẩn tiêu đề H1 lớn để tránh lặp. */
+  embedded?: boolean
+}
+
+export function ClubActivityStatsPage({ embedded = false }: ClubActivityStatsPageProps = {}) {
   const { user } = useAuth()
   const currentYear = new Date().getFullYear()
   const [year, setYear] = useState(currentYear)
@@ -66,40 +71,74 @@ export function ClubActivityStatsPage() {
   const recommendedKind = data.recommendation.kind
 
   return (
-    <div className="flex flex-col gap-6">
-      <header className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
-        <div>
-          <Badge variant="primary">
-            <BarChart3 aria-hidden="true" className="mr-1 size-3.5" /> Thống kê hoạt động
-          </Badge>
-          <h1 className="mt-3 font-heading text-3xl font-bold text-navy">Thống kê hoạt động CLB</h1>
-          <p className="mt-2 max-w-3xl text-sm text-text-muted">
-            Dựa trên buổi sinh hoạt, điểm danh và thành viên CLB. Mọi nhân viên có thể xem để tham
-            khảo; HR/ADMIN quyết định tổ chức Hội thao hay Trò chơi nhân gian.
-          </p>
+    <div className="flex flex-col gap-5">
+      {embedded ? (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-surface px-4 py-3 shadow-card">
+          <div>
+            <h2 className="font-heading text-lg font-bold text-navy">
+              Thống kê &amp; Xếp hạng hoạt động CLB
+            </h2>
+            <p className="text-xs text-text-muted">
+              Kỳ dữ liệu: {new Date(range.from).toLocaleDateString('vi-VN')} —{' '}
+              {new Date(range.to).toLocaleDateString('vi-VN')} · Cập nhật{' '}
+              {new Date(data.generatedAt).toLocaleString('vi-VN')}
+            </p>
+          </div>
+          <label className="flex items-center gap-2 text-sm font-semibold text-navy">
+            <CalendarDays aria-hidden="true" className="size-4 text-primary" /> Năm
+            <select
+              aria-label="Chọn năm thống kê"
+              value={year}
+              onChange={(event) => setYear(Number(event.target.value))}
+              className="h-10 rounded-lg border border-border bg-background px-3 text-sm"
+            >
+              {[currentYear, currentYear - 1].map((value) => (
+                <option key={value} value={value}>
+                  {value}
+                </option>
+              ))}
+            </select>
+          </label>
         </div>
-        <label className="flex items-center gap-2 text-sm font-semibold text-navy">
-          <CalendarDays aria-hidden="true" className="size-4 text-primary" /> Năm
-          <select
-            aria-label="Chọn năm thống kê"
-            value={year}
-            onChange={(event) => setYear(Number(event.target.value))}
-            className="h-11 rounded-sm border border-border bg-surface px-3 text-sm"
-          >
-            {[currentYear, currentYear - 1].map((value) => (
-              <option key={value} value={value}>
-                {value}
-              </option>
-            ))}
-          </select>
-        </label>
-      </header>
+      ) : (
+        <>
+          <header className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
+            <div>
+              <Badge variant="primary">
+                <BarChart3 aria-hidden="true" className="mr-1 size-3.5" /> Thống kê hoạt động
+              </Badge>
+              <h1 className="mt-3 font-heading text-3xl font-bold text-navy">
+                Thống kê hoạt động CLB
+              </h1>
+              <p className="mt-2 max-w-3xl text-sm text-text-muted">
+                Dựa trên buổi sinh hoạt, điểm danh và thành viên CLB. Mọi nhân viên có thể xem để
+                tham khảo; HR/ADMIN quyết định tổ chức Hội thao hay Trò chơi nhân gian.
+              </p>
+            </div>
+            <label className="flex items-center gap-2 text-sm font-semibold text-navy">
+              <CalendarDays aria-hidden="true" className="size-4 text-primary" /> Năm
+              <select
+                aria-label="Chọn năm thống kê"
+                value={year}
+                onChange={(event) => setYear(Number(event.target.value))}
+                className="h-11 rounded-sm border border-border bg-surface px-3 text-sm"
+              >
+                {[currentYear, currentYear - 1].map((value) => (
+                  <option key={value} value={value}>
+                    {value}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </header>
 
-      <p className="text-xs text-text-muted">
-        Kỳ dữ liệu: {new Date(range.from).toLocaleDateString('vi-VN')} —{' '}
-        {new Date(range.to).toLocaleDateString('vi-VN')} · Tạo lúc{' '}
-        {new Date(data.generatedAt).toLocaleString('vi-VN')}
-      </p>
+          <p className="text-xs text-text-muted">
+            Kỳ dữ liệu: {new Date(range.from).toLocaleDateString('vi-VN')} —{' '}
+            {new Date(range.to).toLocaleDateString('vi-VN')} · Tạo lúc{' '}
+            {new Date(data.generatedAt).toLocaleString('vi-VN')}
+          </p>
+        </>
+      )}
 
       <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <Card>

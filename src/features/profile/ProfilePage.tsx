@@ -17,13 +17,10 @@ import {
   Users,
   X,
   ZoomIn,
-  Info,
-  CheckCircle2,
 } from 'lucide-react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 
 import { Avatar } from '@/components/ui/Avatar'
-import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
 import { Dialog, DialogContent } from '@/components/ui/Dialog'
 import { ImageLightbox, type LightboxImage } from '@/components/ui/ImageLightbox'
@@ -33,6 +30,9 @@ import { useAuth } from '@/features/auth/AuthContext'
 import { useClubs } from '@/features/clubs/club-query'
 import { computeEngagementPoints } from '@/features/engagement/engagement-points'
 import { useAppreciations, useSendAppreciation } from '@/features/engagement/engagement-query'
+import { GamificationBadgeShelf } from '@/features/engagement/GamificationBadgeShelf'
+import { GamificationPointsModal } from '@/features/engagement/GamificationPointsModal'
+import { useMyGamification, useUserGamification } from '@/features/engagement/gamification-query'
 import { useAllEvents } from '@/features/events/event-query'
 import { formatShortDate } from '@/features/events/event-format'
 import { useMyRegistrations } from '@/features/events/registration/registration-query'
@@ -113,6 +113,9 @@ export function ProfilePage() {
   const appreciations = useAppreciations(isOwnProfile ? user?.employeeId ?? '' : '')
   const eventsQuery = useAllEvents()
   const sendAppreciation = useSendAppreciation()
+  const myGamification = useMyGamification(isOwnProfile)
+  const colleagueGamification = useUserGamification(!isOwnProfile ? employeeId : undefined)
+  const gamification = isOwnProfile ? myGamification.data : colleagueGamification.data
   const mhc = useMhcMe()
 
   // Thông tin user hiển thị
@@ -137,14 +140,14 @@ export function ProfilePage() {
         activeEvents: activeRegistrations,
         joinedClubs: clubs.data?.length ?? 0,
         appreciations: appreciations.data?.length ?? 0,
-        points: ownPoints,
+        points: gamification ? gamification.totalPoints : ownPoints,
       }
-    : (colleagueData?.stats ?? {
-        activeEvents: 0,
-        joinedClubs: displayedClubs.length,
-        appreciations: displayedAppreciations.length,
-        points: 0,
-      })
+    : {
+        activeEvents: colleagueData?.stats.activeEvents ?? 0,
+        joinedClubs: colleagueData?.stats.joinedClubs ?? displayedClubs.length,
+        appreciations: colleagueData?.stats.appreciations ?? displayedAppreciations.length,
+        points: gamification ? gamification.totalPoints : (colleagueData?.stats.points ?? 0),
+      }
 
   const milestones = useMemo(() => {
     if (isOwnProfile) {
@@ -580,12 +583,49 @@ export function ProfilePage() {
               title="Bấm để xem chi tiết lịch sử tích điểm và quy tắc tính"
             />
           </div>
+          {gamification && (
+            <button
+              type="button"
+              onClick={() => setPointsModalOpen(true)}
+              className="mt-4 flex w-full flex-col gap-2 rounded-xl border border-primary/20 bg-gradient-to-r from-primary/5 via-background to-background p-4 text-left transition-colors hover:border-primary/40"
+              title="Bấm để xem lịch sử cộng điểm chi tiết"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5 text-sm font-bold text-navy">
+                  <span>{gamification.rank.emoji}</span>
+                  <span>
+                    Cấp {gamification.rank.level} · {gamification.rank.title}
+                  </span>
+                </span>
+                <span className="text-xs font-semibold text-primary-strong">
+                  {gamification.totalPoints} điểm · {gamification.unlockedBadgeCount}/8 huy hiệu →
+                </span>
+              </div>
+              <div className="h-2 overflow-hidden rounded-full bg-border">
+                <div
+                  className="h-full rounded-full bg-primary transition-[width]"
+                  style={{ width: `${gamification.rank.progressPercent}%` }}
+                />
+              </div>
+              <p className="text-[11px] text-text-muted">
+                {gamification.rank.nextLevelPoints
+                  ? `Còn ${gamification.rank.pointsToNext} điểm để đạt cấp ${gamification.rank.level + 1} (${gamification.rank.nextLevelPoints} điểm).`
+                  : 'Đã đạt danh hiệu cao nhất trên Mỹ Lan Connect!'}
+              </p>
+            </button>
+          )}
         </div>
       </section>
 
       {/* Main Content Sections */}
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
         <div className="flex flex-col gap-6">
+          {gamification && (
+            <GamificationBadgeShelf
+              badges={gamification.badges}
+              unlockedCount={gamification.unlockedBadgeCount}
+            />
+          )}
           <section className="rounded-xl border border-border bg-surface p-5 shadow-card sm:p-6">
             <h2 className="font-heading text-xl font-bold text-navy">
               Dấu mốc & Hành trình Mỹ Lan
@@ -829,113 +869,13 @@ export function ProfilePage() {
         </DialogContent>
       </Dialog>
 
-      {/* Modal Chi tiết & Quy tắc Điểm gắn kết */}
-      <Dialog open={pointsModalOpen} onOpenChange={setPointsModalOpen}>
-        <DialogContent
-          title="Điểm gắn kết Mỹ Lan Connect"
-          description="Quy tắc tính điểm minh bạch và lịch sử tích lũy từ các hoạt động thực tế."
-          className="max-w-xl max-h-[85vh] overflow-y-auto"
-        >
-          <div className="space-y-4 pt-2">
-            <div className="flex items-center justify-between rounded-xl bg-primary/10 p-4 border border-primary/20">
-              <div>
-                <span className="text-xs font-semibold text-primary uppercase tracking-wide">Tổng điểm tích lũy</span>
-                <div className="mt-1 flex items-baseline gap-2">
-                  <span className="text-3xl font-extrabold text-navy">{displayedStats.points}</span>
-                  <span className="text-sm font-bold text-text-muted">Điểm gắn kết</span>
-                </div>
-              </div>
-              <div className="text-right">
-                <Badge variant="primary">Cấp độ {Math.floor(displayedStats.points / 100) + 1}</Badge>
-                <p className="mt-1 text-xs text-text-muted">
-                  Còn {100 - (displayedStats.points % 100)} điểm để lên cấp tiếp theo
-                </p>
-              </div>
-            </div>
-
-            {/* Bảng quy tắc tính điểm minh bạch */}
-            <div className="space-y-2">
-              <h3 className="font-bold text-navy text-xs uppercase tracking-wide flex items-center gap-1.5">
-                <Info className="size-3.5 text-primary" /> Quy tắc cộng điểm gắn kết
-              </h3>
-              <div className="grid grid-cols-3 gap-2 text-xs">
-                <div className="rounded-lg border border-border bg-surface p-3 text-center space-y-1">
-                  <span className="font-bold text-teal text-base">+20 đ</span>
-                  <p className="text-text font-medium">Tham gia sự kiện</p>
-                  <p className="text-[11px] text-text-muted">Check-in thành công</p>
-                </div>
-                <div className="rounded-lg border border-border bg-surface p-3 text-center space-y-1">
-                  <span className="font-bold text-primary text-base">+10 đ</span>
-                  <p className="text-text font-medium">Gia nhập CLB</p>
-                  <p className="text-[11px] text-text-muted">Thành viên chính thức</p>
-                </div>
-                <div className="rounded-lg border border-border bg-surface p-3 text-center space-y-1">
-                  <span className="font-bold text-amber-600 text-base">+5 đ</span>
-                  <p className="text-text font-medium">Nhận cảm ơn</p>
-                  <p className="text-[11px] text-text-muted">Từ đồng nghiệp</p>
-                </div>
-              </div>
-            </div>
-
-            {/* Lịch sử hoạt động đóng góp điểm */}
-            <div className="space-y-2">
-              <h3 className="font-bold text-navy text-xs uppercase tracking-wide">
-                Chi tiết nguồn điểm ({displayedUser.fullName}):
-              </h3>
-              <div className="space-y-2 max-h-52 overflow-y-auto pr-1 text-xs">
-                {displayedStats.activeEvents > 0 && (
-                  <div className="flex items-center justify-between rounded-lg border border-border/70 bg-surface p-2.5">
-                    <div className="flex items-center gap-2">
-                      <CheckCircle2 className="size-4 text-teal shrink-0" />
-                      <div>
-                        <p className="font-semibold text-navy">Tham gia &amp; Check-in sự kiện ({displayedStats.activeEvents} sự kiện)</p>
-                        <p className="text-[11px] text-text-muted">{displayedStats.activeEvents} × 20 điểm/sự kiện</p>
-                      </div>
-                    </div>
-                    <span className="font-bold text-teal">+{displayedStats.activeEvents * 20} đ</span>
-                  </div>
-                )}
-
-                {displayedStats.joinedClubs > 0 && (
-                  <div className="flex items-center justify-between rounded-lg border border-border/70 bg-surface p-2.5">
-                    <div className="flex items-center gap-2">
-                      <CheckCircle2 className="size-4 text-primary shrink-0" />
-                      <div>
-                        <p className="font-semibold text-navy">Sinh hoạt Câu lạc bộ ({displayedStats.joinedClubs} CLB)</p>
-                        <p className="text-[11px] text-text-muted">{displayedStats.joinedClubs} × 10 điểm/CLB</p>
-                      </div>
-                    </div>
-                    <span className="font-bold text-primary">+{displayedStats.joinedClubs * 10} đ</span>
-                  </div>
-                )}
-
-                {displayedStats.appreciations > 0 && (
-                  <div className="flex items-center justify-between rounded-lg border border-border/70 bg-surface p-2.5">
-                    <div className="flex items-center gap-2">
-                      <CheckCircle2 className="size-4 text-amber-500 shrink-0" />
-                      <div>
-                        <p className="font-semibold text-navy">Lời cảm ơn từ đồng nghiệp ({displayedStats.appreciations} lời cảm ơn)</p>
-                        <p className="text-[11px] text-text-muted">{displayedStats.appreciations} × 5 điểm/lời cảm ơn</p>
-                      </div>
-                    </div>
-                    <span className="font-bold text-amber-600">+{displayedStats.appreciations * 5} đ</span>
-                  </div>
-                )}
-
-                {displayedStats.points === 0 && (
-                  <p className="py-4 text-center text-text-muted">
-                    Chưa có điểm gắn kết. Tham gia sự kiện hoặc câu lạc bộ để bắt đầu tích lũy!
-                  </p>
-                )}
-              </div>
-            </div>
-
-            <div className="flex justify-end pt-2 border-t border-border">
-              <Button onClick={() => setPointsModalOpen(false)}>Đóng</Button>
-            </div>
-          </div>
-        </DialogContent>
-      </Dialog>
+      {/* Modal Chi tiết & Quy tắc Điểm gắn kết (dữ liệu từ Backend ledger) */}
+      <GamificationPointsModal
+        open={pointsModalOpen}
+        onOpenChange={setPointsModalOpen}
+        summary={gamification}
+        userName={displayedUser.fullName}
+      />
     </div>
   )
 }

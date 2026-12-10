@@ -63,6 +63,9 @@ const ClubInvitePage = lazy(() =>
 const CommunityPage = lazy(() =>
   import('@/features/community/CommunityPage').then((m) => ({ default: m.CommunityPage })),
 )
+const LeaderboardPage = lazy(() =>
+  import('@/features/engagement/LeaderboardPage').then((m) => ({ default: m.LeaderboardPage })),
+)
 const ChatPage = lazy(() =>
   import('@/features/chat/ChatPage').then((m) => ({ default: m.ChatPage })),
 )
@@ -79,9 +82,6 @@ const ClubActivityStatsPage = lazy(() =>
   import('@/features/clubs/ClubActivityStatsPage').then((m) => ({
     default: m.ClubActivityStatsPage,
   })),
-)
-const MyClubPage = lazy(() =>
-  import('@/features/club-leader/MyClubPage').then((m) => ({ default: m.MyClubPage })),
 )
 const ProfilePage = lazy(() =>
   import('@/features/profile/ProfilePage').then((m) => ({ default: m.ProfilePage })),
@@ -333,24 +333,8 @@ export function AppRoutes() {
             </Suspense>
           }
         />
-        <Route
-          path="/club-stats"
-          element={
-            <Suspense fallback={<CenteredSpinner label="Đang tải thống kê CLB…" />}>
-              <ClubActivityStatsPage />
-            </Suspense>
-          }
-        />
-        <Route
-          path="/my-club"
-          element={
-            <RequireRole roles={['CLUB_LEADER']}>
-              <Suspense fallback={<CenteredSpinner label="Đang tải CLB của bạn…" />}>
-                <MyClubPage />
-              </Suspense>
-            </RequireRole>
-          }
-        />
+        <Route path="/club-stats" element={<Navigate to="/clubs?tab=stats" replace />} />
+        <Route path="/my-club" element={<Navigate to="/clubs?tab=joined" replace />} />
         <Route
           path="/mhc"
           element={
@@ -372,6 +356,14 @@ export function AppRoutes() {
           element={
             <Suspense fallback={<CenteredSpinner label="Đang tải cộng đồng…" />}>
               <CommunityPage />
+            </Suspense>
+          }
+        />
+        <Route
+          path="/leaderboard"
+          element={
+            <Suspense fallback={<CenteredSpinner label="Đang tải bảng vàng…" />}>
+              <LeaderboardPage />
             </Suspense>
           }
         />

@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
-import { ArrowDown, ArrowUp, CheckCircle2, ListTree, RotateCcw, Save } from 'lucide-react'
+import { ArrowDown, ArrowUp, CheckCircle2, GripVertical, ListTree, RotateCcw, Save } from 'lucide-react'
 import { useQueryClient } from '@tanstack/react-query'
+import { cn } from '@/lib/cn'
 
 import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
@@ -36,6 +37,8 @@ export function AdminNavigationPage() {
   const query = useNavigationConfig()
   const [draft, setDraft] = useState<NavigationConfigItem[] | null>(null)
   const items = draft ?? query.data ?? DEFAULT_NAVIGATION_CONFIG
+  const [draggingKey, setDraggingKey] = useState<string | null>(null)
+  const [dragOverKey, setDragOverKey] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
   const [saved, setSaved] = useState(false)
   const [error, setError] = useState('')
@@ -59,6 +62,21 @@ export function AdminNavigationPage() {
       if (!currentItem || !targetItem) return current
       next[index] = targetItem
       next[target] = currentItem
+      return next
+    })
+  }
+
+  function reorderByKey(fromKey: string, toKey: string) {
+    if (fromKey === toKey) return
+    setSaved(false)
+    setDraft((current) => {
+      const next = [...(current ?? items)]
+      const fromIndex = next.findIndex((i) => i.key === fromKey)
+      const toIndex = next.findIndex((i) => i.key === toKey)
+      if (fromIndex === -1 || toIndex === -1) return current
+      const [moved] = next.splice(fromIndex, 1)
+      if (!moved) return current
+      next.splice(toIndex, 0, moved)
       return next
     })
   }
@@ -140,8 +158,8 @@ export function AdminNavigationPage() {
           <div>
             <h2 className="font-heading text-lg font-bold text-navy">Danh mục sidebar nhân viên</h2>
             <p className="mt-1 text-sm text-text-muted">
-              Đang hiển thị {visibleCount}/{items.length} mục.
-            </p>
+            Đang hiển thị {visibleCount}/{items.length} mục · Kéo thả biểu tượng <span className="font-semibold text-navy">⋮⋮</span> hoặc bấm mũi tên để đổi thứ tự.
+          </p>
           </div>
           <Badge variant="neutral">Nhân sự / Quản trị viên</Badge>
         </div>
@@ -151,8 +169,51 @@ export function AdminNavigationPage() {
             const definition = NAV_BY_KEY.get(item.key)
             if (!definition) return null
             const Icon = definition.icon
+            const isDragging = draggingKey === item.key
+            const isDragOver = dragOverKey === item.key && draggingKey !== item.key
             return (
-              <div key={item.key} className="flex flex-wrap items-center gap-3 py-3 sm:flex-nowrap">
+              <div
+                key={item.key}
+                draggable
+                onDragStart={(e) => {
+                  setDraggingKey(item.key)
+                  e.dataTransfer.effectAllowed = 'move'
+                  e.dataTransfer.setData('text/plain', item.key)
+                }}
+                onDragOver={(e) => {
+                  e.preventDefault()
+                  e.dataTransfer.dropEffect = 'move'
+                  if (dragOverKey !== item.key) setDragOverKey(item.key)
+                }}
+                onDragLeave={() => {
+                  if (dragOverKey === item.key) setDragOverKey(null)
+                }}
+                onDrop={(e) => {
+                  e.preventDefault()
+                  const fromKey = draggingKey || e.dataTransfer.getData('text/plain')
+                  if (fromKey) reorderByKey(fromKey, item.key)
+                  setDraggingKey(null)
+                  setDragOverKey(null)
+                }}
+                onDragEnd={() => {
+                  setDraggingKey(null)
+                  setDragOverKey(null)
+                }}
+                className={cn(
+                  'flex flex-wrap items-center gap-3 rounded-lg px-2 py-3 transition-colors sm:flex-nowrap',
+                  isDragging && 'bg-background/80 opacity-50',
+                  isDragOver && 'bg-primary/5 ring-2 ring-primary/40',
+                )}
+              >
+                <span
+                  title="Kéo thả để thay đổi thứ tự"
+                  className="inline-flex size-8 shrink-0 cursor-grab items-center justify-center rounded-md text-text-muted hover:bg-background hover:text-navy active:cursor-grabbing"
+                >
+                  <GripVertical aria-hidden="true" className="size-4" />
+                </span>
+                <span className="w-5 shrink-0 text-center text-xs font-bold text-text-muted">
+                  {index + 1}
+                </span>
                 <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-lg bg-background text-primary">
                   <Icon aria-hidden="true" className="size-5" />
                 </span>

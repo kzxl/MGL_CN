@@ -48,7 +48,7 @@ function SidebarItem({
       }}
       className={({ isActive }) =>
         cn(
-          'flex min-h-11 items-center gap-3 rounded-sm px-3 text-sm font-semibold transition-colors',
+          'flex min-h-10 items-center gap-3 rounded-lg px-3 text-sm font-semibold transition-colors',
           'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary',
           isActive
             ? 'bg-primary/10 text-primary-strong'
@@ -113,7 +113,7 @@ export function EmployeeSidebar({
           className,
         )}
       >
-        <div className="flex h-16 items-center justify-between border-b border-border/60 px-5">
+        <div className="flex h-16 items-center justify-between border-b border-border/60 px-4">
           <AppLogo size="sm" />
           <button
             type="button"
@@ -135,7 +135,7 @@ export function EmployeeSidebar({
             <X aria-hidden="true" className="size-5" />
           </button>
         </div>
-        <nav aria-label="Các mục chính" className="flex flex-1 flex-col gap-1 overflow-y-auto p-3">
+        <nav aria-label="Các mục chính" className="flex flex-1 flex-col gap-0.5 overflow-y-auto p-3">
           {items.map((item) => (
             <Fragment key={item.to}>
               <SidebarItem
@@ -145,17 +145,17 @@ export function EmployeeSidebar({
                 unreadCount={unreadCount}
               />
               {(item.dividerAfter || (item.key === 'community' && !chatVisible)) && (
-                <div role="separator" className="my-2 border-t border-border/70" />
+                <div role="separator" className="my-1.5 border-t border-border/70" />
               )}
             </Fragment>
           ))}
         </nav>
-        <div className="flex flex-col gap-2 border-t border-border/60 p-4">
+        <div className="flex flex-col gap-2 border-t border-border/60 p-3">
           <button
             type="button"
             onClick={handleLogout}
             className={cn(
-              'flex min-h-11 items-center gap-2 rounded-sm px-2 text-sm font-semibold text-error transition-colors',
+              'flex min-h-10 items-center gap-2.5 rounded-lg px-3 text-sm font-semibold text-error transition-colors',
               'hover:bg-error/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary',
             )}
           >

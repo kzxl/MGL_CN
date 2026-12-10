@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
-import { Bell, LogOut, Search, UserRound } from 'lucide-react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Bell, LogOut, Search, UserRound, X } from 'lucide-react'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 
 import { Avatar } from '@/components/ui/Avatar'
 import { useAuth } from '@/features/auth/AuthContext'
@@ -27,8 +27,34 @@ export function EmployeeDesktopHeader({
 }: EmployeeDesktopHeaderProps) {
   const { user, logout } = useAuth()
   const navigate = useNavigate()
+  const location = useLocation()
   const [menuOpen, setMenuOpen] = useState(false)
+  const [searchValue, setSearchValue] = useState(() => {
+    const params = new URLSearchParams(location.search)
+    return location.pathname === '/search' ? (params.get('q') ?? '') : ''
+  })
   const menuRef = useRef<HTMLDivElement>(null)
+  const searchInputRef = useRef<HTMLInputElement>(null)
+
+  useEffect(() => {
+    if (location.pathname === '/search') {
+      const params = new URLSearchParams(location.search)
+      setSearchValue(params.get('q') ?? '')
+    }
+  }, [location.pathname, location.search])
+
+  // Phím tắt Ctrl+K / Cmd+K để focus nhanh vào ô tìm kiếm trên header
+  useEffect(() => {
+    const handleShortcut = (event: KeyboardEvent) => {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
+        event.preventDefault()
+        searchInputRef.current?.focus()
+        searchInputRef.current?.select()
+      }
+    }
+    window.addEventListener('keydown', handleShortcut)
+    return () => window.removeEventListener('keydown', handleShortcut)
+  }, [])
 
   // Đóng menu khi click ngoài
   useEffect(() => {
@@ -59,17 +85,51 @@ export function EmployeeDesktopHeader({
   return (
     <header
       aria-label="Thanh công cụ desktop"
-      className="sticky top-0 z-30 hidden h-16 shrink-0 items-center gap-4 border-b border-border/60 bg-surface/90 px-6 backdrop-blur-lg shadow-sticky-navigation lg:flex"
+      className="sticky top-0 z-30 hidden h-16 shrink-0 items-center border-b border-border/60 bg-surface/90 px-4 backdrop-blur-lg shadow-sticky-navigation sm:px-5 lg:flex lg:px-7"
     >
-      {/* Search — link điều hướng, không lồng interactive element */}
-      <Link
-        to="/search"
-        aria-label="Tìm kiếm toàn cục"
-        className="flex h-10 w-full max-w-md items-center gap-2 rounded-sm border border-border bg-surface px-3 text-sm text-text-muted transition-colors hover:border-navy/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-      >
-        <Search aria-hidden="true" className="size-4 shrink-0" />
-        <span className="truncate">Tìm kiếm sự kiện, câu lạc bộ, đồng nghiệp…</span>
-      </Link>
+      <div className="mx-auto flex w-full max-w-[1680px] items-center gap-4">
+        {/* Ô tìm kiếm toàn cục trực tiếp trên header (Enter để tìm, Ctrl+K để mở nhanh) */}
+        <form
+          role="search"
+          aria-label="Tìm kiếm toàn cục"
+          className="relative flex w-full max-w-md items-center"
+          onSubmit={(event) => {
+            event.preventDefault()
+            const trimmed = searchValue.trim()
+            void navigate(trimmed ? `/search?q=${encodeURIComponent(trimmed)}` : '/search')
+          }}
+        >
+          <Search
+            aria-hidden="true"
+            className="pointer-events-none absolute left-3.5 size-4 text-text-muted"
+          />
+          <input
+            ref={searchInputRef}
+            type="search"
+            value={searchValue}
+            onChange={(event) => setSearchValue(event.target.value)}
+            placeholder="Tìm sự kiện, câu lạc bộ, bài viết, đồng nghiệp…"
+            aria-label="Tìm kiếm sự kiện, câu lạc bộ, bài viết, đồng nghiệp"
+            className="h-10 w-full rounded-lg border border-border bg-background/70 pl-10 pr-16 text-sm text-navy outline-none transition-colors placeholder:text-text-muted hover:border-navy/35 focus:border-primary focus:bg-surface"
+          />
+          {searchValue ? (
+            <button
+              type="button"
+              aria-label="Xóa từ khóa tìm kiếm"
+              onClick={() => {
+                setSearchValue('')
+                searchInputRef.current?.focus()
+              }}
+              className="absolute right-2.5 inline-flex size-6 items-center justify-center rounded-full text-text-muted transition-colors hover:bg-border/60 hover:text-navy"
+            >
+              <X aria-hidden="true" className="size-3.5" />
+            </button>
+          ) : (
+            <kbd className="pointer-events-none absolute right-2.5 hidden rounded border border-border bg-surface px-1.5 py-0.5 font-mono text-[10px] font-semibold text-text-muted xl:inline-block">
+              Ctrl K
+            </kbd>
+          )}
+        </form>
 
       <div className="ml-auto flex items-center gap-2">
         <ChatLauncher />
@@ -146,6 +206,7 @@ export function EmployeeDesktopHeader({
             </div>
           )}
         </div>
+      </div>
       </div>
     </header>
   )

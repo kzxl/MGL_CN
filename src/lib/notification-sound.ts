@@ -84,14 +84,21 @@ export async function requestBrowserNotificationPermission(): Promise<
   }
 }
 
-export function showBrowserNotification(title: string, body: string, onClick?: () => void): void {
+export function showBrowserNotification(
+  title: string,
+  body: string,
+  onClick?: () => void,
+  tag?: string,
+): void {
   if (typeof window === 'undefined' || !('Notification' in window)) return
   if (window.Notification.permission !== 'granted') return
   try {
     const notif = new window.Notification(title, {
       body,
       icon: '/assets/brand/mylan-logo.png',
-      silent: true, // Dùng âm thanh Web Audio êm ái của riêng app
+      badge: '/assets/brand/mylan-logo.png',
+      tag: tag ?? `mlg-${Date.now()}`,
+      silent: false,
     })
     notif.onclick = () => {
       window.focus()

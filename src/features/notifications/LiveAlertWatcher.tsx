@@ -1,4 +1,5 @@
-import { useEffect, useRef } from 'react'
+import { BellRing, X } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 
 import { useToast } from '@/components/ui/toast-context'
@@ -9,20 +10,32 @@ import {
 } from '@/features/chat/chat-query'
 import { useNotifications } from '@/features/engagement/engagement-query'
 import {
+  getBrowserNotificationPermission,
   playMessageChime,
   playNotificationChime,
+  requestBrowserNotificationPermission,
   showBrowserNotification,
 } from '@/lib/notification-sound'
+
+const DISMISS_KEY = 'mylan-connect:desktop-notif-banner-dismissed:v1'
 
 /**
  * Bộ theo dõi thông báo & tin nhắn mới theo thời gian thực:
  * - Phát âm thanh nhẹ (Web Audio) khi có tin nhắn hoặc thông báo mới.
- * - Hiển thị toast nổi ngay trong web và Desktop Notification nếu người dùng đã cấp quyền.
+ * - Hiển thị toast nổi trong web VÀ bật thông báo nổi trực tiếp ra màn hình thiết bị (OS/Desktop Notification).
  * - Cập nhật số lượng chưa đọc lên tiêu đề tab trình duyệt: `(N) Mỹ Lan Connect`.
  */
 export function LiveAlertWatcher() {
   const { toast } = useToast()
   const navigate = useNavigate()
+  const [permission, setPermission] = useState(() => getBrowserNotificationPermission())
+  const [bannerDismissed, setBannerDismissed] = useState(() => {
+    try {
+      return window.sessionStorage.getItem(DISMISS_KEY) === '1'
+    } catch {
+      return false
+    }
+  })
 
   const notificationsQuery = useNotifications()
   const roomsQuery = useChatRooms()
@@ -57,15 +70,20 @@ export function LiveAlertWatcher() {
     }
     if (notifUnread > prevNotifRef.current) {
       const latest = notificationsQuery.data?.find((item) => !item.read)
+      const title = latest ? latest.title : 'Thông báo mới trên Mỹ Lan Connect'
+      const body = latest?.description || 'Bấm để xem chi tiết.'
+      const href = latest?.href || '/notifications'
+
       playNotificationChime()
-      toast(latest ? `🔔 ${latest.title}` : '🔔 Bạn có thông báo mới trên Mỹ Lan Connect', {
-        variant: 'info',
-      })
-      if (document.hidden && latest) {
-        showBrowserNotification(latest.title, latest.description, () => {
-          void navigate(latest.href || '/notifications')
-        })
-      }
+      toast(`🔔 ${title}`, { variant: 'info' })
+      showBrowserNotification(
+        `Mỹ Lan Connect · ${title}`,
+        body,
+        () => {
+          void navigate(href)
+        },
+        latest ? `notif-${latest.id}` : 'notif-latest',
+      )
     }
     prevNotifRef.current = notifUnread
   }, [notifUnread, notificationsQuery.isSuccess, notificationsQuery.data, toast, navigate])
@@ -83,32 +101,39 @@ export function LiveAlertWatcher() {
       const unreadRoom = roomsQuery.data?.rooms.find((r) => r.unreadCount > 0)
       const unreadSupport = supportQuery.data?.threads.find((t) => t.unreadCount > 0)
 
-      let title = '💬 Bạn có tin nhắn mới'
+      let title = 'Tin nhắn mới trên MLG Chat'
       let body = 'Mở MLG Chat để xem và phản hồi ngay.'
       let href = '/chat'
+      let tag = 'chat-latest'
 
       if (unreadDirect) {
-        title = `💬 Tin nhắn mới từ ${unreadDirect.partnerName}`
+        title = `Tin nhắn từ ${unreadDirect.partnerName}`
         body = unreadDirect.lastMessage?.content || 'Đã gửi một hình ảnh'
         href = `/chat?dm=${unreadDirect.id}`
+        tag = `dm-${unreadDirect.id}`
       } else if (unreadRoom) {
-        title = `💬 ${unreadRoom.clubName} (#${unreadRoom.name})`
+        title = `${unreadRoom.clubName} (#${unreadRoom.name})`
         body = unreadRoom.lastMessage
           ? `${unreadRoom.lastMessage.senderName}: ${unreadRoom.lastMessage.content}`
           : 'Có tin nhắn mới trong nhóm CLB'
         href = `/chat?club=${unreadRoom.clubId}&room=${unreadRoom.id}`
+        tag = `club-${unreadRoom.id}`
       } else if (unreadSupport) {
-        title = `🎧 Hỗ trợ nhân viên · ${unreadSupport.employeeName}`
+        title = `Hỗ trợ nhân viên · ${unreadSupport.employeeName}`
         body = unreadSupport.lastMessage?.content || 'Có tin nhắn hỗ trợ mới'
         href = `/chat?support=${unreadSupport.id}`
+        tag = `support-${unreadSupport.id}`
       }
 
-      toast(title, { variant: 'info' })
-      if (document.hidden) {
-        showBrowserNotification(title, body, () => {
+      toast(`💬 ${title}`, { variant: 'info' })
+      showBrowserNotification(
+        title,
+        body,
+        () => {
           void navigate(href)
-        })
-      }
+        },
+        tag,
+      )
     }
     prevChatRef.current = chatUnread
   }, [
@@ -123,5 +148,73 @@ export function LiveAlertWatcher() {
     navigate,
   ])
 
-  return null
+  async function handleEnableDeviceNotifications() {
+    const nextPerm = await requestBrowserNotificationPermission()
+    setPermission(nextPerm)
+    if (nextPerm === 'granted') {
+      playNotificationChime()
+      showBrowserNotification(
+        'Mỹ Lan Connect đã bật thông báo nổi!',
+        'Từ giờ mọi tin nhắn & thông báo mới sẽ hiện trực tiếp lên màn hình thiết bị của bạn.',
+        undefined,
+        'mlg-welcome-notif',
+      )
+      toast('Đã bật thông báo nổi ra màn hình thiết bị!', { variant: 'success' })
+    } else if (nextPerm === 'denied') {
+      toast('Trình duyệt đang chặn thông báo. Vui lòng bật lại ở biểu tượng ổ khóa trên thanh địa chỉ.', {
+        variant: 'error',
+      })
+    }
+  }
+
+  function handleDismissBanner() {
+    setBannerDismissed(true)
+    try {
+      window.sessionStorage.setItem(DISMISS_KEY, '1')
+    } catch {
+      // ignore
+    }
+  }
+
+  if (permission !== 'default' || bannerDismissed) return null
+
+  return (
+    <div className="fixed bottom-4 left-4 z-40 max-w-sm rounded-2xl border border-primary/25 bg-surface p-3.5 shadow-overlay print:hidden">
+      <div className="flex items-start gap-3">
+        <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+          <BellRing aria-hidden="true" className="size-5" />
+        </span>
+        <div className="min-w-0 flex-1">
+          <p className="text-sm font-bold text-navy">Bật thông báo nổi ra màn hình?</p>
+          <p className="mt-0.5 text-xs text-text-muted">
+            Nhận ngay tin nhắn &amp; thông báo mới nhảy ra góc màn hình máy tính/điện thoại.
+          </p>
+          <div className="mt-2.5 flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => void handleEnableDeviceNotifications()}
+              className="rounded-lg bg-primary px-3 py-1.5 text-xs font-bold text-white transition-colors hover:bg-primary-strong"
+            >
+              Bật ngay
+            </button>
+            <button
+              type="button"
+              onClick={handleDismissBanner}
+              className="rounded-lg px-2.5 py-1.5 text-xs font-semibold text-text-muted hover:bg-background hover:text-navy"
+            >
+              Để sau
+            </button>
+          </div>
+        </div>
+        <button
+          type="button"
+          aria-label="Đóng gợi ý"
+          onClick={handleDismissBanner}
+          className="rounded-full p-1 text-text-muted hover:bg-background hover:text-navy"
+        >
+          <X className="size-4" />
+        </button>
+      </div>
+    </div>
+  )
 }

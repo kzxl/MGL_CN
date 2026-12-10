@@ -2197,7 +2197,7 @@ export function createApp(database: AppDatabase) {
       .object({
         title: z.string().trim().max(160).optional(),
         content: z.string().min(1).max(5000),
-        kind: z.enum(['STORY', 'RECAP', 'CLUB', 'APPRECIATION']).optional(),
+        kind: z.string().trim().min(2).max(50).optional(),
         clubId: z.string().trim().max(120).nullable().optional(),
         mediaUrl: z
           .string()
@@ -2304,7 +2304,7 @@ export function createApp(database: AppDatabase) {
       .object({
         title: z.string().trim().max(160).optional(),
         content: z.string().min(1).max(5000),
-        kind: z.enum(['STORY', 'RECAP', 'CLUB', 'APPRECIATION']).optional(),
+        kind: z.string().trim().min(2).max(50).optional(),
         clubId: z.string().trim().max(120).nullable().optional(),
         mediaUrl: z
           .string()

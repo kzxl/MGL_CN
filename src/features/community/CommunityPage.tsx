@@ -27,12 +27,15 @@ const ACCEPTED_MEDIA = [
   'video/quicktime',
 ].join(',')
 
+const STANDARD_POST_KINDS = new Set(['STORY', 'RECAP', 'CLUB', 'APPRECIATION'])
+
 const FILTERS: Array<{ value: CommunityPostKind | undefined; label: string }> = [
   { value: undefined, label: 'Tất cả' },
   { value: 'STORY', label: 'Câu chuyện' },
-  { value: 'RECAP', label: 'Recap' },
+  { value: 'RECAP', label: 'Khoảnh khắc' },
   { value: 'CLUB', label: 'Câu lạc bộ' },
   { value: 'APPRECIATION', label: 'Lời cảm ơn' },
+  { value: 'OTHER', label: 'Chủ đề khác' },
 ]
 
 export function CommunityPage() {
@@ -42,7 +45,8 @@ export function CommunityPage() {
   const [composerOpen, setComposerOpen] = useState(false)
   const [editingPost, setEditingPost] = useState<CommunityPost | null>(null)
   const [title, setTitle] = useState('')
-  const [postKind, setPostKind] = useState<CommunityPostKind>('STORY')
+  const [postKind, setPostKind] = useState<string>('STORY')
+  const [customKind, setCustomKind] = useState('')
   const [selectedClubId, setSelectedClubId] = useState('')
   const [content, setContent] = useState('')
   const [mediaFile, setMediaFile] = useState<File | null>(null)
@@ -65,6 +69,7 @@ export function CommunityPage() {
     if (mediaPreview?.startsWith('blob:')) URL.revokeObjectURL(mediaPreview)
     setTitle('')
     setPostKind('STORY')
+    setCustomKind('')
     setSelectedClubId('')
     setContent('')
     setMediaFile(null)
@@ -84,7 +89,13 @@ export function CommunityPage() {
     if (mediaPreview?.startsWith('blob:')) URL.revokeObjectURL(mediaPreview)
     setEditingPost(post)
     setTitle(post.title === 'Chia sẻ từ đồng nghiệp' ? '' : post.title)
-    setPostKind(post.kind)
+    if (STANDARD_POST_KINDS.has(post.kind)) {
+      setPostKind(post.kind)
+      setCustomKind('')
+    } else {
+      setPostKind('OTHER')
+      setCustomKind(post.kind)
+    }
     setSelectedClubId(post.clubId ?? '')
     setContent(post.content)
     setMediaFile(null)
@@ -113,6 +124,11 @@ export function CommunityPage() {
 
   async function publishPost() {
     if (!user || !content.trim()) return
+    const resolvedKind = postKind === 'OTHER' ? customKind.trim() : postKind
+    if (postKind === 'OTHER' && resolvedKind.length < 2) {
+      toast('Vui lòng nhập tên chủ đề bài viết (ít nhất 2 ký tự).', { variant: 'error' })
+      return
+    }
     setUploading(true)
     try {
       const uploaded = mediaFile ? await uploadCommunityMedia(mediaFile) : null
@@ -120,7 +136,7 @@ export function CommunityPage() {
         await actions.updatePost.mutateAsync({
           postId: editingPost.id,
           title: title.trim() || undefined,
-          kind: postKind,
+          kind: resolvedKind,
           clubId: selectedClubId || null,
           content: content.trim(),
           mediaUrl: uploaded?.url ?? mediaPreview ?? null,
@@ -135,7 +151,7 @@ export function CommunityPage() {
         authorUserId: user.id,
         ...(user.avatarUrl ? { authorAvatarUrl: user.avatarUrl } : {}),
         ...(title.trim() ? { title: title.trim() } : {}),
-        kind: postKind,
+        kind: resolvedKind,
         ...(selectedClubId ? { clubId: selectedClubId } : {}),
         content: content.trim(),
         ...(uploaded ? { mediaUrl: uploaded.url, mediaType: uploaded.mediaType } : {}),
@@ -246,14 +262,26 @@ export function CommunityPage() {
                     <select
                       id="community-post-kind"
                       value={postKind}
-                      onChange={(event) => setPostKind(event.target.value as CommunityPostKind)}
+                      onChange={(event) => setPostKind(event.target.value)}
                       className="h-10 w-full rounded-lg border border-border bg-background px-3 text-sm text-navy outline-none focus:border-primary"
                     >
                       <option value="STORY">Câu chuyện Mỹ Lan</option>
                       <option value="CLUB">Nhịp đập câu lạc bộ</option>
                       <option value="RECAP">Khoảnh khắc &amp; Kỷ niệm</option>
                       <option value="APPRECIATION">Lời cảm ơn</option>
+                      <option value="OTHER">Khác (tự nhập chủ đề)…</option>
                     </select>
+                    {postKind === 'OTHER' && (
+                      <input
+                        id="community-post-custom-kind"
+                        type="text"
+                        value={customKind}
+                        maxLength={50}
+                        onChange={(event) => setCustomKind(event.target.value)}
+                        placeholder="Nhập chủ đề (VD: Hỏi đáp, Chia sẻ mẹo hay, Review…)"
+                        className="mt-2 h-10 w-full rounded-lg border border-primary/50 bg-background px-3 text-sm text-navy outline-none focus:border-primary"
+                      />
+                    )}
                   </div>
                   <div>
                     <label
@@ -265,11 +293,7 @@ export function CommunityPage() {
                     <select
                       id="community-post-club"
                       value={selectedClubId}
-                      onChange={(event) => {
-                        const nextClubId = event.target.value
-                        setSelectedClubId(nextClubId)
-                        if (nextClubId) setPostKind('CLUB')
-                      }}
+                      onChange={(event) => setSelectedClubId(event.target.value)}
                       className="h-10 w-full rounded-lg border border-border bg-background px-3 text-sm text-navy outline-none focus:border-primary"
                     >
                       <option value="">— Không gắn CLB (Đăng chung) —</option>

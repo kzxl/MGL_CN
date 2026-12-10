@@ -60,7 +60,7 @@ export function ClubDetailPage() {
   const membership = useToggleClubMembership()
   const reviewMutation = useReviewClubJoinRequest(clubId ?? '')
   const roleMutation = useUpdateClubMemberRole(clubId ?? '')
-  const postsQuery = useCommunityPosts('CLUB')
+  const postsQuery = useCommunityPosts()
   const communityActions = useCommunityActions()
 
   if (clubQuery.isLoading)

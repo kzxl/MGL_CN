@@ -1,4 +1,5 @@
-export type CommunityPostKind = 'STORY' | 'RECAP' | 'CLUB' | 'APPRECIATION'
+export type StandardCommunityPostKind = 'STORY' | 'RECAP' | 'CLUB' | 'APPRECIATION'
+export type CommunityPostKind = StandardCommunityPostKind | (string & {})
 export type CommunityReaction = 'LIKE' | 'LOVE' | 'HAHA' | 'WOW' | 'CLAP' | 'FIRE'
 
 export interface CommunityComment {

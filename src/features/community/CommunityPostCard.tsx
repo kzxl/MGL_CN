@@ -1,5 +1,5 @@
 import { Fragment, useState, type ReactNode } from 'react'
-import { Heart, MessageCircle, Pencil, Send, Trash2, Users, ZoomIn } from 'lucide-react'
+import { ChevronRight, Heart, MessageCircle, Pencil, Send, Trash2, Users, ZoomIn } from 'lucide-react'
 import { Link } from 'react-router-dom'
 
 import { Avatar } from '@/components/ui/Avatar'
@@ -74,37 +74,54 @@ export function CommunityPostCard({
 
   return (
     <article className="overflow-hidden rounded-xl border border-border bg-surface shadow-card">
-      <div className="flex items-center gap-3 p-4 sm:p-5">
-        {authorProfileLink ? (
-          <Link
-            to={authorProfileLink}
-            className="group flex min-w-0 flex-1 items-center gap-3 transition-opacity hover:opacity-90"
-            title={`Xem hồ sơ của ${post.authorName}`}
-          >
+      <div className="flex items-start justify-between gap-3 p-4 sm:p-5">
+        <div className="flex min-w-0 flex-1 items-center gap-3">
+          {authorProfileLink ? (
+            <Link
+              to={authorProfileLink}
+              className="shrink-0 transition-opacity hover:opacity-90"
+              title={`Xem hồ sơ của ${post.authorName}`}
+            >
+              <Avatar src={post.authorAvatarUrl} name={post.authorName} />
+            </Link>
+          ) : (
             <Avatar src={post.authorAvatarUrl} name={post.authorName} />
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-bold text-navy group-hover:text-primary transition-colors">
-                {post.authorName}
-              </p>
-              <p className="truncate text-xs text-text-muted">
-                {post.authorDepartment} · {formatRelativeDate(post.createdAt)}
-              </p>
+          )}
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1">
+              {authorProfileLink ? (
+                <Link
+                  to={authorProfileLink}
+                  className="truncate text-sm font-bold text-navy transition-colors hover:text-primary"
+                  title={`Xem hồ sơ của ${post.authorName}`}
+                >
+                  {post.authorName}
+                </Link>
+              ) : (
+                <span className="truncate text-sm font-bold text-navy">{post.authorName}</span>
+              )}
+              {post.clubId && post.clubName && (
+                <>
+                  <ChevronRight aria-hidden="true" className="size-3.5 shrink-0 text-text-muted" />
+                  <Link
+                    to={`/clubs/${post.clubId}`}
+                    className="inline-flex max-w-full items-center gap-1 rounded-full bg-teal/10 px-2.5 py-0.5 text-xs font-bold text-teal transition-colors hover:bg-teal/15"
+                    title={`Đi tới trang CLB ${post.clubName}`}
+                  >
+                    <Users aria-hidden="true" className="size-3 shrink-0" />
+                    <span className="truncate">{post.clubName}</span>
+                  </Link>
+                </>
+              )}
             </div>
-          </Link>
-        ) : (
-          <>
-            <Avatar src={post.authorAvatarUrl} name={post.authorName} />
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-bold text-navy">{post.authorName}</p>
-              <p className="truncate text-xs text-text-muted">
-                {post.authorDepartment} · {formatRelativeDate(post.createdAt)}
-              </p>
-            </div>
-          </>
-        )}
+            <p className="mt-0.5 truncate text-xs text-text-muted">
+              {post.authorDepartment} · {formatRelativeDate(post.createdAt)}
+            </p>
+          </div>
+        </div>
         <div className="flex shrink-0 items-center gap-1">
-          <span className="rounded-full bg-primary/10 px-2.5 py-1 text-[11px] font-bold text-primary-strong">
-            {KIND_LABELS[post.kind]}
+          <span className="max-w-[170px] truncate rounded-full bg-primary/10 px-2.5 py-1 text-[11px] font-bold text-primary-strong">
+            {(KIND_LABELS as Record<string, string>)[post.kind] ?? post.kind}
           </span>
           {canEdit && (
             <button
@@ -199,16 +216,6 @@ export function CommunityPostCard({
             </div>
           )
         })()}
-
-        {post.clubId && post.clubName && (
-          <Link
-            to={`/clubs/${post.clubId}`}
-            className="inline-flex w-fit items-center gap-1.5 rounded-full bg-teal/10 px-3 py-1.5 text-xs font-bold text-teal hover:bg-teal/15"
-          >
-            <Users aria-hidden="true" className="size-3.5" />
-            {post.clubName}
-          </Link>
-        )}
 
         {post.likeCount > 0 && topReactions.length > 0 && (
           <div className="flex items-center gap-1.5 text-xs text-text-muted">

@@ -36,6 +36,15 @@ function inferMediaType(url: string | null | undefined): 'IMAGE' | 'VIDEO' | und
   return /\.(mp4|webm|mov)(?:$|\?)/i.test(url) ? 'VIDEO' : 'IMAGE'
 }
 
+const STANDARD_POST_KINDS = new Set(['STORY', 'RECAP', 'CLUB', 'APPRECIATION'])
+
+function filterPostsByKind(posts: CommunityPost[], kind?: CommunityPostKind): CommunityPost[] {
+  if (!kind) return posts
+  if (kind === 'CLUB') return posts.filter((post) => post.kind === 'CLUB' || Boolean(post.clubId))
+  if (kind === 'OTHER') return posts.filter((post) => !STANDARD_POST_KINDS.has(post.kind))
+  return posts.filter((post) => post.kind === kind)
+}
+
 export interface CommunityService {
   getPosts(kind?: CommunityPostKind): Promise<CommunityPost[]>
   createPost(input: CreateCommunityPostInput): Promise<CommunityPost>
@@ -49,7 +58,7 @@ const mockCommunityService: CommunityService = {
   async getPosts(kind) {
     await delay()
     const posts = loadPosts().sort((a, b) => b.createdAt.localeCompare(a.createdAt))
-    return kind ? posts.filter((post) => post.kind === kind) : posts
+    return filterPostsByKind(posts, kind)
   },
   async createPost(input) {
     await delay()
@@ -203,7 +212,7 @@ const apiCommunityService: CommunityService = {
   async getPosts(kind) {
     const response = await apiRequest<{ data: ApiPost[] }>('/community/posts')
     const posts = response.data.map(mapPost)
-    return kind ? posts.filter((post) => post.kind === kind) : posts
+    return filterPostsByKind(posts, kind)
   },
   async createPost(input) {
     await apiRequest('/community/posts', { method: 'POST', body: JSON.stringify(input) })

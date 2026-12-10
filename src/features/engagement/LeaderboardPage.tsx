@@ -14,6 +14,7 @@ import {
   useMyGamification,
   type LeaderboardPeriod,
 } from '@/features/engagement/gamification-query'
+import { RankAvatarFrame } from '@/features/engagement/RankAvatarFrame'
 import { cn } from '@/lib/cn'
 
 const PERIOD_OPTIONS: Array<{ value: LeaderboardPeriod; label: string }> = [
@@ -259,17 +260,14 @@ export function LeaderboardPage() {
                           </span>
                         )}
                         <div className="relative mt-1">
-                          <Avatar
-                            src={item.avatarUrl}
-                            name={item.fullName}
-                            size={isFirst ? 'lg' : 'md'}
-                            className={cn(
-                              isFirst && 'ring-4 ring-amber-400/50',
-                              isSecond && 'ring-2 ring-slate-300',
-                              !isFirst && !isSecond && 'ring-2 ring-orange-300',
-                            )}
-                          />
-                          <span className="absolute -bottom-1.5 -right-1.5 text-xl">
+                          <RankAvatarFrame level={item.rank.level} size={isFirst ? 'lg' : 'md'}>
+                            <Avatar
+                              src={item.avatarUrl}
+                              name={item.fullName}
+                              size={isFirst ? 'lg' : 'md'}
+                            />
+                          </RankAvatarFrame>
+                          <span className="absolute -bottom-1.5 -right-2 z-20 text-xl">
                             {medalBadge(item.rankPosition)}
                           </span>
                         </div>

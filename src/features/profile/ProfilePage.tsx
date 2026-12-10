@@ -33,6 +33,7 @@ import { useAppreciations, useSendAppreciation } from '@/features/engagement/eng
 import { GamificationBadgeShelf } from '@/features/engagement/GamificationBadgeShelf'
 import { GamificationPointsModal } from '@/features/engagement/GamificationPointsModal'
 import { useMyGamification, useUserGamification } from '@/features/engagement/gamification-query'
+import { RankAvatarFrame } from '@/features/engagement/RankAvatarFrame'
 import { useAllEvents } from '@/features/events/event-query'
 import { formatShortDate } from '@/features/events/event-format'
 import { useMyRegistrations } from '@/features/events/registration/registration-query'
@@ -476,12 +477,14 @@ export function ProfilePage() {
               )}
               title={displayedUser.avatarUrl ? 'Bấm để xem ảnh đại diện' : undefined}
             >
-              <Avatar
-                name={displayedUser.fullName}
-                src={displayedUser.avatarUrl}
-                size="xl"
-                className="ring-4 ring-surface transition-transform duration-200 group-hover:scale-105"
-              />
+              <RankAvatarFrame level={gamification?.rank.level ?? 1} size="lg">
+                <Avatar
+                  name={displayedUser.fullName}
+                  src={displayedUser.avatarUrl}
+                  size="xl"
+                  className="transition-transform duration-200 group-hover:scale-105"
+                />
+              </RankAvatarFrame>
               {displayedUser.avatarUrl && (
                 <span className="absolute inset-0 flex items-center justify-center rounded-full bg-navy/40 opacity-0 transition-opacity group-hover:opacity-100">
                   <ZoomIn className="size-5 text-white" />

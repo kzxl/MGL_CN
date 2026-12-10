@@ -6,6 +6,7 @@ import { Avatar } from '@/components/ui/Avatar'
 import { useAuth } from '@/features/auth/AuthContext'
 import { ChatLauncher } from '@/features/chat/ChatLauncher'
 import { useMyGamification } from '@/features/engagement/gamification-query'
+import { RankAvatarFrame } from '@/features/engagement/RankAvatarFrame'
 import { cn } from '@/lib/cn'
 
 export interface EmployeeDesktopHeaderProps {
@@ -135,18 +136,6 @@ export function EmployeeDesktopHeader({
         </form>
 
         <div className="ml-auto flex items-center gap-2">
-          {gamification && (
-            <Link
-              to="/profile?points=1"
-              title={`${gamification.rank.emoji} Cấp ${gamification.rank.level} · ${gamification.rank.title} (${gamification.totalPoints} điểm · ${gamification.unlockedBadgeCount}/8 huy hiệu)${gamification.rank.nextLevelPoints ? ` — Còn ${gamification.rank.pointsToNext}đ lên cấp ${gamification.rank.level + 1}` : ''}`}
-              className="hidden items-center gap-1.5 rounded-full border border-primary/25 bg-primary/8 px-3 py-1.5 text-xs font-bold text-navy transition-colors hover:border-primary/50 hover:bg-primary/15 xl:inline-flex"
-            >
-              <span aria-hidden="true">{gamification.rank.emoji}</span>
-              <span>Cấp {gamification.rank.level}</span>
-              <span className="text-border">·</span>
-              <span className="text-primary-strong">{gamification.totalPoints}đ</span>
-            </Link>
-          )}
           <ChatLauncher />
 
         {/* Notification — mở panel bên phải (chỉ hiện khi mục Thông báo được bật) */}
@@ -183,7 +172,9 @@ export function EmployeeDesktopHeader({
               menuOpen && 'bg-background',
             )}
           >
-            <Avatar name={user.fullName} src={user.avatarUrl} size="sm" />
+            <RankAvatarFrame level={gamification?.rank.level ?? 1} size="sm">
+              <Avatar name={user.fullName} src={user.avatarUrl} size="sm" />
+            </RankAvatarFrame>
             <span className="flex flex-col items-start leading-tight">
               <span className="text-sm font-semibold text-text">{user.fullName}</span>
               <span className="text-[11px] text-text-muted">{user.jobTitle}</span>

@@ -1,4 +1,4 @@
-import { CLUBS } from '@/features/clubs/mock-clubs-data'
+import { CLUBS, MOCK_CLUB_COLLEAGUE_SUGGESTIONS } from '@/features/clubs/mock-clubs-data'
 import type { ClubCategory, ClubDetailsData, ClubItem, ClubMemberRole } from '@/features/clubs/club-types'
 import { apiRequest, isApiMode } from '@/lib/api-client'
 
@@ -54,6 +54,11 @@ export interface ClubFilters {
   joinedOnly: boolean
 }
 
+export interface ClubColleagueSuggestion {
+  clubId: string
+  colleagueCount: number
+}
+
 /** Một bộ đệ dùng cho cả mock và API để hai chế độ không lệch kết quả lọc. */
 function matchesClubFilters(club: ClubItem, filters: ClubFilters): boolean {
   const q = filters.q.trim().toLocaleLowerCase('vi')
@@ -101,6 +106,10 @@ const mockClubService = {
   },
   async leaveClub(id: string): Promise<ClubItem> {
     return applyMockMembership(id, false)
+  },
+  async getColleagueSuggestions(): Promise<ClubColleagueSuggestion[]> {
+    await delay()
+    return MOCK_CLUB_COLLEAGUE_SUGGESTIONS.map((item) => ({ ...item }))
   },
   async submitProposal(input: ClubProposalInput): Promise<void> {
     await delay()
@@ -171,6 +180,10 @@ const apiClubService = {
   },
   async getClubDetails(id: string): Promise<ClubDetailsData | null> {
     const response = await apiRequest<{ data: ClubDetailsData }>(`/clubs/${id}/details`)
+    return response.data
+  },
+  async getColleagueSuggestions(): Promise<ClubColleagueSuggestion[]> {
+    const response = await apiRequest<{ data: ClubColleagueSuggestion[] }>('/clubs/suggestions')
     return response.data
   },
   async requestJoin(id: string, note?: string) {

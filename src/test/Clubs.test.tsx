@@ -106,6 +106,19 @@ describe('Clubs — khám phá và chi tiết', () => {
     confirmSpy.mockRestore()
   })
 
+  it('khối gợi ý CLB theo đồng nghiệp cùng phòng ban', async () => {
+    renderWithProviders(<AppRoutes />, { route: '/clubs', authed: true })
+
+    expect(
+      await screen.findByRole('heading', { name: 'Đồng nghiệp của bạn cũng tham gia' }),
+    ).toBeInTheDocument()
+    const suggestions = screen.getAllByRole('link', { name: /đồng nghiệp/ })
+    expect(suggestions).toHaveLength(4)
+    expect(suggestions[0]).toHaveAccessibleName(/CLB Sách & Trà Mỹ Lan.*14.*đồng nghiệp/)
+    // CLB đã tham gia không xuất lại trong khối gợi ý.
+    expect(suggestions.some((item) => /Cầu lông/.test(item.textContent ?? ''))).toBe(false)
+  })
+
   it('gửi đề xuất CLB mới và hiện trạng thái tiếp nhận', async () => {
     renderWithProviders(<AppRoutes />, { route: '/clubs/propose', authed: true })
     await screen.findByRole('heading', { level: 1, name: 'Đề xuất thành lập CLB mới' })

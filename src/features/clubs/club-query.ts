@@ -5,6 +5,7 @@ import {
   type ClubFilters,
   type ClubProposalInput,
 } from '@/features/clubs/club-service'
+import type { ClubItem } from '@/features/clubs/club-types'
 
 export const clubKeys = {
   all: ['clubs'] as const,
@@ -36,19 +37,30 @@ export function useClubDetails(id: string | undefined) {
   })
 }
 
-export function useToggleClubMembership() {
+function useClubMembershipMutation<TInput>(mutationFn: (input: TInput) => Promise<ClubItem>) {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: (input: string | { id: string; note?: string }) =>
-      typeof input === 'string'
-        ? clubService.toggleMembership(input)
-        : clubService.toggleMembership(input.id, input.note),
+    mutationFn,
     onSuccess: (club) => {
       queryClient.setQueryData(clubKeys.detail(club.id), club)
       void queryClient.invalidateQueries({ queryKey: clubKeys.all })
       void queryClient.invalidateQueries({ queryKey: clubKeys.details(club.id) })
     },
   })
+}
+
+export function useJoinClub() {
+  return useClubMembershipMutation((input: { id: string; note?: string }) =>
+    clubService.requestJoin(input.id, input.note),
+  )
+}
+
+export function useCancelClubJoinRequest() {
+  return useClubMembershipMutation((id: string) => clubService.cancelJoinRequest(id))
+}
+
+export function useLeaveClub() {
+  return useClubMembershipMutation((id: string) => clubService.leaveClub(id))
 }
 
 export function useSubmitClubProposal() {

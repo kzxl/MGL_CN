@@ -71,6 +71,8 @@ export interface ClubDetailsData {
   canViewInternal: boolean
   canManage: boolean
   canAppointDeputy: boolean
+  isMhcClub?: boolean
+  isMhcMandatory?: boolean
   committee: {
     leader: ClubCommitteePerson | null
     deputies: ClubCommitteePerson[]

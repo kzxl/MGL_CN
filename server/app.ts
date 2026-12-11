@@ -38,7 +38,7 @@ import { registerSupportChatRoutes } from './support-chat.js'
 import { registerClubActivityStatsRoutes } from './club-activity-stats.js'
 import { registerTournamentRoutes } from './tournaments.js'
 import { registerInternalAuthRoutes } from './internal-auth.js'
-import { registerMhcRoutes } from './mhc.js'
+import { ensureMhcStandaloneClub, MHC_CLUB_ID, registerMhcRoutes } from './mhc.js'
 import { syncMlgEmployeeAvatars } from './mlg-directory.js'
 import { MlgApiError } from './mlg-mhc-api.js'
 import { registerNavigationRoutes } from './navigation.js'
@@ -1576,22 +1576,33 @@ export function createApp(database: AppDatabase) {
     }>('SELECT id,name,leader_user_id,leader_name,visibility FROM clubs WHERE id=?', [clubId])
     if (!club) return response.status(404).json({ error: 'CLUB_NOT_FOUND' })
 
-    const membership = await database.get<{ club_role: string }>(
-      'SELECT club_role FROM club_memberships WHERE club_id=? AND user_id=?',
+    const membership = await database.get<{ club_role: string; source: string | null }>(
+      'SELECT club_role, source FROM club_memberships WHERE club_id=? AND user_id=?',
       [clubId, auth.id],
     )
+    const mhcAssignment = await database.get<{ found: number }>(
+      `SELECT 1 AS found
+       FROM mhc_club_assignments a
+       JOIN mhc_members mm ON mm.id = a.member_id AND mm.status = 'ACTIVE'
+       WHERE a.club_id = ? AND a.ended_at IS NULL AND mm.user_id = ?
+       LIMIT 1`,
+      [clubId, auth.id],
+    )
+    const isMhcClub = clubId === MHC_CLUB_ID
+    const isMhcMandatory = isMhcClub || Boolean(mhcAssignment)
     const isAdminOrHr = auth.roles.includes('ADMIN') || auth.roles.includes('HR')
+    const isMhcManager = auth.roles.includes('MHC_MANAGER')
     const isLeader = club.leader_user_id === auth.id
     const isDeputy = membership?.club_role === 'DEPUTY'
-    const isJoined = Boolean(membership) || isLeader
-    const canViewInternal = isJoined || isAdminOrHr
+    const isJoined = Boolean(membership) || isLeader || Boolean(mhcAssignment)
+    const canViewInternal = isJoined || isAdminOrHr || (isMhcClub && isMhcManager)
     if ((club.visibility ?? 'PUBLIC') === 'PRIVATE' && !canViewInternal) {
       return response.status(403).json({
         error: 'PRIVATE_CLUB',
         message: 'Đây là CLB hoạt động riêng tư. Chỉ thành viên được mời mới có thể truy cập.',
       })
     }
-    const canManage = isLeader || isDeputy || isAdminOrHr
+    const canManage = isLeader || isDeputy || isAdminOrHr || (isMhcClub && isMhcManager)
     const canAppointDeputy = isLeader || isAdminOrHr
 
     const leaderInfo = club.leader_user_id
@@ -1767,6 +1778,8 @@ export function createApp(database: AppDatabase) {
         canViewInternal,
         canManage,
         canAppointDeputy,
+        isMhcClub,
+        isMhcMandatory,
         committee: {
           leader: leaderInfo
             ? {
@@ -2004,6 +2017,15 @@ export function createApp(database: AppDatabase) {
       [clubId, userId],
     )
 
+    if (clubId === MHC_CLUB_ID) {
+      return response.status(400).json({
+        error: 'MHC_MANDATORY_CLUB',
+        message: existing
+          ? 'CLB Hội MHC là hội sức khỏe bắt buộc. Bạn không thể tự rời — chỉ Quản lý MHC mới có quyền gỡ khỏi hội.'
+          : 'CLB Hội MHC chỉ tiếp nhận hội viên sau khám sức khỏe định kỳ do Ban Quản lý MHC xét duyệt.',
+      })
+    }
+
     if (!existing && (club.visibility ?? 'PUBLIC') === 'PRIVATE') {
       return response.status(403).json({
         error: 'PRIVATE_CLUB',
@@ -2016,6 +2038,21 @@ export function createApp(database: AppDatabase) {
         return response.status(400).json({
           error: 'LEADER_CANNOT_LEAVE',
           message: 'Trưởng CLB không thể tự rời câu lạc bộ. Vui lòng bàn giao vai trò trưởng CLB trước.',
+        })
+      }
+      const activeMhcAssignment = await database.get<{ found: number }>(
+        `SELECT 1 AS found
+         FROM mhc_club_assignments a
+         JOIN mhc_members mm ON mm.id = a.member_id AND mm.status = 'ACTIVE'
+         WHERE a.club_id = ? AND a.ended_at IS NULL AND mm.user_id = ?
+         LIMIT 1`,
+        [clubId, userId],
+      )
+      if (activeMhcAssignment) {
+        return response.status(400).json({
+          error: 'MHC_ASSIGNMENT_REQUIRED',
+          message:
+            'CLB này thuộc diện rèn luyện bắt buộc của Hội MHC. Bạn không thể tự rời — chỉ Quản lý MHC mới có thể điều chỉnh hoặc xóa khỏi hội.',
         })
       }
       await database.transaction(async (transaction) => {
@@ -2911,6 +2948,7 @@ export function createApp(database: AppDatabase) {
     })
   })
   registerMhcRoutes(app, database)
+  void ensureMhcStandaloneClub(database).catch(() => {})
   registerNavigationRoutes(app, database)
   registerClubLeaderRoutes(app, database)
   registerClubChatRoutes(app, database)

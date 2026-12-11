@@ -14,7 +14,80 @@ import {
   syncMhcTrainingLog,
 } from './mlg-mhc-api.js'
 
+export const MHC_CLUB_ID = 'club-mhc'
 const MHC_MANAGER = 'MHC_MANAGER'
+
+/**
+ * Đảm bảo CLB Hội MHC độc lập (`club-mhc`) luôn tồn tại trong danh sách CLB
+ * và đồng bộ 100% danh sách hội viên MHC ACTIVE vào `club_memberships` của `club-mhc`.
+ */
+export async function syncMhcStandaloneClubMembers(database: AppDatabase): Promise<void> {
+  const clubExists = await database.get<{ id: string }>('SELECT id FROM clubs WHERE id=?', [
+    MHC_CLUB_ID,
+  ])
+  if (!clubExists) return
+
+  const activeMembers = await database.all<{ user_id: string; joined_at: string }>(
+    "SELECT user_id, joined_at FROM mhc_members WHERE status='ACTIVE'",
+  )
+  const activeSet = new Set(activeMembers.map((m) => m.user_id))
+
+  const existingMemberships = await database.all<{ user_id: string; source: string | null }>(
+    'SELECT user_id, source FROM club_memberships WHERE club_id=?',
+    [MHC_CLUB_ID],
+  )
+  const existingSet = new Set(existingMemberships.map((m) => m.user_id))
+
+  for (const m of activeMembers) {
+    if (!existingSet.has(m.user_id)) {
+      await database.run(
+        `INSERT OR IGNORE INTO club_memberships (club_id, user_id, joined_at, source, club_role)
+         VALUES (?, ?, ?, 'MHC', 'MEMBER')`,
+        [MHC_CLUB_ID, m.user_id, m.joined_at || new Date().toISOString()],
+      )
+    }
+  }
+
+  for (const row of existingMemberships) {
+    if (row.source === 'MHC' && !activeSet.has(row.user_id)) {
+      await database.run(
+        "DELETE FROM club_memberships WHERE club_id=? AND user_id=? AND source='MHC'",
+        [MHC_CLUB_ID, row.user_id],
+      )
+    }
+  }
+
+  const countRow = await database.get<{ cnt: number }>(
+    'SELECT COUNT(*) AS cnt FROM club_memberships WHERE club_id=?',
+    [MHC_CLUB_ID],
+  )
+  await database.run('UPDATE clubs SET member_count=? WHERE id=?', [
+    countRow?.cnt ?? 0,
+    MHC_CLUB_ID,
+  ])
+}
+
+export async function ensureMhcStandaloneClub(database: AppDatabase): Promise<void> {
+  const existing = await database.get<{ id: string }>('SELECT id FROM clubs WHERE id=?', [
+    MHC_CLUB_ID,
+  ])
+  if (!existing) {
+    await database.run(
+      `INSERT INTO clubs
+         (id, name, category, description, leader_name, member_count, status, mhc_eligible, leader_user_id, visibility)
+       VALUES (?, ?, ?, ?, ?, ?, 'ACTIVE', 1, NULL, 'PUBLIC')`,
+      [
+        MHC_CLUB_ID,
+        'CLB Hội MHC — Sức khỏe Mỹ Lan',
+        'SPORT',
+        'Câu lạc bộ chăm sóc sức khỏe dành riêng cho hội viên Hội MHC sau khám sức khỏe định kỳ hằng năm. Tổ chức họp định kỳ, chia sẻ động viên vận động và điểm danh tự tập luyện mỗi ngày. Thành viên vào/ra do Ban Quản lý MHC xét duyệt.',
+        'Ban Quản lý Hội MHC',
+        0,
+      ],
+    )
+  }
+  await syncMhcStandaloneClubMembers(database)
+}
 const ADMIN_ROLES = ['HR', 'ADMIN', MHC_MANAGER] as const
 const ATTENDANCE_STATUSES = ['PRESENT', 'ABSENT', 'EXCUSED'] as const
 const MEMBER_STATUSES = ['ACTIVE', 'LEFT', 'SUSPENDED'] as const
@@ -1183,7 +1256,7 @@ export function registerMhcRoutes(app: Express, database: AppDatabase) {
           },
           screening: mapScreening(screening, true),
           assignment: mapAssignment(assignment),
-          requiredSelection: member.status === 'ACTIVE' && !assignment,
+          requiredSelection: false,
           eligibleClubs: eligibleClubs.map((club) => ({
             id: club.id,
             name: club.name,
@@ -1738,15 +1811,16 @@ export function registerMhcRoutes(app: Express, database: AppDatabase) {
           clubId: club?.id ?? null,
         })
       })
+      await syncMhcStandaloneClubMembers(database)
       await notify(
         database,
         user.id,
         'Bạn đã được ghi danh vào Hội MHC',
         club
-          ? `CLB rèn luyện của bạn là ${club.name}.`
-          : 'Vui lòng chọn 01 CLB rèn luyện để bắt đầu ghi nhận lịch tập.',
-        club ? '/mhc' : '/mhc/select-club',
-        club ? 'Xem lịch rèn luyện' : 'Chọn CLB ngay',
+          ? `Bạn đã được thêm vào CLB Hội MHC và CLB rèn luyện ${club.name}.`
+          : 'Bạn đã được thêm vào CLB Hội MHC. Hãy vào CLB để điểm danh rèn luyện sức khỏe mỗi ngày.',
+        '/clubs/club-mhc?tab=mhc',
+        'Vào CLB Hội MHC',
       )
       const member = await findMember(database, memberId)
       const assignment = await findAssignment(database, memberId)
@@ -1865,13 +1939,14 @@ export function registerMhcRoutes(app: Express, database: AppDatabase) {
           clubId: club?.id ?? null,
         })
       })
+      await syncMhcStandaloneClubMembers(database)
       if (parsed.data.status === 'LEFT')
         await notify(
           database,
           member.user_id,
           'Cập nhật trạng thái Hội MHC',
           'Bạn đã được ghi nhận ra khỏi Hội MHC.',
-          '/mhc',
+          '/clubs/club-mhc?tab=mhc',
           'Xem thông tin',
         )
       const updated = await findMember(database, memberId)
@@ -2426,6 +2501,7 @@ export function registerMhcRoutes(app: Express, database: AppDatabase) {
         })
         imported += 1
       }
+      if (imported > 0) await syncMhcStandaloneClubMembers(database)
       response.json({ data: { imported, skipped, errors } })
     }),
   )
@@ -2918,6 +2994,7 @@ export function registerMhcRoutes(app: Express, database: AppDatabase) {
         .filter((member) => !realCodes.has(member.employee_id.toUpperCase()))
         .map((member) => member.employee_id)
         .sort()
+      await syncMhcStandaloneClubMembers(database)
       await audit(database, auth.id, 'MHC_SYNC_MLG', 'mhc_member', null, {
         fetched: records.length,
         createdUsers,

@@ -94,7 +94,6 @@ const NotificationsPage = lazy(() =>
 const SearchPage = lazy(() =>
   import('@/features/search/SearchPage').then((m) => ({ default: m.SearchPage })),
 )
-const MhcPage = lazy(() => import('@/features/mhc/MhcPage').then((m) => ({ default: m.MhcPage })))
 const MhcClubSelectionPage = lazy(() =>
   import('@/features/mhc/MhcClubSelectionPage').then((m) => ({
     default: m.MhcClubSelectionPage,
@@ -335,14 +334,7 @@ export function AppRoutes() {
         />
         <Route path="/club-stats" element={<Navigate to="/clubs?tab=stats" replace />} />
         <Route path="/my-club" element={<Navigate to="/clubs?tab=joined" replace />} />
-        <Route
-          path="/mhc"
-          element={
-            <Suspense fallback={<CenteredSpinner label="Đang tải Hội MHC…" />}>
-              <MhcPage />
-            </Suspense>
-          }
-        />
+        <Route path="/mhc" element={<Navigate to="/clubs/club-mhc?tab=mhc" replace />} />
         <Route
           path="/calendar"
           element={

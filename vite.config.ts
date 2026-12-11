@@ -12,6 +12,14 @@ export default defineConfig({
     host: '0.0.0.0',
     port: 5180,
     strictPort: true,
+    watch: {
+      ignored: [
+        '**/*.sqlite*',
+        '**/*.tar.gz',
+        '**/uploads/**',
+        '**/dist-server/**',
+      ],
+    },
     proxy: {
       '/api': apiProxyTarget,
       '/uploads': apiProxyTarget,

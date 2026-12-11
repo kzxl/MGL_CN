@@ -8,6 +8,7 @@ import {
   Clock,
   Copy,
   Globe,
+  HeartPulse,
   Image as ImageIcon,
   Link2,
   Lock,
@@ -58,9 +59,10 @@ import { CLUB_CATEGORY_LABELS } from '@/features/clubs/mock-clubs-data'
 import { CommunityPostCard } from '@/features/community/CommunityPostCard'
 import { useCommunityActions, useCommunityPosts } from '@/features/community/community-query'
 import { formatFullDate, formatTimeRange } from '@/features/events/event-format'
+import { MhcPage } from '@/features/mhc/MhcPage'
 import { cn } from '@/lib/cn'
 
-type ClubDetailTab = 'feed' | 'sessions' | 'members' | 'settings'
+type ClubDetailTab = 'feed' | 'mhc' | 'sessions' | 'members' | 'settings'
 
 const CLUB_HIGHLIGHTS_BY_CATEGORY: Record<ClubCategory, [string, string, string]> = {
   SPORT: ['Rèn luyện thể lực', 'Tinh thần đồng đội', 'Giao lưu & Thi đấu'],
@@ -79,7 +81,9 @@ export function ClubDetailPage() {
 
   const rawTab = searchParams.get('tab')
   const activeTab: ClubDetailTab =
-    rawTab === 'sessions' || rawTab === 'members' || rawTab === 'settings' ? rawTab : 'feed'
+    rawTab === 'mhc' || rawTab === 'sessions' || rawTab === 'members' || rawTab === 'settings'
+      ? rawTab
+      : 'feed'
 
   const setActiveTab = (next: ClubDetailTab) => {
     const params = new URLSearchParams(searchParams)
@@ -152,6 +156,7 @@ export function ClubDetailPage() {
 
   const club = clubQuery.data
   const details = detailsQuery.data
+  const isMhcClub = club.id === 'club-mhc' || Boolean(details?.isMhcClub)
   const clubPosts = postsQuery.data?.filter((post) => post.clubId === club.id) ?? []
   const isLeader = club.myClubRole === 'LEADER' || club.leaderUserId === user.id
   const isDeputy = club.myClubRole === 'DEPUTY'
@@ -165,7 +170,9 @@ export function ClubDetailPage() {
     CLUB_HIGHLIGHTS_BY_CATEGORY[club.category] ?? CLUB_HIGHLIGHTS_BY_CATEGORY.LIFESTYLE
   const isPendingRequest = !club.isJoined && club.joinRequestStatus === 'PENDING'
   const effectiveTab: ClubDetailTab =
-    activeTab === 'settings' && !canManage ? 'feed' : activeTab
+    (activeTab === 'settings' && !canManage) || (activeTab === 'mhc' && !isMhcClub)
+      ? 'feed'
+      : activeTab
 
   const currentCoverValue = draftImageUrl !== undefined ? draftImageUrl : club.imageUrl
   const currentLogoValue = draftLogoUrl !== undefined ? draftLogoUrl : (club.logoUrl ?? null)
@@ -309,9 +316,15 @@ export function ClubDetailPage() {
                 <Globe aria-hidden="true" className="size-3.5" /> Công khai
               </span>
             )}
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-surface/95 px-3 py-1.5 text-xs font-bold text-teal shadow-xs backdrop-blur-xs">
-              <ShieldCheck aria-hidden="true" className="size-4" /> CLB chính thức
-            </span>
+            {isMhcClub ? (
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-primary/95 px-3 py-1.5 text-xs font-bold text-white shadow-xs backdrop-blur-xs">
+                <HeartPulse aria-hidden="true" className="size-4" /> Hội sức khỏe MHC (Bắt buộc)
+              </span>
+            ) : (
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-surface/95 px-3 py-1.5 text-xs font-bold text-teal shadow-xs backdrop-blur-xs">
+                <ShieldCheck aria-hidden="true" className="size-4" /> CLB chính thức
+              </span>
+            )}
           </div>
           <div className="absolute inset-x-0 bottom-0 p-5 text-white sm:p-6">
             <div className="flex items-center gap-4">
@@ -380,23 +393,34 @@ export function ClubDetailPage() {
                 Trưởng CLB
               </Badge>
             ) : club.isJoined ? (
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 {isDeputy && (
                   <Badge variant="info" className="px-3 py-2 text-xs">
                     <Shield aria-hidden="true" className="mr-1 size-3.5" />
                     Phó CLB
                   </Badge>
                 )}
-                <Button
-                  size="sm"
-                  loading={membership.isPending}
-                  variant="secondary"
-                  onClick={handleCancelOrLeave}
-                  title="Bấm để rời khỏi câu lạc bộ"
-                >
-                  <Check aria-hidden="true" className="size-4 text-teal" />
-                  Đang tham gia (Rời CLB)
-                </Button>
+                {details?.isMhcMandatory ? (
+                  <Badge
+                    variant="info"
+                    className="px-3 py-2 text-xs"
+                    title="CLB rèn luyện bắt buộc của Hội MHC — chỉ Quản lý MHC mới có thể thay đổi hoặc xóa bạn khỏi hội."
+                  >
+                    <Lock aria-hidden="true" className="mr-1 size-3.5" />
+                    Hội viên MHC (Bắt buộc)
+                  </Badge>
+                ) : (
+                  <Button
+                    size="sm"
+                    loading={membership.isPending}
+                    variant="secondary"
+                    onClick={handleCancelOrLeave}
+                    title="Bấm để rời khỏi câu lạc bộ"
+                  >
+                    <Check aria-hidden="true" className="size-4 text-teal" />
+                    Đang tham gia (Rời CLB)
+                  </Button>
+                )}
               </div>
             ) : isPendingRequest ? (
               <div className="flex flex-wrap items-center gap-2">
@@ -413,6 +437,15 @@ export function ClubDetailPage() {
                   Hủy yêu cầu
                 </Button>
               </div>
+            ) : isMhcClub ? (
+              <Badge
+                variant="neutral"
+                className="px-3 py-2 text-xs"
+                title="Hội MHC chỉ nhận nhân viên theo danh sách khám sức khỏe định kỳ do Ban Quản lý MHC xét duyệt."
+              >
+                <Lock aria-hidden="true" className="mr-1 size-3.5" />
+                Chỉ nhận hội viên do Ban Quản lý MHC duyệt
+              </Badge>
             ) : (
               <Button
                 loading={membership.isPending}
@@ -432,6 +465,9 @@ export function ClubDetailPage() {
         >
           {[
             { key: 'feed' as const, label: 'Bảng tin & Giới thiệu', icon: Newspaper },
+            ...(isMhcClub
+              ? [{ key: 'mhc' as const, label: 'Điểm danh & Sức khỏe', icon: HeartPulse }]
+              : []),
             {
               key: 'sessions' as const,
               label: 'Lịch sinh hoạt',
@@ -521,6 +557,9 @@ export function ClubDetailPage() {
           </div>
         )}
       </section>
+
+      {/* TAB ĐẶC BIỆT: ĐIỂM DANH & SỨC KHỎE (CLB HỘI MHC) */}
+      {effectiveTab === 'mhc' && isMhcClub && <MhcPage embedded />}
 
       {/* TAB 1: BẢNG TIN & GIỚI THIỆU */}
       {effectiveTab === 'feed' && (

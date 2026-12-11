@@ -9,7 +9,6 @@ export const EMPLOYEE_NAV_KEYS = [
   'tournaments',
   'calendar',
   'tickets',
-  'mhc',
   'notifications',
   'profile',
   'admin',

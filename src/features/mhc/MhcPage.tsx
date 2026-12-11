@@ -71,7 +71,7 @@ function MemberStatusBadge({ status }: { status: string }) {
   )
 }
 
-export function MhcPage() {
+export function MhcPage({ embedded = false }: { embedded?: boolean } = {}) {
   const meQuery = useMhcMe()
   const absence = useReportMhcAbsence()
   const meetingAbsence = useReportMhcMeetingAbsence()
@@ -106,16 +106,18 @@ export function MhcPage() {
   if (!me?.isMember) {
     return (
       <div className="space-y-6">
-        <header>
-          <Badge variant="primary">
-            <HeartPulse aria-hidden="true" className="mr-1 size-3.5" /> Hội MHC
-          </Badge>
-          <h1 className="mt-3 font-heading text-3xl font-bold text-navy">Hội MHC</h1>
-          <p className="mt-2 max-w-2xl text-sm text-text-muted">
-            Hội MHC là tập hợp nhân viên cần tăng cường vận động sau khám sàng lọc sức khỏe hằng
-            năm. Nhân viên không thuộc diện MHC vẫn có thể tham gia CLB thể thao tự nguyện.
-          </p>
-        </header>
+        {!embedded && (
+          <header>
+            <Badge variant="primary">
+              <HeartPulse aria-hidden="true" className="mr-1 size-3.5" /> Hội MHC
+            </Badge>
+            <h1 className="mt-3 font-heading text-3xl font-bold text-navy">Hội MHC</h1>
+            <p className="mt-2 max-w-2xl text-sm text-text-muted">
+              Hội MHC là tập hợp nhân viên cần tăng cường vận động sau khám sàng lọc sức khỏe hằng
+              năm. Nhân viên không thuộc diện MHC vẫn có thể tham gia CLB thể thao tự nguyện.
+            </p>
+          </header>
+        )}
         <Card className="p-6">
           <div className="flex flex-col items-start gap-4 sm:flex-row sm:items-center">
             <span className="flex size-12 items-center justify-center rounded-full bg-primary/10 text-primary">
@@ -216,32 +218,56 @@ export function MhcPage() {
 
   return (
     <div className="space-y-6">
-      <header className="flex flex-col justify-between gap-4 lg:flex-row lg:items-start">
-        <div>
+      {!embedded && (
+        <header className="flex flex-col justify-between gap-4 lg:flex-row lg:items-start">
+          <div>
+            <div className="flex flex-wrap items-center gap-2">
+              <Badge variant="primary">
+                <HeartPulse aria-hidden="true" className="mr-1 size-3.5" /> Hội MHC
+              </Badge>
+              <MemberStatusBadge status={member.status} />
+              <span className="text-xs text-text-muted">
+                Thành viên từ {formatFullDate(member.joinedAt)}
+              </span>
+            </div>
+            <h1 className="mt-3 font-heading text-3xl font-bold text-navy">Hội MHC của bạn</h1>
+            <p className="mt-2 max-w-2xl text-sm text-text-muted">
+              Theo dõi CLB rèn luyện, lịch tập và kết quả điểm danh của bạn. Dữ liệu sức khỏe chỉ hiển
+              thị với bạn và quản lý MHC.
+            </p>
+          </div>
+          {me.assignment && (
+            <Link
+              to={`/clubs/${me.assignment.clubId}`}
+              className="inline-flex min-h-11 items-center gap-2 self-start rounded-lg border border-border bg-surface px-4 text-sm font-bold text-navy"
+            >
+              Xem CLB <ArrowRight className="size-4" />
+            </Link>
+          )}
+        </header>
+      )}
+      {embedded && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-surface px-4 py-3">
           <div className="flex flex-wrap items-center gap-2">
             <Badge variant="primary">
-              <HeartPulse aria-hidden="true" className="mr-1 size-3.5" /> Hội MHC
+              <HeartPulse aria-hidden="true" className="mr-1 size-3.5" /> Hội viên MHC
             </Badge>
             <MemberStatusBadge status={member.status} />
             <span className="text-xs text-text-muted">
-              Thành viên từ {formatFullDate(member.joinedAt)}
+              Tham gia từ {formatFullDate(member.joinedAt)} · Dữ liệu sức khỏe chỉ hiển thị với bạn
+              và Ban Quản lý MHC.
             </span>
           </div>
-          <h1 className="mt-3 font-heading text-3xl font-bold text-navy">Hội MHC của bạn</h1>
-          <p className="mt-2 max-w-2xl text-sm text-text-muted">
-            Theo dõi CLB rèn luyện, lịch tập và kết quả điểm danh của bạn. Dữ liệu sức khỏe chỉ hiển
-            thị với bạn và quản lý MHC.
-          </p>
+          {me.assignment && me.assignment.clubId !== 'club-mhc' && (
+            <Link
+              to={`/clubs/${me.assignment.clubId}`}
+              className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-border bg-background px-3 text-xs font-bold text-navy hover:border-primary/40"
+            >
+              CLB thể thao đang tập <ArrowRight className="size-3.5" />
+            </Link>
+          )}
         </div>
-        {me.assignment && (
-          <Link
-            to={`/clubs/${me.assignment.clubId}`}
-            className="inline-flex min-h-11 items-center gap-2 self-start rounded-lg border border-border bg-surface px-4 text-sm font-bold text-navy"
-          >
-            Xem CLB <ArrowRight className="size-4" />
-          </Link>
-        )}
-      </header>
+      )}
 
       {me.requiredSelection && (
         <Card className="border-warning/40 bg-warning/5 p-5">

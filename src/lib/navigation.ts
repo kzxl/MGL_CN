@@ -65,8 +65,7 @@ export const EMPLOYEE_SIDEBAR_NAV: NavItem[] = [
   { key: 'events', label: 'Sự kiện', to: '/events', icon: Calendar },
   { key: 'tournaments', label: 'Giải đấu', to: '/tournaments', icon: Trophy },
   { key: 'calendar', label: 'Lịch của tôi', to: '/calendar', icon: Calendar },
-  { key: 'tickets', label: 'Vé của tôi', to: '/my-tickets', icon: Ticket },
-  { key: 'mhc', label: 'Hội MHC', to: '/mhc', icon: HeartPulse, dividerAfter: true },
+  { key: 'tickets', label: 'Vé của tôi', to: '/my-tickets', icon: Ticket, dividerAfter: true },
 
   // Nhóm 3: Cá nhân & Quản trị
   { key: 'notifications', label: 'Thông báo', to: '/notifications', icon: Bell },

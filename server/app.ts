@@ -1448,6 +1448,39 @@ export function createApp(database: AppDatabase) {
     return response.json({ data })
   })
 
+  // Ngưỡng tối thiểu để không suy ra được danh tính người duy nhất trong phòng ban nhỏ.
+  const MIN_COLLEAGUE_HINT = 2
+
+  app.get('/api/clubs/suggestions', requireAuth, async (request, response) => {
+    const auth = getAuth(request)
+    const me = await database.get<{ department: string | null }>(
+      'SELECT department FROM users WHERE id=?',
+      [auth.id],
+    )
+    const department = me?.department?.trim()
+    if (!department) return response.json({ data: [] })
+
+    // Chỉ đếm ở CLB công khai và loại CLB Hội MHC: số liệu sức khỏe không được suy ra từ gợi ý.
+    const rows = await database.all<{ club_id: string; colleague_count: number }>(
+      `SELECT m.club_id, COUNT(*) AS colleague_count
+       FROM club_memberships m
+       JOIN clubs c ON c.id = m.club_id
+       JOIN users u ON u.id = m.user_id
+       WHERE u.department = ? AND m.user_id <> ?
+         AND c.status = 'ACTIVE'
+         AND COALESCE(c.visibility, 'PUBLIC') = 'PUBLIC'
+         AND COALESCE(c.is_mhc_club, 0) = 0
+       GROUP BY m.club_id
+       ORDER BY colleague_count DESC, m.club_id ASC`,
+      [department, auth.id],
+    )
+    return response.json({
+      data: rows
+        .filter((row) => Number(row.colleague_count) >= MIN_COLLEAGUE_HINT)
+        .map((row) => ({ clubId: row.club_id, colleagueCount: Number(row.colleague_count) })),
+    })
+  })
+
   app.get('/api/clubs/:id', requireAuth, async (request, response) => {
     const auth = getAuth(request)
     const isAdminOrHr = auth.roles.includes('ADMIN') || auth.roles.includes('HR')

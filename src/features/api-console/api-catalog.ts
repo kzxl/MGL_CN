@@ -262,6 +262,15 @@ export const API_ENDPOINTS: ApiEndpoint[] = [
     description: 'Trạng thái tham gia và mhc_eligible của từng CLB.',
   },
   {
+    id: 'clubs-colleague-suggestions',
+    group: 'CLB & lịch',
+    method: 'GET',
+    path: '/clubs/suggestions',
+    title: 'Gợi ý CLB theo phòng ban',
+    description:
+      'Số đồng nghiệp cùng phòng ban đang sinh hoạt ở từng CLB; loại CLB riêng tư và CLB Hội MHC.',
+  },
+  {
     id: 'clubs-detail',
     group: 'CLB & lịch',
     method: 'GET',

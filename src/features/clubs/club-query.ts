@@ -12,6 +12,7 @@ export const clubKeys = {
   list: (filters: ClubFilters) => ['clubs', 'list', filters] as const,
   detail: (id: string) => ['clubs', 'detail', id] as const,
   details: (id: string) => ['clubs', 'details', id] as const,
+  colleagueSuggestions: ['clubs', 'colleague-suggestions'] as const,
 }
 
 export function useClubs(filters: ClubFilters) {
@@ -26,6 +27,14 @@ export function useClub(id: string | undefined) {
     queryKey: clubKeys.detail(id ?? ''),
     queryFn: () => clubService.getClub(id ?? ''),
     enabled: Boolean(id),
+  })
+}
+
+export function useClubColleagueSuggestions() {
+  return useQuery({
+    queryKey: clubKeys.colleagueSuggestions,
+    queryFn: () => clubService.getColleagueSuggestions(),
+    staleTime: 5 * 60_000,
   })
 }
 
